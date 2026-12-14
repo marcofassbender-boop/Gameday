@@ -1,0 +1,2349 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Besserwisser · Spieleabend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --bg:#0d211b; --bg2:#132e26; --card:#18382f; --line:#2a4d42;
+  --ink:#f5eedc; --muted:#a9bdb2; --red:#e0533f; --gold:#e9b44c; --ok:#5fcf8a; --bad:#e0533f;
+  --a0:#d9503d; --a1:#d99a2b; --a2:#2f9e6a; --a3:#3f78c9;
+  --display:"Fraunces",Georgia,serif; --sans:"DM Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%}
+body{min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:14px 22px;font-weight:700;background:var(--red);color:#fff;transition:transform .12s ease,opacity .12s ease}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.gold{background:var(--gold);color:#1b1407}
+button.small{padding:8px 12px;font-size:13px;border-radius:10px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;width:100%;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);font-size:18px}
+label{display:block;font-weight:700;margin-bottom:8px}
+.title{font-family:var(--display);font-weight:800;letter-spacing:-.01em;line-height:1.05}
+.kicker{text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:700;color:var(--gold)}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:500}
+.chip.done{border-color:var(--ok);color:var(--ok)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stack>*+*{margin-top:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--ok)}
+.warn{background:#4a2a10;border:1px solid var(--gold);color:var(--ink);padding:14px 16px;border-radius:14px}
+kbd{font-family:var(--sans);font-size:.8em;opacity:.7;margin-left:6px}
+.strip{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--a0) 0 25%,var(--a1) 25% 50%,var(--a2) 50% 75%,var(--a3) 75%)}
+
+/* ---------- Host (Beamer) ---------- */
+.host{min-height:100vh;display:flex;flex-direction:column;padding:24px 36px 28px}
+.host header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.brand{font-family:var(--display);font-weight:800;font-size:26px}
+.brand span{color:var(--gold)}
+.host main{flex:1;display:flex;flex-direction:column}
+.hub{max-width:1100px;margin:6vh auto 0;width:100%}
+.hub h1{font-size:clamp(48px,7vw,96px)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:40px}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:28px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:14px;min-height:240px}
+.tile.live{border-color:var(--red);background:linear-gradient(160deg,#3a2240 0%,var(--card) 60%)}
+.tile h2{font-family:var(--display);font-size:38px;font-weight:800}
+.tile .actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
+.lobby{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:48px;align-items:start;max-width:1300px;margin:0 auto;width:100%}
+.qr{background:#fff;border-radius:22px;padding:18px;display:block;aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+.code{font-family:var(--display);font-size:64px;font-weight:800;letter-spacing:.12em;color:var(--gold)}
+.seg{display:inline-grid;grid-auto-flow:column;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{background:transparent;color:var(--muted);padding:10px 18px;border-radius:10px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.slot{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px;min-height:64px}
+.slot .x{margin-left:auto;background:transparent;color:var(--muted);padding:2px 8px;font-size:20px}
+.slot.empty{border-style:dashed;color:var(--muted);font-weight:500;font-size:18px}
+.rules{font-size:18px;max-width:680px;line-height:1.45}
+.stage>*{min-width:0}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;max-width:1700px;margin:0 auto;width:100%;align-items:start}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
+.panel>*+*{margin-top:12px}
+.score{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:18px}
+.score:last-child{border-bottom:0}
+.score b{color:var(--gold)}
+.score.me{color:var(--gold)}
+.win{font-size:clamp(40px,5vw,80px);text-align:center}
+.podium{max-width:620px;margin:0 auto;width:100%}
+.podium .score{font-size:26px;padding:12px 0}
+
+/* Kategorien */
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.cat{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:28px 22px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.cat .ic{font-size:clamp(48px,5vw,84px);line-height:1}
+.cat .nm{font-family:var(--display);font-weight:800;font-size:clamp(22px,2.2vw,36px);line-height:1.1}
+button.cat:hover{border-color:var(--gold)}
+.cat.on{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.usedcats{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Frage */
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
+.question{font-family:var(--display);font-weight:800;font-size:clamp(32px,3.6vw,64px);line-height:1.12;margin:10px 0 26px}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ans{border-radius:18px;padding:22px 24px;min-height:110px;display:flex;align-items:center;gap:18px;font-size:clamp(20px,1.8vw,32px);font-weight:700;color:#fff;text-align:left;border:0;position:relative;min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.ans .lt{flex:none;width:52px;height:52px;border-radius:12px;background:rgba(0,0,0,.22);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:28px}
+.ans .ct{margin-left:auto;font-size:.8em;background:rgba(0,0,0,.28);padding:4px 12px;border-radius:999px}
+.ans.a0{background:var(--a0)} .ans.a1{background:var(--a1)} .ans.a2{background:var(--a2)} .ans.a3{background:var(--a3)}
+.ans.dim{opacity:.28}
+.ans.right{box-shadow:0 0 0 5px #fff,0 0 0 9px var(--ok)}
+.ans.mine{outline:4px dashed #fff;outline-offset:-10px}
+.ans.hide{background:var(--card);color:transparent}
+.ans.hide .lt{color:var(--muted)}
+.timer{display:flex;align-items:center;gap:14px}
+.cd{font-family:var(--display);font-weight:800;font-size:56px;min-width:84px;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+.cd.low{color:var(--red)}
+.bar{height:10px;border-radius:5px;background:var(--bg2);overflow:hidden;margin-bottom:16px}
+.bar>i{display:block;height:100%;background:var(--gold);width:100%;transition:width .2s linear}
+.bar.read>i{background:var(--muted)}
+.right-list{display:flex;flex-wrap:wrap;gap:8px}
+.right-list .chip.ok{border-color:var(--ok);color:var(--ok)}
+.right-list .chip.no{opacity:.6}
+.withimg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:26px;align-items:start}
+.qimg{margin:0;display:grid;place-items:center;background:rgba(10,3,8,.7);border-radius:10px;padding:10px;box-shadow:inset 0 0 0 2px var(--wall-dk,#8e2f72)}
+.qimg img{display:block;max-width:100%;max-height:62vh;object-fit:contain;border-radius:4px}
+.qimg figcaption{font-size:22px;padding:30px 16px;text-align:center;color:var(--muted)}
+.pimg{margin:10px 0 14px}.pimg img{max-height:34vh}.pimg.small img{max-height:22vh}
+.withimg .question{font-size:clamp(30px,2.8vw,54px);margin:0 0 18px}
+.withimg .answers{gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.withimg .ans{min-height:80px;font-size:clamp(22px,1.8vw,34px);padding:14px 16px;gap:12px}
+.withimg .ans .lt{width:44px;height:44px;font-size:28px}
+.withimg .qimg img{max-height:58vh}
+@media (max-width:900px){.withimg{grid-template-columns:1fr}}
+
+/* ---------- Siegerpodest ---------- */
+.over{margin-top:0}
+.over>*+*{margin-top:8px}
+.podest{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:0;min-height:470px;margin:8px auto 0;max-width:900px;width:100%}
+.pcol{display:flex;flex-direction:column;align-items:center;width:clamp(170px,22vw,270px)}
+.who{display:flex;flex-direction:column;align-items:center;gap:8px}
+.p1 .who{gap:44px}
+.who .nm{font-size:clamp(28px,2.6vw,44px);color:#fff;text-align:center;line-height:1;padding:6px 14px;background:rgba(20,7,17,.85);border-radius:6px;box-shadow:inset 0 0 0 2px var(--wall,#ff7ad9);max-width:100%;overflow-wrap:anywhere;animation:pd-pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.p1 .who .nm{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold),0 0 24px rgba(255,216,74,.45);font-size:clamp(34px,3.2vw,54px)}
+.body{position:relative;display:flex;flex-direction:column;align-items:center}
+.fig svg{display:block;width:96px;height:144px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
+.p1 .fig svg{width:112px;height:168px}
+.crownwrap{position:absolute;top:-30px;left:50%;margin-left:-28px;width:56px;animation:pd-crown .6s cubic-bezier(.3,1.4,.5,1) both;z-index:2}
+.crown svg{display:block;width:56px;height:40px;filter:drop-shadow(0 0 10px rgba(255,216,74,.8))}
+.body.drop{animation:pd-drop .8s cubic-bezier(.3,1.3,.5,1) both}
+.body.jump{animation:pd-jump 1.5s cubic-bezier(.35,0,.3,1) both,pd-cheer .7s ease-in-out 2.4s infinite}
+.step{width:100%;height:var(--h);margin-top:6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:14px;gap:6px;
+  background:linear-gradient(180deg,rgba(255,122,217,.32),rgba(34,13,29,.95));box-shadow:inset 0 0 0 3px var(--wall,#ff7ad9),inset 0 0 0 7px rgba(34,13,29,.9),inset 0 0 0 9px var(--wall-dk,#8e2f72);
+  transform-origin:bottom;animation:pd-rise .8s cubic-bezier(.2,.9,.3,1) both}
+.p1 .step{background:linear-gradient(180deg,rgba(255,216,74,.35),rgba(34,13,29,.95));box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 7px rgba(34,13,29,.9),inset 0 0 0 9px #a3790a,0 0 40px rgba(255,216,74,.25)}
+.step .pl{font-size:clamp(48px,4vw,68px);line-height:.9;color:#fff;text-shadow:0 4px 0 var(--wall-dk,#8e2f72)}
+.p1 .step .pl{color:var(--gold);text-shadow:0 4px 0 #a3790a}
+.step .pt{font-size:22px;color:var(--ink)}
+.fadein{animation:pd-fade .7s ease both}
+.confetti{position:absolute;inset:-40px 0 0 0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:10px;animation-name:pd-fall;animation-timing-function:linear;animation-fill-mode:both;animation-iteration-count:2}
+@keyframes pd-rise{from{transform:scaleY(0)}to{transform:none}}
+@keyframes pd-drop{0%{opacity:0;transform:translateY(-70vh)}60%{opacity:1;transform:translateY(10px) scaleY(.88)}80%{transform:translateY(-14px)}100%{opacity:1;transform:none}}
+@keyframes pd-jump{0%{opacity:0;transform:translate(-46vw,190px)}8%{opacity:1}45%{transform:translate(-14vw,190px)}72%{transform:translate(-4vw,-120px) rotate(10deg)}90%{transform:translate(0,6px) scaleY(.86)}100%{opacity:1;transform:none}}
+@keyframes pd-cheer{0%,100%{transform:none}50%{transform:translateY(-18px)}}
+@keyframes pd-crown{0%{opacity:0;transform:translateY(-240px) rotate(-30deg)}70%{opacity:1;transform:translateY(6px) rotate(6deg)}100%{opacity:1;transform:none}}
+@keyframes pd-pop{0%{opacity:0;transform:scale(.2)}100%{opacity:1;transform:none}}
+@keyframes pd-fade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pd-fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(600px) rotate(540deg)}}
+.mini .podest{display:none}
+
+/* ---------- Handy ---------- */
+.phone{max-width:520px;margin:0 auto;padding:16px 12px 32px;min-height:100vh;display:flex;flex-direction:column}
+.phone .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:14px;gap:8px}
+.phone .top .brand{font-size:20px}
+.phone h1{font-size:30px}
+.phone button.wide{width:100%;padding:16px;font-size:18px}
+.phone .question{font-size:24px;margin:4px 0 8px}
+.phone .cats{grid-template-columns:minmax(0,1fr);gap:12px}
+.phone .cat{flex-direction:row;padding:18px;gap:16px;text-align:left}
+.phone .cat .ic{font-size:40px}
+.phone .cat .nm{font-size:22px}
+.pans{display:grid;grid-template-columns:1fr;gap:12px}
+.pans .ans{min-height:76px;font-size:20px;padding:14px 16px;gap:14px}
+.pans .ans .lt{width:42px;height:42px;font-size:22px}
+.big-res{font-family:var(--display);font-weight:800;font-size:44px;text-align:center;padding:26px 10px;border-radius:20px}
+.big-res.ok{background:#173f2c;color:var(--ok);border:2px solid var(--ok)}
+.big-res.no{background:#43201a;color:#ff9b88;border:2px solid var(--bad)}
+.big-res.none{background:var(--card);color:var(--muted);border:2px solid var(--line)}
+.status{font-size:17px;font-weight:700}
+
+/* ---------- Wer ist dran? Jetzt-Zeile, Ansage-Karte, Wartebildschirm ---------- */
+.now{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--gold);border-radius:18px;padding:12px 22px 14px;margin-bottom:22px;max-width:1700px;width:100%;margin-left:auto;margin-right:auto}
+.now .what{font-family:var(--display);font-weight:800;font-size:clamp(26px,2.8vw,46px);line-height:1.08;letter-spacing:-.01em;margin-top:4px}
+.now .what b,.ansage .t b{color:var(--gold)}
+.now .then{color:var(--muted);font-size:clamp(16px,1.3vw,21px);margin-top:6px;line-height:1.35}
+.now .then b{color:var(--ink)}
+.ansage{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;pointer-events:none;background:rgba(4,10,8,.6);animation:ans-fade 1.9s ease forwards}
+.ansage.in-demo{right:620px}
+.ansage .card{background:var(--bg2);border:3px solid var(--gold);border-radius:28px;padding:30px 56px 38px;text-align:center;max-width:min(90%,1100px);box-shadow:0 30px 90px rgba(0,0,0,.55);animation:ans-fly 1.9s cubic-bezier(.2,.8,.2,1) forwards}
+.ansage .t{font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,96px);line-height:1.04;letter-spacing:-.015em;margin-top:10px}
+.ansage .s{color:var(--muted);font-size:clamp(18px,1.6vw,26px);margin-top:14px}
+@keyframes ans-fade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes ans-fly{0%{transform:translateY(70px) scale(.92)}16%{transform:none}80%{transform:none}100%{transform:translateY(-24px) scale(.98)}}
+html.waiting,html.waiting body{background:#050b09}
+.phone.waiting{background:#050b09}
+.wait{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:24px 8px 10vh}
+.wait .who{font-family:var(--display);font-weight:800;font-size:42px;line-height:1.05;color:var(--gold);overflow-wrap:anywhere}
+.wait .what{font-size:23px;font-weight:700;line-height:1.3}
+.wait .sub{color:var(--muted);font-size:17px;line-height:1.4;max-width:34ch}
+.wait .pans,.wait .bar{width:100%}
+.phone .say{font-size:19px;font-weight:700;line-height:1.35}
+
+@media (max-width:900px){
+  .host{padding:18px 14px}
+  .lobby,.stage{grid-template-columns:1fr}
+  .cats,.answers{grid-template-columns:minmax(0,1fr)}
+}
+/* ---------- Demo ---------- */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:100vh}
+.demo-main{min-width:0}
+.demo-side{background:#091712;border-left:1px solid var(--line);height:100vh;position:sticky;top:0;overflow-y:auto;padding:16px}
+.demo-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{border:2px solid var(--line);border-radius:22px;height:calc((100vh - 130px) / 2);min-height:380px;overflow-y:auto;background:var(--bg)}
+.mini .phone{min-height:100%;padding:10px 8px 16px}
+.mini .phone h1{font-size:20px}
+.mini .phone .top{margin-bottom:8px}
+.mini .stack>*+*{margin-top:10px}
+.mini .phone button.wide{padding:11px;font-size:15px}
+.mini .phone .question{font-size:16px}
+.mini .pans{gap:7px}
+.mini .pans .ans{min-height:48px;font-size:14px;padding:8px 10px}
+.mini .pans .ans .lt{width:30px;height:30px;font-size:16px}
+.mini .phone .cat{padding:10px}
+.mini .phone .cat .ic{font-size:26px}
+.mini .phone .cat .nm{font-size:16px}
+.mini .big-res{font-size:26px;padding:14px}
+.mini .wait{padding:12px 4px}
+.mini .wait .who{font-size:26px}
+.mini .wait .what{font-size:16px}
+.mini .wait .sub,.mini .phone .say{font-size:13px}
+@media (max-width:1400px){ .demo{grid-template-columns:1fr} .demo-side{height:auto;position:static;border-left:0;border-top:1px solid var(--line)} .mini{height:560px} .ansage.in-demo{right:0} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important} .ansage{animation:ans-fade 1.9s ease forwards!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arcade.css">
+<!-- Besserwisser: lesbarere Pixelschrift (Jersey 25 = feineres Pixelraster als Pixelify/Press Start),
+     überschreibt arcade.css nur in diesem Spiel -->
+<link href="https://fonts.googleapis.com/css2?family=Jersey+25&display=swap" rel="stylesheet">
+<style id="lesbar">
+:root{--display:"Jersey 25","Pixelify Sans",ui-monospace,monospace;--pixel:"Jersey 25","Pixelify Sans",ui-monospace,monospace}
+.title,.brand,h1,h2,.question,.ans,.ans .lt,.cat .nm,.now .what,.ansage .t,.wait .who,.big-res,.code,.cd,.slot,.score,.kicker,button,.podest .nm,.podest .pt,.podest .pl{
+  font-family:var(--display)!important;font-weight:400!important;font-synthesis:none;-webkit-font-smoothing:antialiased}
+.kicker{font-size:19px;letter-spacing:.08em;line-height:1.3;text-transform:uppercase}
+.question{font-size:clamp(38px,4.2vw,76px);line-height:1.1;letter-spacing:.01em}
+.ans{font-size:clamp(26px,2.3vw,42px);line-height:1.1;letter-spacing:.01em;text-transform:none}
+.ans .lt{font-size:34px}
+.cat .nm{font-size:clamp(28px,2.6vw,44px)}
+.now .what{font-size:clamp(32px,3.2vw,54px)}
+.now .then{font-size:clamp(18px,1.4vw,23px)}
+.score{font-size:24px}
+.podium .score{font-size:32px}
+.slot{font-size:28px}
+button{letter-spacing:.05em;font-size:1.15em}
+.code{font-size:84px;letter-spacing:.14em}
+.cd{font-size:72px}
+.brand{font-size:32px}
+.chip{font-size:18px}
+.phone .question{font-size:30px}
+.pans .ans{font-size:26px;text-transform:none;letter-spacing:.01em}
+.pans .ans .lt{font-size:26px}
+.phone .cat .nm{font-size:28px}
+.wait .who{font-size:50px}
+.wait .what{font-size:25px}
+.big-res{font-size:52px}
+.phone .kicker{font-size:17px}
+.mini .phone .question{font-size:20px}
+.mini .pans .ans{font-size:17px}
+.mini .phone .cat .nm{font-size:19px}
+.mini .wait .who{font-size:30px}
+.mini .big-res{font-size:30px}
+.mini .phone .kicker{font-size:13px}
+</style>
+<script src="arcade.js" defer></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Fragen für „Besserwisser“ .
+   Aufbau orientiert sich an klassischen Kategorien-Quiz-Apps: kurze Frage,
+   vier kurze Antworten, Mischung aus leicht und knifflig. Alle Fragen sind
+   selbst geschrieben.
+
+   Format je Frage: ["Frage", "richtige Antwort", "falsch", "falsch", "falsch"]
+   Die Antworten werden im Spiel gemischt. Neue Fragen einfach hinten anhängen,
+   die Reihenfolge bestehender Fragen nicht ändern (die IDs sind Kategorie + Position).
+   Jede Kategorie braucht mindestens 3 Fragen, besser 9 oder mehr.
+
+   Schwierigkeit: q = Leicht, m = Mittel, s = Schwer (je eine eigene Liste, IDs „kat-3“, „kat-m-3“, „kat-s-3“).
+   Fehlen Fragen einer Stufe, füllt das Spiel mit der nächstliegenden Stufe auf.
+   Bildfrage: 6. Element {img:"Dateiname auf Wikimedia Commons", alt:"Werktitel"}. Lädt das Bild nicht,
+   zeigt das Spiel den Werktitel an, damit die Frage lösbar bleibt. */
+window.QUIZ = [
+{ id:"essen", name:"Essen & Trinken", icon:"🍝", q:[
+  ["Aus welchem Land stammt der Käse Gouda?", "Niederlande", "Belgien", "Schweiz", "Dänemark"],
+  ["Welche Nuss ist die Grundlage von Marzipan?", "Mandel", "Haselnuss", "Walnuss", "Cashew"],
+  ["Was ist die Hauptzutat von Guacamole?", "Avocado", "Erbse", "Zucchini", "Gurke"],
+  ["Aus welcher Pflanze wird Tequila hergestellt?", "Agave", "Zuckerrohr", "Kartoffel", "Gerste"],
+  ["Welches Gewürz gilt nach Gewicht als das teuerste der Welt?", "Safran", "Vanille", "Zimt", "Kardamom"],
+  ["Woraus wird Tofu hergestellt?", "Sojabohnen", "Kichererbsen", "Reis", "Linsen"],
+  ["Aus welchem Land kommt die Paella?", "Spanien", "Portugal", "Italien", "Mexiko"],
+  ["Was ist Pumpernickel?", "Ein Roggenbrot", "Ein Kartoffelknödel", "Eine Kekssorte", "Ein Rotwein"],
+  ["Wie heißt die japanische Nudelsuppe mit Brühe, Nudeln und Toppings?", "Ramen", "Sushi", "Tempura", "Teriyaki"],
+  ["Aus welchem Land stammt der Schaumwein Prosecco?", "Italien", "Frankreich", "Spanien", "Portugal"],
+  ["Woraus wird Hummus hauptsächlich gemacht?", "Kichererbsen", "Linsen", "Bohnen", "Erbsen"],
+  ["Welche Frucht ist die Hauptzutat von Ketchup?", "Tomate", "Paprika", "Kürbis", "Rote Bete"],
+  ["Aus welchem Land stammt der Fetakäse?", "Griechenland", "Türkei", "Bulgarien", "Zypern"],
+  ["Welches Getränk wird aus Malz, Hopfen, Wasser und Hefe gebraut?", "Bier", "Wein", "Met", "Cidre"],
+  ["Wie heißt die italienische Süßspeise aus Löffelbiskuits, Espresso und Mascarpone?", "Tiramisu", "Panna cotta", "Cannoli", "Zabaione"],
+  ["Aus welchem Fleisch besteht ein echtes Wiener Schnitzel?", "Kalb", "Schwein", "Pute", "Rind"],
+  ["Zu welcher Pflanzengruppe gehört die Erdnuss botanisch?", "Hülsenfrüchte", "Walnussgewächse", "Rosengewächse", "Gräser"],
+  ["Aus welchem Land stammt Kimchi?", "Korea", "Japan", "China", "Vietnam"],
+  ["Welche Farbe hat Wasabi-Paste üblicherweise?", "Grün", "Rot", "Gelb", "Weiß"],
+  ["Was lässt einen Brotteig aufgehen?", "Hefe", "Salz", "Zucker", "Öl"],
+  ["Wie heißt die kalte spanische Gemüsesuppe?", "Gazpacho", "Minestrone", "Borschtsch", "Bouillabaisse"],
+  ["Woraus wird Popcorn gemacht?", "Mais", "Reis", "Weizen", "Hirse"],
+  ["Welches Land produziert den meisten Kaffee der Welt?", "Brasilien", "Kolumbien", "Äthiopien", "Vietnam"],
+  ["Woraus wird Sauerkraut gemacht?", "Weißkohl", "Rotkohl", "Wirsing", "Spinat"],
+  ["Aus welcher Stadt stammt die Sachertorte?", "Wien", "Salzburg", "München", "Graz"],
+  ["Wie heißt der dünne Fladen aus Mais- oder Weizenmehl der mexikanischen Küche?", "Tortilla", "Naan", "Pita", "Crêpe"],
+  ["Welcher Alkohol gehört in einen Mojito?", "Rum", "Gin", "Wodka", "Tequila"],
+  ["Welches Gewürz gibt Currypulver seine gelbe Farbe?", "Kurkuma", "Paprika", "Kreuzkümmel", "Ingwer"],
+  ["Aus welchem Land stammt der Cheddar-Käse?", "England", "Irland", "Schottland", "Wales"],
+  ["Was ist ein „Strammer Max“?", "Brot mit Schinken und Spiegelei", "Eine dicke Bratwurst", "Ein Kräuterschnaps", "Ein Bohneneintopf"],
+  ["Für welche Süßigkeit ist Lübeck berühmt?", "Marzipan", "Lebkuchen", "Printen", "Baumkuchen"],
+  ["Welche Stadt ist für ihren Christstollen berühmt?", "Dresden", "Nürnberg", "Aachen", "Lübeck"],
+  ["Aus welcher Stadt stammt die Weißwurst?", "München", "Nürnberg", "Augsburg", "Regensburg"],
+  ["Aus welcher italienischen Stadt stammt die Pizza Margherita?", "Neapel", "Rom", "Mailand", "Florenz"],
+  ["Wofür ist die französische Region Champagne bekannt?", "Schaumwein", "Weinbrand", "Rotwein", "Apfelwein"],
+  ["Aus welchem Land stammt das Gulasch?", "Ungarn", "Österreich", "Tschechien", "Polen"],
+  ["Welche Zutat gehört in eine klassische Sauce Bolognese?", "Hackfleisch", "Thunfisch", "Hähnchen", "Lachs"],
+  ["Welche Spirituose gehört in eine Schwarzwälder Kirschtorte?", "Kirschwasser", "Rum", "Amaretto", "Eierlikör"],
+], m:[
+  ["Wofür ist die italienische Stadt Parma kulinarisch bekannt?", "Schinken", "Mozzarella", "Trüffel", "Balsamico"],
+  ["Was ist Labskaus?", "Brei aus Pökelfleisch und Kartoffeln", "Eintopf aus Bohnen und Speck", "Suppe aus Aal und Backobst", "Auflauf aus Grünkohl und Wurst"],
+  ["Was ist der Pfälzer Saumagen?", "Gefüllter Schweinemagen", "Blutwurst im Naturdarm", "Sülze vom Schweinskopf", "Gebratene Schweineleber"],
+  ["Was ist Ceviche?", "Roher Fisch in Limettensaft", "Gebratener Tintenfisch", "Fischsuppe mit Chili", "Gegrillte Garnelen"],
+  ["Was ist Ossobuco?", "Geschmorte Kalbshaxe", "Gefüllte Nudeltaschen", "Kalbsschnitzel mit Salbei", "Gebratene Kalbsleber"],
+  ["Welche Spirituose ist die Basis eines klassischen Negroni?", "Gin", "Wodka", "Rum", "Whisky"],
+  ["Aus welcher Milch wird Roquefort hergestellt?", "Schafmilch", "Kuhmilch", "Ziegenmilch", "Büffelmilch"],
+  ["Welche Rebsorte prägt die meisten Rotweine aus der Rioja?", "Tempranillo", "Sangiovese", "Merlot", "Nebbiolo"],
+  ["Aus welcher Frucht wird Calvados hauptsächlich gebrannt?", "Äpfel", "Kirschen", "Pflaumen", "Trauben"],
+  ["Aus welcher Region stammt der Flammkuchen?", "Elsass", "Normandie", "Bretagne", "Burgund"],
+  ["Was ist ein Bellini?", "Prosecco mit Pfirsichpüree", "Prosecco mit Aperol", "Campari mit Orangensaft", "Wermut mit Gin"],
+  ["Worin wird Laugengebäck vor dem Backen getaucht?", "Natronlauge", "Salzwasser", "Zuckersirup", "Essigwasser"],
+], s:[
+  ["Wofür ist die französische Region Bresse kulinarisch bekannt?", "Geflügel", "Austern", "Trüffel", "Lammfleisch"],
+  ["Was ist ein Pichelsteiner?", "Ein Fleisch-Gemüse-Eintopf", "Ein Kräuterlikör", "Ein Bergkäse", "Ein Hefegebäck"],
+  ["Aus welcher Rebsorte wird der Barolo gekeltert?", "Nebbiolo", "Sangiovese", "Barbera", "Montepulciano"],
+  ["Für welches deutsche Weinanbaugebiet ist der Bocksbeutel typisch?", "Franken", "Rheingau", "Mosel", "Pfalz"],
+  ["Was ist Ras el-Hanout?", "Eine Gewürzmischung", "Ein Minztee", "Eine Chilipaste", "Ein Fladenbrot"],
+  ["Was ist Bündnerfleisch?", "Luftgetrocknetes Rindfleisch", "Geräucherter Schweinebauch", "Gepökelte Lammkeule", "Gekochte Kalbswurst"],
+  ["Was gehört in das rheinische Gericht „Himmel un Ääd“?", "Kartoffeln, Äpfel und Blutwurst", "Grünkohl, Pinkel und Kartoffeln", "Birnen, Bohnen und Speck", "Linsen, Spätzle und Würstchen"],
+  ["Woraus besteht eine klassische Béchamelsauce?", "Butter, Mehl und Milch", "Eigelb, Butter und Zitrone", "Sahne, Käse und Ei", "Öl, Knoblauch und Eigelb"],
+  ["In welchem Weinbaugebiet liegt Châteauneuf-du-Pape?", "Rhône", "Bordeaux", "Burgund", "Loire"],
+  ["Was ist Wiener Tafelspitz?", "Gekochtes Rindfleisch", "Geschmortes Schweinefleisch", "Gebratenes Kalbfleisch", "Gegrilltes Lammfleisch"],
+  ["Aus welcher Region Italiens stammt das Pesto alla genovese?", "Ligurien", "Toskana", "Kampanien", "Piemont"],
+  ["Aus welchem Flusstal stammt der Portwein?", "Douro", "Tajo", "Ebro", "Guadalquivir"],
+]},
+{ id:"sport", name:"Sport & Freizeit", icon:"⚽", q:[
+  ["Wie viele Spieler einer Fußballmannschaft stehen gleichzeitig auf dem Feld?", "11", "10", "12", "9"],
+  ["Wie oft wurde die deutsche Herren-Nationalmannschaft Fußball-Weltmeister?", "4-mal", "3-mal", "5-mal", "2-mal"],
+  ["In welcher Sportart gibt es den Slam Dunk?", "Basketball", "Volleyball", "Tennis", "Handball"],
+  ["Wie lang ist ein Marathon?", "42,195 km", "40 km", "41,195 km", "43,195 km"],
+  ["Wie viele Punkte gibt das Bullseye (der innere Kreis) beim Darts?", "50", "25", "60", "100"],
+  ["Wo fanden die Olympischen Sommerspiele 2024 statt?", "Paris", "Los Angeles", "Tokio", "London"],
+  ["Welche Farbe macht beim Schach den ersten Zug?", "Weiß", "Schwarz", "Wird ausgelost", "Wer jünger ist"],
+  ["Wie viele Felder hat ein Schachbrett?", "64", "48", "81", "100"],
+  ["Wie heißt die Scheibe, mit der Eishockey gespielt wird?", "Puck", "Shuttle", "Disc", "Stone"],
+  ["Wie viele Spieler einer Volleyballmannschaft stehen auf dem Feld?", "6", "5", "7", "8"],
+  ["Wie viele Ringe zeigt die olympische Flagge?", "5", "4", "6", "7"],
+  ["In welcher Sportart gibt es ein „Hole-in-One“?", "Golf", "Billard", "Tennis", "Polo"],
+  ["Wie viele Minuten dauert ein Fußballspiel ohne Nachspielzeit?", "90", "80", "100", "120"],
+  ["Welches Land wurde 2022 Fußball-Weltmeister?", "Argentinien", "Frankreich", "Kroatien", "Brasilien"],
+  ["Wie viele Spieler einer Handballmannschaft stehen inklusive Torwart auf dem Feld?", "7", "6", "8", "11"],
+  ["In welcher Stadt findet das Tennisturnier von Wimbledon statt?", "London", "Paris", "Melbourne", "New York"],
+  ["Wie heißt die berühmteste Radrundfahrt durch Frankreich?", "Tour de France", "Giro d'Italia", "Vuelta", "Deutschland Tour"],
+  ["Wie viele Pins stehen beim Bowling?", "10", "9", "12", "8"],
+  ["Welche Sportart betreibt man auf einer Loipe?", "Skilanglauf", "Rodeln", "Slalom", "Skispringen"],
+  ["Wie viele Punkte bringt ein Touchdown im American Football?", "6", "7", "3", "5"],
+  ["Welcher Deutsche wurde siebenmal Formel-1-Weltmeister?", "Michael Schumacher", "Sebastian Vettel", "Nico Rosberg", "Ralf Schumacher"],
+  ["Wie viele Löcher hat ein regulärer Golfplatz?", "18", "9", "12", "24"],
+  ["In welchem Land fanden 1896 die ersten Olympischen Spiele der Neuzeit statt?", "Griechenland", "Frankreich", "England", "USA"],
+  ["Welche japanische Kampfsportart heißt übersetzt „sanfter Weg“?", "Judo", "Karate", "Sumo", "Kendo"],
+  ["Mit wie vielen Würfeln spielt man Kniffel?", "5", "4", "6", "3"],
+  ["Wie hoch hängt ein Basketballkorb?", "3,05 m", "2,80 m", "3,30 m", "2,50 m"],
+  ["Wie viele Steine hat jede Seite beim Mühlespiel?", "9", "7", "12", "10"],
+  ["Welche Farbe hat das Trikot des Führenden bei der Tour de France?", "Gelb", "Grün", "Rosa", "Weiß"],
+  ["Wie heißt beim Tennis der Spielstand 40:40?", "Einstand", "Vorteil", "Break", "Tiebreak"],
+  ["Wie viele Figuren hat jede Farbe bei „Mensch ärgere dich nicht“?", "4", "3", "5", "6"],
+], m:[
+  ["Wer war Kapitän der deutschen Weltmeister-Elf von 2014?", "Philipp Lahm", "Bastian Schweinsteiger", "Manuel Neuer", "Thomas Müller"],
+  ["Was bedeutet beim Golf ein „Birdie“?", "Ein Schlag unter Par", "Zwei Schläge unter Par", "Ein Schlag über Par", "Genau Par"],
+  ["Mit welcher Disziplin beginnt ein Triathlon?", "Schwimmen", "Radfahren", "Laufen", "Rudern"],
+  ["Welcher Verein wurde 2024 ungeschlagen Deutscher Fußballmeister?", "Bayer Leverkusen", "Bayern München", "VfB Stuttgart", "Borussia Dortmund"],
+  ["Welches Brettspiel von Klaus Teuber erschien 1995?", "Die Siedler von Catan", "Carcassonne", "Zug um Zug", "Die Säulen der Erde"],
+  ["Mit wie vielen Karten spielt man Skat?", "32", "52", "36", "24"],
+  ["Wie lange dauert die reguläre Spielzeit im Eishockey?", "60 Minuten", "90 Minuten", "48 Minuten", "80 Minuten"],
+  ["Wie lang ist ein olympisches Schwimmbecken?", "50 m", "25 m", "33 m", "100 m"],
+  ["In welcher Stadt steht das Fußballstadion Camp Nou?", "Barcelona", "Madrid", "Lissabon", "Mailand"],
+], s:[
+  ["Wie viele Spieler einer Rugby-Union-Mannschaft stehen auf dem Feld?", "15", "11", "13", "9"],
+  ["Wie viele dreieckige Felder (Zungen) hat ein Backgammon-Brett?", "24", "20", "30", "36"],
+  ["Wie viele Punkte bringt im Snooker das sogenannte Maximum Break?", "147", "100", "150", "180"],
+  ["Wo findet bei der Vierschanzentournee das Neujahrsspringen statt?", "Garmisch-Partenkirchen", "Oberstdorf", "Innsbruck", "Bischofshofen"],
+  ["Welches Land gewann 1930 die erste Fußball-WM?", "Uruguay", "Brasilien", "Argentinien", "Italien"],
+  ["Wie viele Kilometer legt man bei einem Ironman insgesamt ungefähr zurück?", "226", "100", "150", "320"],
+  ["Wer gewann bis 2024 die meisten Grand-Slam-Einzeltitel im Damentennis?", "Margaret Court", "Serena Williams", "Steffi Graf", "Martina Navratilova"],
+  ["Welches Spiel wurde 1979 als erstes „Spiel des Jahres“ ausgezeichnet?", "Hase und Igel", "Scotland Yard", "Sagaland", "Rummikub"],
+  ["Wie oft wurde Deutschland bis 2024 Fußball-Europameister der Männer?", "3-mal", "2-mal", "4-mal", "1-mal"],
+]},
+{ id:"technik", name:"Wunder der Technik", icon:"⚙️", q:[
+  ["Wofür steht die Abkürzung USB?", "Universal Serial Bus", "United System Board", "Universal Speed Band", "Unified Serial Bridge"],
+  ["Wer erfand in Europa den Buchdruck mit beweglichen Lettern?", "Johannes Gutenberg", "Martin Luther", "Albrecht Dürer", "Konrad Zuse"],
+  ["Wie hieß Konrad Zuses Rechner von 1941, der als erster funktionsfähiger Computer gilt?", "Z3", "Z1", "ENIAC", "Mark I"],
+  ["In welchem Jahr kam das erste iPhone auf den Markt?", "2007", "2005", "2009", "2010"],
+  ["Wie viele Bit hat ein Byte?", "8", "4", "16", "10"],
+  ["Wer erhielt 1876 das Patent auf das Telefon?", "Alexander Graham Bell", "Thomas Edison", "Nikola Tesla", "Guglielmo Marconi"],
+  ["Welcher Hersteller baute den VW Käfer?", "Volkswagen", "Opel", "BMW", "Porsche"],
+  ["Was misst ein Barometer?", "Luftdruck", "Temperatur", "Luftfeuchtigkeit", "Windstärke"],
+  ["Wofür steht das „W“ in WLAN?", "Wireless", "World", "Wide", "Web"],
+  ["Wofür steht GPS?", "Global Positioning System", "General Point Service", "Geo Pilot Signal", "Global Path Scanner"],
+  ["Wofür steht die Abkürzung PDF?", "Portable Document Format", "Printed Data File", "Public Document Form", "Page Design Format"],
+  ["Wer gründete Microsoft zusammen mit Paul Allen?", "Bill Gates", "Steve Jobs", "Mark Zuckerberg", "Larry Page"],
+  ["Wer meldete 1886 den ersten Motorwagen mit Verbrennungsmotor zum Patent an?", "Carl Benz", "Gottlieb Daimler", "Henry Ford", "Rudolf Diesel"],
+  ["Wie heißt die Hauptplatine eines Computers auf Englisch?", "Motherboard", "Keyboard", "Dashboard", "Mainframe"],
+  ["Wofür steht HTML?", "Hypertext Markup Language", "High Tech Modern Language", "Hyperlink Text Mode Language", "Home Tool Markup Language"],
+  ["Welches Unternehmen entwickelt das Betriebssystem Android?", "Google", "Apple", "Microsoft", "Samsung"],
+  ["Wer ließ 1880 seine Glühbirne patentieren und gilt oft als ihr Erfinder?", "Thomas Edison", "Werner von Siemens", "Nikola Tesla", "James Watt"],
+  ["Wer verbesserte im 18. Jahrhundert die Dampfmaschine entscheidend?", "James Watt", "George Stephenson", "Isaac Newton", "Robert Fulton"],
+  ["Wofür steht LED?", "Light Emitting Diode", "Low Energy Device", "Light Electric Display", "Laser Emission Diode"],
+  ["Wie hieß das Flugzeug, mit dem die Brüder Wright 1903 den ersten Motorflug machten?", "Flyer", "Spirit", "Albatros", "Comet"],
+  ["In welcher Einheit wird die Geschwindigkeit eines Internetanschlusses meist angegeben?", "Mbit/s", "km/h", "Hertz", "Dezibel"],
+  ["Wie heißt das höchste Gebäude der Welt in Dubai?", "Burj Khalifa", "Shanghai Tower", "Taipei 101", "One World Trade Center"],
+  ["Wofür ist „Akku“ die Kurzform?", "Akkumulator", "Akustikkoppler", "Akkordeon", "Akkuratesse"],
+  ["Welches Land schickte 1957 mit Sputnik den ersten künstlichen Satelliten ins All?", "Sowjetunion", "USA", "China", "Frankreich"],
+  ["Wie heißt der Tunnel unter dem Ärmelkanal?", "Eurotunnel", "Gotthardtunnel", "Brennertunnel", "Seikan-Tunnel"],
+  ["In welcher Einheit wird die Leistung eines Automotors oft noch angegeben?", "PS", "Volt", "Liter", "Newton"],
+  ["Wofür steht „www“ in Internetadressen?", "World Wide Web", "World Wide Window", "Web World Wide", "Wide World Web"],
+  ["Wer erfand das World Wide Web?", "Tim Berners-Lee", "Bill Gates", "Steve Wozniak", "Vint Cerf"],
+  ["Was zeigt ein Tachometer im Auto an?", "Geschwindigkeit", "Drehzahl", "Öldruck", "Temperatur"],
+  ["Welcher Ingenieur erfand den nach ihm benannten selbstzündenden Motor?", "Rudolf Diesel", "Nikolaus Otto", "Felix Wankel", "Robert Bosch"],
+], m:[
+  ["Welche Firma brachte 1979 den Walkman heraus?", "Sony", "Panasonic", "Philips", "Grundig"],
+  ["In welchem Land fuhr ab 1964 der erste Hochgeschwindigkeitszug?", "Japan", "Frankreich", "Deutschland", "Italien"],
+  ["Welches Metall leitet Strom am besten?", "Silber", "Kupfer", "Gold", "Aluminium"],
+  ["Wie hieß das NASA-Programm, das ab 1969 Menschen auf den Mond brachte?", "Apollo", "Gemini", "Mercury", "Artemis"],
+  ["Was erfand die Dresdnerin Melitta Bentz 1908?", "Den Kaffeefilter", "Den Teebeutel", "Die Thermoskanne", "Den Eierschneider"],
+  ["Was misst man in der Einheit Hertz?", "Frequenz", "Spannung", "Leistung", "Widerstand"],
+  ["Welches Auto lief ab 1913 als erstes am Fließband vom Band?", "Ford Modell T", "VW Käfer", "Mercedes Simplex", "Fiat 500"],
+  ["Mit welchem Gas war das Luftschiff „Hindenburg“ gefüllt?", "Wasserstoff", "Helium", "Stickstoff", "Methan"],
+  ["Wofür wurde der Eiffelturm ursprünglich gebaut?", "Für eine Weltausstellung", "Als Funkturm", "Für Olympische Spiele", "Als Wetterstation"],
+], s:[
+  ["Wofür ist der Erfinder Artur Fischer vor allem bekannt?", "Den Spreizdübel", "Den Reißverschluss", "Den Klettverschluss", "Den Kugelschreiber"],
+  ["Wer gilt als Autorin des ersten Computerprogramms?", "Ada Lovelace", "Grace Hopper", "Margaret Hamilton", "Hedy Lamarr"],
+  ["Welche Firma stellte 1971 den ersten kommerziellen Mikroprozessor vor?", "Intel", "IBM", "AMD", "Motorola"],
+  ["Wofür steht das „L“ in „Laser“?", "Light", "Lens", "Linear", "Long"],
+  ["Welcher Mathematiker half im Zweiten Weltkrieg, die Enigma zu knacken?", "Alan Turing", "John von Neumann", "Claude Shannon", "Konrad Zuse"],
+  ["Wie lang ist der Gotthard-Basistunnel ungefähr?", "57 km", "15 km", "32 km", "98 km"],
+  ["Was erfand Karl Drais 1817?", "Die Laufmaschine", "Die Nähmaschine", "Die Schreibmaschine", "Den Dampfwagen"],
+  ["Was misst man in der Einheit Tesla?", "Magnetische Flussdichte", "Elektrische Ladung", "Lichtstärke", "Strahlendosis"],
+  ["In welchem Jahrzehnt wurde die erste SMS verschickt?", "1990er", "1970er", "1980er", "2000er"],
+]},
+{ id:"kunst", name:"Kunst & Kultur", icon:"🎨", q:[
+  ["Wer malte die Mona Lisa?", "Leonardo da Vinci", "Michelangelo", "Raffael", "Botticelli"],
+  ["Wer malte „Die Sternennacht“?", "Vincent van Gogh", "Claude Monet", "Paul Gauguin", "Edvard Munch"],
+  ["In welcher Stadt steht der Louvre?", "Paris", "Rom", "Madrid", "Wien"],
+  ["Wer schuf die Marmorstatue „David“ in Florenz?", "Michelangelo", "Donatello", "Bernini", "Rodin"],
+  ["Zu welcher Kunstrichtung zählt Salvador Dalí?", "Surrealismus", "Kubismus", "Impressionismus", "Expressionismus"],
+  ["Wer malte „Der Schrei“?", "Edvard Munch", "Gustav Klimt", "Egon Schiele", "Wassily Kandinsky"],
+  ["Wie heißt das berühmte Opernhaus in Mailand?", "Teatro alla Scala", "Semperoper", "Palais Garnier", "La Fenice"],
+  ["Wer komponierte die Oper „Die Zauberflöte“?", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven", "Richard Wagner", "Giuseppe Verdi"],
+  ["Was war das Bauhaus?", "Eine Schule für Kunst und Gestaltung", "Ein Baumarkt", "Ein Kloster", "Ein Theater"],
+  ["Welcher Maler ist besonders für seine Seerosen-Bilder bekannt?", "Claude Monet", "Paul Cézanne", "Edgar Degas", "Pierre-Auguste Renoir"],
+  ["Wer bemalte die Decke der Sixtinischen Kapelle?", "Michelangelo", "Raffael", "Leonardo da Vinci", "Tizian"],
+  ["Aus welchem Land stammte Pablo Picasso?", "Spanien", "Frankreich", "Italien", "Portugal"],
+  ["Welche Kunstrichtung begründete Picasso mit Georges Braque?", "Kubismus", "Surrealismus", "Barock", "Pop-Art"],
+  ["Wer malte „Das Mädchen mit dem Perlenohrring“?", "Jan Vermeer", "Rembrandt", "Peter Paul Rubens", "Frans Hals"],
+  ["Welcher Künstler wurde mit Bildern von Suppendosen berühmt?", "Andy Warhol", "Roy Lichtenstein", "Keith Haring", "Jackson Pollock"],
+  ["Wer komponierte „Die vier Jahreszeiten“?", "Antonio Vivaldi", "Johann Sebastian Bach", "Georg Friedrich Händel", "Joseph Haydn"],
+  ["Wer schrieb das Drama „Romeo und Julia“?", "William Shakespeare", "Johann Wolfgang von Goethe", "Molière", "Friedrich Schiller"],
+  ["In welcher Stadt steht die Semperoper?", "Dresden", "Leipzig", "Berlin", "München"],
+  ["Welche Tanzform tanzt man klassisch in Spitzenschuhen?", "Ballett", "Tango", "Flamenco", "Walzer"],
+  ["Wer malte das goldglänzende Bild „Der Kuss“?", "Gustav Klimt", "Egon Schiele", "Edvard Munch", "Franz Marc"],
+  ["Welcher Maler des „Blauen Reiters“ ist für seine blauen Pferde bekannt?", "Franz Marc", "August Macke", "Otto Dix", "Max Beckmann"],
+  ["In welcher Stadt steht die Elbphilharmonie?", "Hamburg", "Dresden", "Magdeburg", "Bremen"],
+  ["Welches Gebäude in Sydney hat ein Dach, das an Segel erinnert?", "Das Opernhaus", "Die Harbour Bridge", "Das Rathaus", "Der Sydney Tower"],
+  ["Wer schuf die Skulptur „Der Denker“?", "Auguste Rodin", "Michelangelo", "Henry Moore", "Alberto Giacometti"],
+  ["In welcher Stadt wird beim Filmfestival der Goldene Bär verliehen?", "Berlin", "Cannes", "Venedig", "München"],
+  ["Wer malte „Guernica“?", "Pablo Picasso", "Salvador Dalí", "Joan Miró", "Francisco de Goya"],
+  ["Welcher deutsche Künstler malte um 1500 das „Selbstbildnis im Pelzrock“?", "Albrecht Dürer", "Lucas Cranach", "Hans Holbein", "Matthias Grünewald"],
+  ["Wie heißt Leonardo da Vincis Zeichnung eines Mannes in Kreis und Quadrat?", "Der vitruvianische Mensch", "Der goldene Mann", "Der ideale Körper", "Der Atlas"],
+  ["Welches Musical spielt unter der Pariser Oper?", "Das Phantom der Oper", "Les Misérables", "Cats", "Evita"],
+  ["In welcher Stadt steht die Freiheitsstatue?", "New York", "Washington", "Boston", "Philadelphia"],
+], m:[
+  ["Wer hat dieses Bild gemalt?", "Sandro Botticelli", "Raffael", "Tizian", "Fra Angelico", {img:"Sandro Botticelli - La nascita di Venere - Google Art Project - edited.jpg", alt:"Die Geburt der Venus"}],
+  ["Wer schuf dieses Bild?", "Katsushika Hokusai", "Utagawa Hiroshige", "Kitagawa Utamaro", "Sesshū Tōyō", {img:"The Great Wave off Kanagawa.jpg", alt:"Die große Welle vor Kanagawa"}],
+  ["Wer malte dieses Bild?", "Rembrandt", "Peter Paul Rubens", "Frans Hals", "Jan Vermeer", {img:"The Night Watch - HD.jpg", alt:"Die Nachtwache"}],
+  ["Aus welcher Epoche stammt dieses Bild?", "Romantik", "Barock", "Impressionismus", "Renaissance", {img:"Caspar David Friedrich - Wanderer above the sea of fog.jpg", alt:"Der Wanderer über dem Nebelmeer"}],
+  ["Von wem stammt dieses Gemälde?", "Georges Seurat", "Paul Signac", "Claude Monet", "Paul Cézanne", {img:"Georges Seurat - A Sunday on La Grande Jatte -- 1884 - Google Art Project.jpg", alt:"Ein Sonntagnachmittag auf der Insel La Grande Jatte"}],
+  ["Welcher Architekt machte „Weniger ist mehr“ zu seinem Leitsatz?", "Ludwig Mies van der Rohe", "Walter Gropius", "Le Corbusier", "Adolf Loos"],
+  ["Wer prägte den Satz „Jeder Mensch ist ein Künstler“?", "Joseph Beuys", "Andy Warhol", "Gerhard Richter", "Marcel Duchamp"],
+  ["In welchem Baustil ist der Kölner Dom errichtet?", "Gotik", "Romanik", "Barock", "Renaissance"],
+  ["Welcher Architekt entwarf die Sagrada Família in Barcelona?", "Antoni Gaudí", "Ricardo Bofill", "Santiago Calatrava", "Enric Miralles"],
+  ["In welcher Stadt steht das Rijksmuseum?", "Amsterdam", "Den Haag", "Rotterdam", "Brüssel"],
+  ["Wer komponierte die Oper „Carmen“?", "Georges Bizet", "Giuseppe Verdi", "Giacomo Puccini", "Jules Massenet"],
+  ["Wer schrieb „Die Dreigroschenoper“?", "Bertolt Brecht", "Carl Zuckmayer", "Gerhart Hauptmann", "Friedrich Dürrenmatt"],
+  ["Was ist typisch für den Impressionismus?", "Flüchtige Licht-Eindrücke", "Strenge geometrische Formen", "Düstere religiöse Szenen", "In Facetten zerlegte Formen"],
+  ["Welche Stadt gilt als Wiege der Renaissance?", "Florenz", "Rom", "Venedig", "Mailand"],
+], s:[
+  ["Wer ist der Maler dieses Bildes?", "Pieter Bruegel d. Ä.", "Hieronymus Bosch", "Albrecht Altdorfer", "Lucas Cranach d. Ä.", {img:"Pieter Bruegel the Elder - Hunters in the Snow (Winter) - Google Art Project.jpg", alt:"Die Jäger im Schnee"}],
+  ["Welcher Maler schuf dieses Gemälde?", "Édouard Manet", "Claude Monet", "Auguste Renoir", "Edgar Degas", {img:"Edouard Manet - Luncheon on the Grass - Google Art Project.jpg", alt:"Das Frühstück im Grünen"}],
+  ["Welcher Epoche ist dieses Gemälde zuzuordnen?", "Rokoko", "Renaissance", "Klassizismus", "Romantik", {img:"Fragonard, The Swing.jpg", alt:"Die Schaukel"}],
+  ["Welcher Künstler malte dieses Bild?", "William Turner", "John Constable", "Caspar David Friedrich", "Claude Monet", {img:"Turner - Rain, Steam and Speed - National Gallery file.jpg", alt:"Regen, Dampf und Geschwindigkeit"}],
+  ["Wessen Werk ist dieses Gemälde?", "Gustav Klimt", "Egon Schiele", "Koloman Moser", "Alfons Mucha", {img:"Gustav Klimt 046.jpg", alt:"Bildnis Adele Bloch-Bauer I"}],
+  ["Wer prägte den Satz „Form follows function“?", "Louis Sullivan", "Frank Lloyd Wright", "Walter Gropius", "Le Corbusier"],
+  ["In welchem Museum hängt Picassos „Guernica“?", "Museo Reina Sofía", "Museo del Prado", "Guggenheim Bilbao", "Museu Picasso"],
+  ["Aus wie vielen Opern besteht Wagners „Ring des Nibelungen“?", "4", "3", "5", "7"],
+  ["Wer schrieb den Aufsatz „Ornament und Verbrechen“?", "Adolf Loos", "Otto Wagner", "Walter Gropius", "Josef Hoffmann"],
+  ["Wo befindet sich Leonardos Wandbild „Das letzte Abendmahl“?", "Mailand", "Florenz", "Rom", "Venedig"],
+  ["Wer stellte 1917 ein Urinal unter dem Titel „Fountain“ aus?", "Marcel Duchamp", "Man Ray", "Kurt Schwitters", "Hans Arp"],
+  ["Was bezeichnet „Chiaroscuro“ in der Malerei?", "Starken Hell-Dunkel-Kontrast", "Weich verwischte Übergänge", "Malen auf feuchtem Putz", "Täuschend echte Scheinmalerei"],
+  ["Wer entwarf die Glaspyramide vor dem Louvre?", "I. M. Pei", "Norman Foster", "Renzo Piano", "Jean Nouvel"],
+  ["Wer schrieb das Theaterstück „Warten auf Godot“?", "Samuel Beckett", "Eugène Ionesco", "Jean-Paul Sartre", "Albert Camus"],
+]},
+{ id:"film", name:"Film & Fernsehen", icon:"🎬", q:[
+  ["Wie heißt der Zauberschüler mit der Blitznarbe?", "Harry Potter", "Percy Jackson", "Frodo Beutlin", "Eragon"],
+  ["Welcher Film gewann bei der Oscarverleihung 1998 elf Oscars?", "Titanic", "Forrest Gump", "Gladiator", "Der Pate"],
+  ["Wie heißt die Krimireihe, die seit 1970 sonntags in der ARD läuft?", "Tatort", "Derrick", "Der Alte", "SOKO"],
+  ["Wer spielte Captain Jack Sparrow?", "Johnny Depp", "Orlando Bloom", "Brad Pitt", "Keanu Reeves"],
+  ["Wie heißen die Lichtschwert-Ritter in Star Wars, die für das Gute kämpfen?", "Jedi", "Templer", "Samurai", "Paladine"],
+  ["In welcher Stadt spielt die Serie „Friends“?", "New York", "Los Angeles", "Chicago", "Boston"],
+  ["Welcher Sketch läuft jedes Silvester im deutschen Fernsehen?", "Dinner for One", "Der kleine Lord", "Loriots Weihnachten", "Ekel Alfred"],
+  ["Wie heißt Steven Spielbergs Hai-Film von 1975?", "Der weiße Hai", "Deep Blue Sea", "Meg", "Open Water"],
+  ["Wer führte Regie bei „Pulp Fiction“?", "Quentin Tarantino", "Martin Scorsese", "Steven Spielberg", "David Fincher"],
+  ["Wer spielte den Terminator?", "Arnold Schwarzenegger", "Sylvester Stallone", "Bruce Willis", "Jean-Claude Van Damme"],
+  ["Wie heißt Frodos treuer Begleiter in „Der Herr der Ringe“?", "Samweis Gamdschie", "Pippin", "Merry", "Legolas"],
+  ["Auf welchem Mond spielt der Film „Avatar“?", "Pandora", "Tatooine", "Arrakis", "Endor"],
+  ["Wie heißt der kleine Clownfisch, den sein Vater sucht?", "Nemo", "Dorie", "Marlin", "Bruce"],
+  ["Wer spielte Forrest Gump?", "Tom Hanks", "Tom Cruise", "Kevin Costner", "Robin Williams"],
+  ["In welcher Serie wird der Chemielehrer Walter White zum Drogenkoch?", "Breaking Bad", "Dexter", "The Wire", "Ozark"],
+  ["Welcher Geheimagent trägt die Nummer 007?", "James Bond", "Jason Bourne", "Ethan Hunt", "Jack Ryan"],
+  ["Wie heißt die Zauberschule in Harry Potter?", "Hogwarts", "Durmstrang", "Beauxbatons", "Ilvermorny"],
+  ["Was möchte E.T. im gleichnamigen Film unbedingt?", "Nach Hause telefonieren", "Süßigkeiten essen", "Fahrrad fahren lernen", "Ein Haustier"],
+  ["Wie heißt der junge Löwe in „Der König der Löwen“?", "Simba", "Mufasa", "Scar", "Nala"],
+  ["Welche Samstagabendshow moderierte Thomas Gottschalk jahrzehntelang?", "Wetten, dass..?", "Verstehen Sie Spaß?", "Wer wird Millionär?", "Das Supertalent"],
+  ["Wer moderiert seit 1999 „Wer wird Millionär?“ in Deutschland?", "Günther Jauch", "Thomas Gottschalk", "Stefan Raab", "Jörg Pilawa"],
+  ["In welchem Film geraten Besucher eines Freizeitparks mit Dinosauriern in Gefahr?", "Jurassic Park", "King Kong", "Godzilla", "Ice Age"],
+  ["Wie heißt der Schneemann in „Die Eiskönigin“?", "Olaf", "Sven", "Kristoff", "Hans"],
+  ["Wer führte Regie bei „Psycho“?", "Alfred Hitchcock", "Stanley Kubrick", "Orson Welles", "Billy Wilder"],
+  ["Wie heißt der goldene Protokolldroide in Star Wars?", "C-3PO", "R2-D2", "BB-8", "K-2SO"],
+  ["In welcher Stadt spielte die Serie „Lindenstraße“?", "München", "Köln", "Hamburg", "Berlin"],
+  ["Wie heißt das Raumschiff von Captain Kirk?", "Enterprise", "Millennium Falcon", "Galactica", "Nostromo"],
+  ["Welcher Film gewann 2020 als erster nicht englischsprachiger Film den Oscar als bester Film?", "Parasite", "Roma", "Das Leben der Anderen", "Die fabelhafte Welt der Amélie"],
+  ["Wie heißen die gelben Helfer aus „Ich – Einfach unverbesserlich“?", "Minions", "Schlümpfe", "Gremlins", "Ewoks"],
+  ["Wer spielte die Hauptrolle in „Pretty Woman“?", "Julia Roberts", "Meg Ryan", "Sandra Bullock", "Demi Moore"],
+], m:[
+  ["Aus welchem Film stammt „Ich schau dir in die Augen, Kleines“?", "Casablanca", "Vom Winde verweht", "Der Malteser Falke", "Frühstück bei Tiffany"],
+  ["Wer führte Regie bei „Der Schuh des Manitu“ (2001)?", "Michael Bully Herbig", "Til Schweiger", "Otto Waalkes", "Detlev Buck"],
+  ["Welcher deutsche Film gewann 2007 den Oscar als bester fremdsprachiger Film?", "Das Leben der Anderen", "Good Bye, Lenin!", "Der Untergang", "Die Welle"],
+  ["Wer spielte in den 1950er-Filmen die junge Kaiserin Sissi?", "Romy Schneider", "Hildegard Knef", "Liselotte Pulver", "Senta Berger"],
+  ["Wer führte Regie bei „Der Pate“ (1972)?", "Francis Ford Coppola", "Martin Scorsese", "Sergio Leone", "Brian De Palma"],
+  ["Aus welchem Land stammt die Serie „Haus des Geldes“?", "Spanien", "Mexiko", "Argentinien", "Italien"],
+  ["In welchem Film steuert der Bordcomputer HAL 9000 ein Raumschiff?", "2001: Odyssee im Weltraum", "Lautlos im Weltraum", "Planet der Affen", "Krieg der Sterne"],
+], s:[
+  ["Welche Schauspielerin gewann vier Oscars als beste Hauptdarstellerin?", "Katharine Hepburn", "Meryl Streep", "Bette Davis", "Ingrid Bergman"],
+  ["Wie viele Oscars gewann „Der Herr der Ringe: Die Rückkehr des Königs“?", "11", "7", "9", "14"],
+  ["Wer spielte Miss Sophie in „Dinner for One“?", "May Warden", "Margaret Rutherford", "Maggie Smith", "Angela Lansbury"],
+  ["Wer führte Regie beim Stummfilm „Metropolis“ (1927)?", "Fritz Lang", "F. W. Murnau", "Ernst Lubitsch", "Billy Wilder"],
+  ["In welcher Stadt spielt der Film „Der dritte Mann“ (1949)?", "Wien", "Berlin", "Prag", "Budapest"],
+  ["Welchen Beruf hat Lola in „Der blaue Engel“ (1930)?", "Varieté-Sängerin", "Lehrerin", "Krankenschwester", "Schneiderin"],
+  ["Wer drehte 1998 den Film „Lola rennt“?", "Tom Tykwer", "Wolfgang Becker", "Fatih Akin", "Andreas Dresen"],
+  ["Welche Helmut-Dietl-Serie erzählt vom Leben eines Münchner Klatschreporters?", "Kir Royal", "Monaco Franze", "Münchner Geschichten", "Irgendwie und Sowieso"],
+  ["Für welchen Film gewann Christoph Waltz seinen ersten Oscar?", "Inglourious Basterds", "Django Unchained", "Der Gott des Gemetzels", "Spectre"],
+]},
+{ id:"musik", name:"Musik & Hits", icon:"🎵", q:[
+  ["Aus welcher Stadt kamen die Beatles?", "Liverpool", "London", "Manchester", "Birmingham"],
+  ["Wer veröffentlichte 1982 das Album „Thriller“?", "Michael Jackson", "Prince", "Lionel Richie", "Stevie Wonder"],
+  ["Welche Band sang „Dancing Queen“?", "ABBA", "Boney M.", "Roxette", "Bee Gees"],
+  ["Wie viele Saiten hat eine normale Gitarre?", "6", "4", "5", "8"],
+  ["Mit welchem Lied gewann Lena 2010 den Eurovision Song Contest?", "Satellite", "Taken by a Stranger", "Ein bisschen Frieden", "Wild Dances"],
+  ["Wer wird „Queen of Pop“ genannt?", "Madonna", "Cher", "Whitney Houston", "Céline Dion"],
+  ["Wer war der Sänger der Band Queen?", "Freddie Mercury", "Brian May", "Mick Jagger", "Robert Plant"],
+  ["Welcher Komponist wurde im Laufe seines Lebens taub?", "Ludwig van Beethoven", "Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Joseph Haydn"],
+  ["Wie hieß das Anwesen von Elvis Presley in Memphis?", "Graceland", "Neverland", "Xanadu", "Paisley Park"],
+  ["Aus welchem Land kommt die Band Rammstein?", "Deutschland", "Österreich", "Schweiz", "Norwegen"],
+  ["Wie viele Tasten hat ein normales Klavier?", "88", "76", "92", "100"],
+  ["Wer sang „Purple Rain“?", "Prince", "Michael Jackson", "David Bowie", "George Michael"],
+  ["Wer wird „King of Rock 'n' Roll“ genannt?", "Elvis Presley", "Chuck Berry", "Little Richard", "Johnny Cash"],
+  ["Welche Band sang „Smells Like Teen Spirit“?", "Nirvana", "Pearl Jam", "Foo Fighters", "Green Day"],
+  ["Aus welchem Land kommt Shakira?", "Kolumbien", "Mexiko", "Spanien", "Argentinien"],
+  ["Wer sang „Atemlos durch die Nacht“?", "Helene Fischer", "Andrea Berg", "Vanessa Mai", "Beatrice Egli"],
+  ["Wie viele Musiker spielen in einem Quartett?", "4", "3", "5", "6"],
+  ["Welches Instrument machte Jimi Hendrix berühmt?", "E-Gitarre", "Schlagzeug", "Bass", "Saxofon"],
+  ["Welcher Musiker heißt bürgerlich Reginald Dwight?", "Elton John", "Rod Stewart", "Sting", "Freddie Mercury"],
+  ["Welche Band sang „Wonderwall“?", "Oasis", "Blur", "Radiohead", "Coldplay"],
+  ["Mit welcher Girlgroup wurde Beyoncé bekannt?", "Destiny's Child", "Spice Girls", "TLC", "Sugababes"],
+  ["Welcher Komponist schrieb die Neunte Sinfonie mit der „Ode an die Freude“?", "Ludwig van Beethoven", "Johannes Brahms", "Franz Schubert", "Antonín Dvořák"],
+  ["Welcher Rapper heißt bürgerlich Marshall Mathers?", "Eminem", "50 Cent", "Snoop Dogg", "Dr. Dre"],
+  ["Wie hieß das legendäre Musikfestival 1969 im Staat New York?", "Woodstock", "Coachella", "Rock am Ring", "Glastonbury"],
+  ["Aus welcher Stadt kommt die Band Die Toten Hosen?", "Düsseldorf", "Köln", "Berlin", "Hamburg"],
+  ["Wie viele Luftballons besang Nena 1983?", "99", "88", "66", "100"],
+  ["Welche Band veröffentlichte „Bohemian Rhapsody“?", "Queen", "The Who", "Pink Floyd", "Led Zeppelin"],
+  ["Welches Instrument spielt der Weltstar Lang Lang?", "Klavier", "Geige", "Cello", "Flöte"],
+  ["Aus wie vielen Linien besteht ein Notensystem?", "5", "4", "6", "7"],
+  ["Wer hatte mit „Rock Me Amadeus“ einen Welthit?", "Falco", "Peter Maffay", "Udo Lindenberg", "Herbert Grönemeyer"],
+], m:[
+  ["Aus welchem Land stammt die Band a-ha („Take On Me“)?", "Norwegen", "Schweden", "Dänemark", "Finnland"],
+  ["Welche Band sang „Hotel California“?", "Eagles", "Fleetwood Mac", "The Doobie Brothers", "Lynyrd Skynyrd"],
+  ["Von welcher Band stammt das Album „The Dark Side of the Moon“?", "Pink Floyd", "Genesis", "Yes", "Deep Purple"],
+  ["Wer sang 1984 „Männer“?", "Herbert Grönemeyer", "Marius Müller-Westernhagen", "Peter Maffay", "Klaus Lage"],
+  ["Aus welcher Stadt stammt die Band U2?", "Dublin", "Belfast", "Cork", "Glasgow"],
+  ["Mit welchem Instrument wurde Miles Davis berühmt?", "Trompete", "Saxofon", "Klavier", "Kontrabass"],
+  ["Welcher Musiker erhielt 2016 den Literaturnobelpreis?", "Bob Dylan", "Leonard Cohen", "Bruce Springsteen", "Paul McCartney"],
+  ["Welches Beatles-Album zeigt die Band auf einem Zebrastreifen?", "Abbey Road", "Revolver", "Help!", "Let It Be"],
+  ["Was bedeutet „a cappella“ in der Musik?", "Gesang ohne Instrumente", "Sehr schnelles Spiel", "Mit Orgelbegleitung", "Sehr leiser Gesang"],
+], s:[
+  ["Wie hieß Freddie Mercury mit bürgerlichem Namen?", "Farrokh Bulsara", "Frederick Mercer", "Farid Malik", "Fred Bulmer"],
+  ["Wer komponierte die Musik zur „Dreigroschenoper“?", "Kurt Weill", "Hanns Eisler", "Paul Dessau", "Paul Hindemith"],
+  ["Aus welcher Stadt stammen die Scorpions?", "Hannover", "Hamburg", "Bremen", "Dortmund"],
+  ["Wer komponierte den „Boléro“?", "Maurice Ravel", "Claude Debussy", "Erik Satie", "Camille Saint-Saëns"],
+  ["Was bedeutet die Tempoangabe „Largo“?", "Breit und langsam", "Sehr schnell", "Lebhaft", "Gehend"],
+  ["Welches Musikvideo lief 1981 als erstes auf MTV?", "Video Killed the Radio Star", "Another One Bites the Dust", "Bette Davis Eyes", "Don't You Want Me"],
+  ["Welcher Weltstar gab 1988 ein legendäres Konzert in Ost-Berlin?", "Bruce Springsteen", "Michael Jackson", "David Bowie", "Madonna"],
+  ["Wer sang die berühmte Ukulele-Version von „Over the Rainbow“?", "Israel Kamakawiwoʻole", "Jack Johnson", "Eddie Vedder", "Jason Mraz"],
+  ["Wer komponierte „Peter und der Wolf“?", "Sergei Prokofjew", "Peter Tschaikowsky", "Igor Strawinsky", "Sergei Rachmaninow"],
+]},
+{ id:"buecher", name:"Bücher & Wörter", icon:"📚", q:[
+  ["Wer schrieb „Faust“?", "Johann Wolfgang von Goethe", "Friedrich Schiller", "Gotthold Ephraim Lessing", "Heinrich von Kleist"],
+  ["Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", "26", "24", "28", "30"],
+  ["Wer schrieb die Harry-Potter-Bücher?", "J. K. Rowling", "Cornelia Funke", "Suzanne Collins", "Stephenie Meyer"],
+  ["Was ist ein Palindrom?", "Ein Wort, das rückwärts gleich lautet", "Ein Wort mit zwei Bedeutungen", "Ein Reim am Zeilenende", "Ein Wort aus einer anderen Sprache"],
+  ["Wer erfand den Detektiv Sherlock Holmes?", "Arthur Conan Doyle", "Agatha Christie", "Edgar Allan Poe", "Charles Dickens"],
+  ["Wie nennt man ein Wort mit gegenteiliger Bedeutung?", "Antonym", "Homonym", "Pseudonym", "Akronym"],
+  ["Wer schrieb „Die unendliche Geschichte“?", "Michael Ende", "Erich Kästner", "Otfried Preußler", "Cornelia Funke"],
+  ["In welcher Sprache wurde „Don Quijote“ geschrieben?", "Spanisch", "Italienisch", "Portugiesisch", "Französisch"],
+  ["Wie viele Zeilen hat ein klassisches Sonett?", "14", "12", "10", "16"],
+  ["Wie viele Bände hat die Harry-Potter-Hauptreihe?", "7", "6", "8", "5"],
+  ["Wer schrieb „Der kleine Prinz“?", "Antoine de Saint-Exupéry", "Jules Verne", "Victor Hugo", "Albert Camus"],
+  ["Wer schrieb „Die Verwandlung“?", "Franz Kafka", "Thomas Mann", "Hermann Hesse", "Stefan Zweig"],
+  ["Wer schrieb „Der Herr der Ringe“?", "J. R. R. Tolkien", "C. S. Lewis", "George R. R. Martin", "Terry Pratchett"],
+  ["Welche Wortart ist „schnell“?", "Adjektiv", "Verb", "Substantiv", "Präposition"],
+  ["Wer schrieb „Die Leiden des jungen Werthers“?", "Johann Wolfgang von Goethe", "Friedrich Schiller", "Heinrich Heine", "Theodor Storm"],
+  ["Wie heißt der weiße Wal in Herman Melvilles Roman?", "Moby Dick", "Willy", "Shamu", "Leviathan"],
+  ["Wer schrieb den Roman „1984“?", "George Orwell", "Aldous Huxley", "Ray Bradbury", "H. G. Wells"],
+  ["Welche Brüder sammelten die „Kinder- und Hausmärchen“?", "Die Brüder Grimm", "Die Brüder Mann", "Die Brüder Humboldt", "Die Brüder Schlegel"],
+  ["Wer schrieb „Emil und die Detektive“?", "Erich Kästner", "Michael Ende", "Otfried Preußler", "James Krüss"],
+  ["Was ist ein Akronym?", "Ein Kurzwort aus Anfangsbuchstaben", "Ein Wort mit gleicher Bedeutung", "Ein Wort, das rückwärts gleich lautet", "Ein erfundener Künstlername"],
+  ["Wer schrieb „Krieg und Frieden“?", "Leo Tolstoi", "Fjodor Dostojewski", "Anton Tschechow", "Alexander Puschkin"],
+  ["Wer schrieb das Drama „Die Räuber“?", "Friedrich Schiller", "Johann Wolfgang von Goethe", "Gotthold Ephraim Lessing", "Georg Büchner"],
+  ["Wer erfand den Detektiv Hercule Poirot?", "Agatha Christie", "Arthur Conan Doyle", "Dorothy L. Sayers", "Georges Simenon"],
+  ["Wer schrieb „Robinson Crusoe“?", "Daniel Defoe", "Jonathan Swift", "Robert Louis Stevenson", "Mark Twain"],
+  ["Wer schrieb „Die Abenteuer des Tom Sawyer“?", "Mark Twain", "Jack London", "Charles Dickens", "Herman Melville"],
+  ["Was bedeutet „carpe diem“?", "Nutze den Tag", "Ich kam, sah und siegte", "Im Wein liegt Wahrheit", "Erkenne dich selbst"],
+  ["Wer schrieb den Roman „Buddenbrooks“?", "Thomas Mann", "Heinrich Mann", "Theodor Fontane", "Günter Grass"],
+  ["Wer schrieb „Die Tribute von Panem“?", "Suzanne Collins", "Veronica Roth", "Cassandra Clare", "Stephenie Meyer"],
+  ["Wer schrieb „Der Name der Rose“?", "Umberto Eco", "Italo Calvino", "Dante Alighieri", "Primo Levi"],
+  ["Wie viele Fälle hat die deutsche Grammatik?", "4", "3", "5", "6"],
+], m:[
+  ["Was war ursprünglich ein „Kerbholz“?", "Ein Stab für Schuldvermerke", "Ein Stock zum Prügeln", "Ein Brett zum Brotschneiden", "Ein Spielzeug für Kinder"],
+  ["Aus welcher Sprache stammt das Wort „Alkohol“?", "Arabisch", "Lateinisch", "Griechisch", "Persisch"],
+  ["Was ist ein Oxymoron, etwa „bittersüß“?", "Verbindung von Gegensätzen", "Starke Übertreibung", "Nachahmung eines Geräuschs", "Wiederholung am Satzanfang"],
+  ["Wer schrieb den Bestseller „Der Dativ ist dem Genitiv sein Tod“?", "Bastian Sick", "Wolf Schneider", "Eckart von Hirschhausen", "Harald Martenstein"],
+  ["Was meint man, wenn jemand „keine Fisimatenten“ machen soll?", "Keine Ausflüchte und Faxen", "Keine teuren Geschenke", "Keine laute Musik", "Keine Schulden"],
+  ["Wie heißt Hape Kerkelings Bestseller über den Jakobsweg?", "Ich bin dann mal weg", "Ich bin dann mal los", "Der Weg ist das Ziel", "Zu Fuß nach Santiago"],
+  ["Wie nennt man gleich klingende Wörter wie „Lid“ und „Lied“?", "Homophone", "Synonyme", "Anagramme", "Neologismen"],
+  ["Wofür steht „i. A.“ vor einer Unterschrift?", "Im Auftrag", "In Abwesenheit", "Im Allgemeinen", "In Absprache"],
+  ["Welches Wort wurde 2022 zum „Wort des Jahres“ gewählt?", "Zeitenwende", "Krisenmodus", "Wellenbrecher", "Corona-Pandemie"],
+], s:[
+  ["Wie heißt die Sprachgrenze zwischen „maken“ und „machen“?", "Benrather Linie", "Speyerer Linie", "Mainlinie", "Weißwurstäquator"],
+  ["Wie heißen die zwei Punkte über dem „e“ in „Citroën“?", "Trema", "Tilde", "Zirkumflex", "Cedille"],
+  ["Aus welcher Sprache stammt das Wort „Roboter“?", "Tschechisch", "Russisch", "Polnisch", "Englisch"],
+  ["Wie nennt man eine Doppelung wie „weißer Schimmel“?", "Pleonasmus", "Oxymoron", "Euphemismus", "Chiasmus"],
+  ["Was bedeutet „den Rubikon überschreiten“?", "Einen unumkehrbaren Schritt tun", "Einen alten Streit beilegen", "Sich gründlich verirren", "Eine Grenze bewachen"],
+  ["Wer schrieb den Bestseller „Die Vermessung der Welt“ (2005)?", "Daniel Kehlmann", "Bernhard Schlink", "Uwe Tellkamp", "Juli Zeh"],
+  ["Wie viele Stichwörter hatte der Rechtschreib-Duden 2020 ungefähr?", "150.000", "50.000", "500.000", "1 Million"],
+  ["Wer begann das „Deutsche Wörterbuch“, das erst 1961 fertig wurde?", "Die Brüder Grimm", "Konrad Duden", "Martin Luther", "Johann Christoph Adelung"],
+  ["Was ist ein „Kotau“?", "Eine unterwürfige Verbeugung", "Eine höfliche Absage", "Ein heimlicher Rückzug", "Eine laute Beschimpfung"],
+]},
+{ id:"geo", name:"Geografie", icon:"🌍", q:[
+  ["Was ist die Hauptstadt von Australien?", "Canberra", "Sydney", "Melbourne", "Perth"],
+  ["Welcher Fluss fließt durch Köln?", "Rhein", "Main", "Elbe", "Mosel"],
+  ["Wie viele Bundesländer hat Deutschland?", "16", "15", "14", "17"],
+  ["Welcher ist der höchste Berg der Erde?", "Mount Everest", "K2", "Kilimandscharo", "Mont Blanc"],
+  ["Auf welchem Kontinent liegt der größte Teil Ägyptens?", "Afrika", "Asien", "Europa", "Ozeanien"],
+  ["Welches Land hat seit 2023 die meisten Einwohner?", "Indien", "China", "USA", "Indonesien"],
+  ["Was ist die Hauptstadt von Kanada?", "Ottawa", "Toronto", "Montreal", "Vancouver"],
+  ["Welcher ist der größte Ozean?", "Pazifik", "Atlantik", "Indischer Ozean", "Arktischer Ozean"],
+  ["Welcher ist der höchste Berg Deutschlands?", "Zugspitze", "Watzmann", "Feldberg", "Brocken"],
+  ["Wie viele Nachbarländer hat Deutschland?", "9", "8", "10", "7"],
+  ["Durch welche Hauptstadt fließt die Moldau?", "Prag", "Wien", "Budapest", "Warschau"],
+  ["Durch welche Stadt fließt die Themse?", "London", "Dublin", "Edinburgh", "Manchester"],
+  ["Welches ist das flächenmäßig größte Land der Erde?", "Russland", "Kanada", "China", "USA"],
+  ["In welchem Land liegt der Kilimandscharo?", "Tansania", "Kenia", "Uganda", "Äthiopien"],
+  ["Welche Stadt ist Sitz der Schweizer Regierung?", "Bern", "Zürich", "Genf", "Basel"],
+  ["Welches Meer liegt zwischen Europa und Afrika?", "Mittelmeer", "Rotes Meer", "Schwarzes Meer", "Kaspisches Meer"],
+  ["Was ist die Hauptstadt von Brasilien?", "Brasília", "Rio de Janeiro", "São Paulo", "Salvador"],
+  ["Wie heißt die größte Wüste Afrikas?", "Sahara", "Kalahari", "Namib", "Gobi"],
+  ["Welche ist die größte Insel der Welt?", "Grönland", "Island", "Madagaskar", "Borneo"],
+  ["Welche ist nach Berlin die zweitgrößte Stadt Deutschlands?", "Hamburg", "München", "Köln", "Frankfurt am Main"],
+  ["Was ist die Landeshauptstadt von Bayern?", "München", "Nürnberg", "Augsburg", "Regensburg"],
+  ["Welcher ist der größte See, der vollständig in Deutschland liegt?", "Müritz", "Chiemsee", "Starnberger See", "Steinhuder Meer"],
+  ["In welchem Land liegt die Inkastadt Machu Picchu?", "Peru", "Bolivien", "Mexiko", "Chile"],
+  ["Welche Stadt hat den Spitznamen „Big Apple“?", "New York", "Chicago", "Los Angeles", "San Francisco"],
+  ["Was ist die Hauptstadt von Norwegen?", "Oslo", "Bergen", "Stockholm", "Helsinki"],
+  ["Auf welcher Insel liegt die Stadt Palma?", "Mallorca", "Menorca", "Ibiza", "Teneriffa"],
+  ["Welches Gebirge bildet die Grenze zwischen Frankreich und Spanien?", "Pyrenäen", "Alpen", "Apenninen", "Karpaten"],
+  ["Welcher Kontinent ist der kleinste?", "Australien", "Europa", "Antarktika", "Südamerika"],
+  ["In welchem Bundesland liegt die Insel Rügen?", "Mecklenburg-Vorpommern", "Schleswig-Holstein", "Niedersachsen", "Brandenburg"],
+  ["Was ist die Hauptstadt von Ungarn?", "Budapest", "Bukarest", "Belgrad", "Bratislava"],
+], m:[
+  ["Was ist die Hauptstadt von Neuseeland?", "Wellington", "Auckland", "Christchurch", "Queenstown"],
+  ["Welches Land Afrikas hat die meisten Einwohner?", "Nigeria", "Ägypten", "Äthiopien", "Südafrika"],
+  ["In welchem Land liegt der größte Teil der Atacama-Wüste?", "Chile", "Peru", "Argentinien", "Bolivien"],
+  ["Welcher ist der längste Fluss Europas?", "Wolga", "Donau", "Rhein", "Dnepr"],
+  ["Welche Meerenge trennt in Istanbul Europa von Asien?", "Bosporus", "Dardanellen", "Straße von Messina", "Skagerrak"],
+  ["Welches ist das flächenmäßig größte deutsche Bundesland?", "Bayern", "Niedersachsen", "Baden-Württemberg", "Nordrhein-Westfalen"],
+  ["Was ist die Hauptstadt von Marokko?", "Rabat", "Casablanca", "Marrakesch", "Fès"],
+  ["Welcher US-Bundesstaat ist flächenmäßig der größte?", "Alaska", "Texas", "Kalifornien", "Montana"],
+  ["Welcher ist der tiefste See der Erde?", "Baikalsee", "Tanganjikasee", "Kaspisches Meer", "Lago Maggiore"],
+], s:[
+  ["Durch wie viele Hauptstädte fließt die Donau?", "4", "2", "3", "6"],
+  ["In welchem Land liegt die Wüstenstadt Timbuktu?", "Mali", "Niger", "Tschad", "Mauretanien"],
+  ["Wie hieß die Hauptstadt von Kasachstan im Jahr 2024?", "Astana", "Almaty", "Taschkent", "Bischkek"],
+  ["Welcher Fluss fließt durch Bagdad?", "Tigris", "Euphrat", "Jordan", "Nil"],
+  ["Welcher ist der höchste Berg Südamerikas?", "Aconcagua", "Chimborazo", "Huascarán", "Illimani"],
+  ["Welcher Staat liegt vollständig innerhalb von Südafrika?", "Lesotho", "Eswatini", "Botswana", "Simbabwe"],
+  ["Welcher ist nach dem Vatikan der zweitkleinste Staat der Welt?", "Monaco", "San Marino", "Liechtenstein", "Malta"],
+  ["Welches Meer ist das einzige ohne jede Landküste?", "Sargassosee", "Tasmansee", "Arafurasee", "Beaufortsee"],
+  ["Welcher Fluss mündet am Deutschen Eck in den Rhein?", "Mosel", "Lahn", "Main", "Neckar"],
+]},
+{ id:"geschichte", name:"Geschichte", icon:"🏛️", q:[
+  ["In welchem Jahr fiel die Berliner Mauer?", "1989", "1990", "1987", "1991"],
+  ["Wer war der erste Bundeskanzler der Bundesrepublik?", "Konrad Adenauer", "Willy Brandt", "Ludwig Erhard", "Helmut Schmidt"],
+  ["In welchem Jahr begann der Erste Weltkrieg?", "1914", "1912", "1918", "1939"],
+  ["Wer erreichte 1492 mit seinen Schiffen Amerika?", "Christoph Kolumbus", "Vasco da Gama", "Ferdinand Magellan", "Amerigo Vespucci"],
+  ["Welcher Pharao wurde durch sein fast unberührtes Grab berühmt?", "Tutanchamun", "Ramses II.", "Cheops", "Echnaton"],
+  ["In welchem Jahr betraten zum ersten Mal Menschen den Mond?", "1969", "1965", "1972", "1959"],
+  ["Wer war die erste Frau im Amt der deutschen Bundeskanzlerin?", "Angela Merkel", "Ursula von der Leyen", "Annegret Kramp-Karrenbauer", "Renate Künast"],
+  ["Welche Stadt wurde im Jahr 79 vom Vesuv verschüttet?", "Pompeji", "Rom", "Neapel", "Karthago"],
+  ["Wer veröffentlichte 1517 seine 95 Thesen in Wittenberg?", "Martin Luther", "Johannes Calvin", "Huldrych Zwingli", "Thomas Müntzer"],
+  ["Wer wurde 1871 erster Kaiser des Deutschen Kaiserreichs?", "Wilhelm I.", "Wilhelm II.", "Friedrich III.", "Otto von Bismarck"],
+  ["In welchem Jahr endete der Zweite Weltkrieg in Europa?", "1945", "1944", "1946", "1939"],
+  ["Wer war der erste Präsident der USA?", "George Washington", "Thomas Jefferson", "Abraham Lincoln", "John Adams"],
+  ["Welches Schiff sank 1912 nach dem Zusammenstoß mit einem Eisberg?", "Titanic", "Lusitania", "Bismarck", "Britannic"],
+  ["Welche Königin regierte das Vereinigte Königreich von 1952 bis 2022?", "Elisabeth II.", "Victoria", "Anne", "Maria II."],
+  ["In welchem Jahr wurde die Bundesrepublik Deutschland gegründet?", "1949", "1945", "1948", "1955"],
+  ["Wer war Julius Caesar?", "Ein römischer Feldherr und Staatsmann", "Ein griechischer Philosoph", "Ein ägyptischer Pharao", "Ein germanischer Fürst"],
+  ["In welchem Jahr begann die Französische Revolution?", "1789", "1689", "1815", "1848"],
+  ["Wer betrat als erster Mensch den Mond?", "Neil Armstrong", "Buzz Aldrin", "Juri Gagarin", "Michael Collins"],
+  ["Wer flog 1961 als erster Mensch ins Weltall?", "Juri Gagarin", "Neil Armstrong", "Alan Shepard", "John Glenn"],
+  ["Welcher Herrscher wurde im Jahr 800 in Rom zum Kaiser gekrönt?", "Karl der Große", "Otto der Große", "Friedrich Barbarossa", "Ludwig der Fromme"],
+  ["Über welches Land herrschte Napoleon als Kaiser?", "Frankreich", "Italien", "Spanien", "Österreich"],
+  ["Wie heißt die Grenzmauer, die ein römischer Kaiser in Britannien bauen ließ?", "Hadrianswall", "Limes", "Chinesische Mauer", "Atlantikwall"],
+  ["Welche Stadt war bis 1990 Hauptstadt der Bundesrepublik?", "Bonn", "Frankfurt am Main", "Köln", "Berlin"],
+  ["Wer war Bundeskanzler, als Deutschland wiedervereinigt wurde?", "Helmut Kohl", "Gerhard Schröder", "Helmut Schmidt", "Willy Brandt"],
+  ["Welche Seuche tötete im 14. Jahrhundert einen großen Teil Europas?", "Pest", "Cholera", "Pocken", "Spanische Grippe"],
+  ["Wessen Expedition umrundete 1519 bis 1522 als erste die Welt?", "Ferdinand Magellan", "James Cook", "Francis Drake", "Christoph Kolumbus"],
+  ["Wo wurde 1919 der Friedensvertrag nach dem Ersten Weltkrieg mit Deutschland unterzeichnet?", "Versailles", "Potsdam", "Wien", "Genf"],
+  ["Wer wurde „der Eiserne Kanzler“ genannt?", "Otto von Bismarck", "Konrad Adenauer", "Helmut Kohl", "Wilhelm II."],
+  ["Welches Volk erbaute Machu Picchu?", "Inka", "Azteken", "Maya", "Olmeken"],
+  ["In welchem Jahr wurde der Euro als Bargeld eingeführt?", "2002", "1999", "2001", "2004"],
+], m:[
+  ["In welchem Jahr wurde die Berliner Mauer gebaut?", "1961", "1953", "1958", "1965"],
+  ["In welcher Stadt kniete Willy Brandt 1970 vor einem Mahnmal nieder?", "Warschau", "Prag", "Moskau", "Budapest"],
+  ["Wer war der erste Bundespräsident der Bundesrepublik?", "Theodor Heuss", "Heinrich Lübke", "Gustav Heinemann", "Walter Scheel"],
+  ["In welcher Schlacht wurde Napoleon 1815 endgültig besiegt?", "Waterloo", "Leipzig", "Austerlitz", "Jena"],
+  ["Was war die Hanse?", "Ein Handelsbund", "Ein Ritterorden", "Ein Fürstenhaus", "Ein Mönchsorden"],
+  ["Wer schrieb mit Friedrich Engels das „Kommunistische Manifest“?", "Karl Marx", "Lenin", "Rosa Luxemburg", "Ferdinand Lassalle"],
+  ["Wer versprach 1940 „Blut, Mühsal, Tränen und Schweiß“?", "Winston Churchill", "Franklin D. Roosevelt", "Neville Chamberlain", "Charles de Gaulle"],
+  ["Wer rief 1987 in Berlin „Tear down this wall!“?", "Ronald Reagan", "John F. Kennedy", "George Bush", "Jimmy Carter"],
+  ["Wer versprach 1990 den neuen Bundesländern „blühende Landschaften“?", "Helmut Kohl", "Lothar de Maizière", "Hans-Dietrich Genscher", "Willy Brandt"],
+], s:[
+  ["Wem wird der Satz „Der Staat bin ich“ zugeschrieben?", "Ludwig XIV.", "Napoleon I.", "Friedrich der Große", "Ludwig XVI."],
+  ["Welcher Krieg endete 1648 mit dem Westfälischen Frieden?", "Dreißigjähriger Krieg", "Siebenjähriger Krieg", "Hundertjähriger Krieg", "Spanischer Erbfolgekrieg"],
+  ["Wer war der erste römische Kaiser?", "Augustus", "Julius Caesar", "Nero", "Tiberius"],
+  ["Welche Pharaonin ließ sich mit Königsbart darstellen?", "Hatschepsut", "Nofretete", "Kleopatra", "Nefertari"],
+  ["Wer prägte den Satz „Jeder soll nach seiner Façon selig werden“?", "Friedrich der Große", "Maria Theresia", "Joseph II.", "Wilhelm I."],
+  ["In welchem Jahr eroberten die Osmanen Konstantinopel?", "1453", "1389", "1492", "1529"],
+  ["Was regelte die „Goldene Bulle“ von 1356?", "Die Wahl des Königs", "Einen Kreuzzug", "Den Handel der Hanse", "Den Frieden mit Frankreich"],
+  ["Wer war vor Hindenburg Reichspräsident der Weimarer Republik?", "Friedrich Ebert", "Gustav Stresemann", "Philipp Scheidemann", "Walther Rathenau"],
+  ["Wie hieß die Hauptstadt des Aztekenreichs?", "Tenochtitlan", "Cusco", "Teotihuacán", "Chichén Itzá"],
+]},
+{ id:"koerper", name:"Körper & Geist", icon:"🧠", q:[
+  ["Wie viele Knochen hat ein erwachsener Mensch ungefähr?", "206", "186", "226", "256"],
+  ["Welches ist das größte Organ des Menschen?", "Die Haut", "Die Leber", "Die Lunge", "Das Gehirn"],
+  ["Wie viele Zähne hat ein vollständiges Erwachsenengebiss mit Weisheitszähnen?", "32", "28", "30", "36"],
+  ["Welche Blutgruppe gilt als Universalspender?", "0 negativ", "AB positiv", "A positiv", "B negativ"],
+  ["Welches Vitamin bildet der Körper mithilfe von Sonnenlicht?", "Vitamin D", "Vitamin C", "Vitamin A", "Vitamin B12"],
+  ["Wo sitzt der kleinste Knochen des Menschen?", "Im Ohr", "In der Nase", "Im Zeh", "Im Finger"],
+  ["Wie heißt die Angst vor Spinnen?", "Arachnophobie", "Klaustrophobie", "Akrophobie", "Agoraphobie"],
+  ["Wer begründete die Psychoanalyse?", "Sigmund Freud", "Carl Gustav Jung", "Alfred Adler", "Iwan Pawlow"],
+  ["Wie heißt der rote Blutfarbstoff?", "Hämoglobin", "Melanin", "Insulin", "Keratin"],
+  ["Wie viele Lungenflügel hat der Mensch?", "2", "1", "3", "4"],
+  ["Welches Organ produziert Insulin?", "Bauchspeicheldrüse", "Leber", "Niere", "Milz"],
+  ["Welches ist der längste Knochen des Menschen?", "Oberschenkelknochen", "Schienbein", "Oberarmknochen", "Wadenbein"],
+  ["Wie viel Blut hat ein erwachsener Mensch etwa?", "5 bis 6 Liter", "2 bis 3 Liter", "8 bis 9 Liter", "10 bis 12 Liter"],
+  ["Wie heißt der farbige Ring um die Pupille?", "Iris", "Netzhaut", "Hornhaut", "Linse"],
+  ["Wie viele Milchzähne hat ein Kind normalerweise?", "20", "24", "16", "28"],
+  ["Welches Organ filtert das Blut und bildet Urin?", "Niere", "Leber", "Milz", "Blase"],
+  ["Wo im Körper sitzt der Meniskus?", "Im Knie", "In der Schulter", "Im Ellenbogen", "In der Hüfte"],
+  ["Welche Körpertemperatur gilt beim Menschen als normal?", "Etwa 37 °C", "Etwa 35 °C", "Etwa 39 °C", "Etwa 40 °C"],
+  ["Wie heißt das Gefühl, etwas Neues schon einmal erlebt zu haben?", "Déjà-vu", "Fata Morgana", "Placebo", "Burn-out"],
+  ["Wie nennt man ein Scheinmedikament ohne Wirkstoff?", "Placebo", "Generikum", "Antibiotikum", "Impfstoff"],
+  ["Welcher ist der größte Muskel des Menschen?", "Der große Gesäßmuskel", "Der Bizeps", "Der Herzmuskel", "Der Wadenmuskel"],
+  ["Wie viele Halswirbel hat der Mensch?", "7", "5", "9", "12"],
+  ["Welcher Botenstoff wird oft „Glückshormon“ genannt?", "Serotonin", "Adrenalin", "Insulin", "Cortisol"],
+  ["Wie heißt die Wissenschaft vom Erleben und Verhalten des Menschen?", "Psychologie", "Philosophie", "Soziologie", "Pädagogik"],
+  ["Wo wird die Gallenflüssigkeit gespeichert?", "In der Gallenblase", "In der Milz", "In der Niere", "Im Magen"],
+  ["Wie viele klassische Sinne hat der Mensch?", "5", "4", "6", "7"],
+  ["Wie heißt die Zuckerkrankheit in der Fachsprache?", "Diabetes mellitus", "Hepatitis", "Arthritis", "Anämie"],
+  ["Welches Vitamin steckt reichlich in Zitrusfrüchten?", "Vitamin C", "Vitamin D", "Vitamin K", "Vitamin E"],
+  ["Was zählt man, wenn man den Puls misst?", "Herzschläge pro Minute", "Atemzüge pro Minute", "Lidschläge pro Minute", "Schritte pro Minute"],
+  ["Wie heißt die Angst vor engen Räumen?", "Klaustrophobie", "Agoraphobie", "Akrophobie", "Arachnophobie"],
+], m:[
+  ["Welches ist das schwerste innere Organ des Menschen?", "Die Leber", "Das Herz", "Die Niere", "Die Milz"],
+  ["Wo im Körper liegt der Hippocampus?", "Im Gehirn", "Im Herzen", "Im Innenohr", "In der Niere"],
+  ["Wer entwarf die bekannte Bedürfnispyramide?", "Abraham Maslow", "Carl Rogers", "Erich Fromm", "Viktor Frankl"],
+  ["Welches Hormon steuert vor allem den Schlaf-wach-Rhythmus?", "Melatonin", "Insulin", "Adrenalin", "Testosteron"],
+  ["Was ist kein Gehörknöchelchen?", "Sattel", "Hammer", "Amboss", "Steigbügel"],
+  ["Mit welchem Organ befasst sich ein Nephrologe?", "Niere", "Nerven", "Herz", "Haut"],
+  ["Was zeichnet ein EEG auf?", "Hirnströme", "Herzströme", "Muskelströme", "Lungenvolumen"],
+  ["Wofür steht REM in „REM-Schlaf“?", "Schnelle Augenbewegungen", "Ruhige Erholungsphase", "Rhythmische Muskelzuckungen", "Regelmäßige Atmung"],
+  ["Womit wurde der Forscher Iwan Pawlow berühmt?", "Versuchen mit Hunden", "Versuchen mit Ratten", "Versuchen mit Tauben", "Versuchen mit Affen"],
+], s:[
+  ["Wie heißt die Unfähigkeit, Gesichter wiederzuerkennen?", "Prosopagnosie", "Dyslexie", "Aphasie", "Amnesie"],
+  ["Welcher Schweizer Psychiater erfand einen Test mit Tintenklecksen?", "Hermann Rorschach", "Carl Gustav Jung", "Eugen Bleuler", "Jean Piaget"],
+  ["Welche Hirnregion steuert u. a. Hunger, Durst und Körpertemperatur?", "Hypothalamus", "Kleinhirn", "Hippocampus", "Sehrinde"],
+  ["Welche Hirnstruktur heißt wegen ihrer Form auch „Mandelkern“?", "Amygdala", "Thalamus", "Hypophyse", "Zirbeldrüse"],
+  ["Welches Vitamin ist besonders wichtig für die Blutgerinnung?", "Vitamin K", "Vitamin C", "Vitamin B1", "Vitamin A"],
+  ["Wie heißt es, wenn ein Scheinmedikament schädliche Wirkungen auslöst?", "Nocebo-Effekt", "Halo-Effekt", "Rebound-Effekt", "Pygmalion-Effekt"],
+  ["Was beschreibt der Dunning-Kruger-Effekt?", "Laien überschätzen ihr Können", "Gruppen entscheiden riskanter", "Der erste Eindruck prägt alles", "Man sieht, was man erwartet"],
+  ["Wie heißt die Nervenbrücke zwischen den beiden Großhirnhälften?", "Balken", "Brücke", "Bogen", "Steg"],
+  ["Was erleben Menschen mit Synästhesie?", "Sie sehen Töne als Farben", "Sie schlafen im Stehen", "Sie sehen nur Graustufen", "Sie fühlen keinen Schmerz"],
+]},
+{ id:"natur", name:"Tiere & Natur", icon:"🦊", q:[
+  ["Welches ist das größte Tier der Welt?", "Blauwal", "Afrikanischer Elefant", "Pottwal", "Walhai"],
+  ["Wie viele Beine hat eine Spinne?", "8", "6", "10", "12"],
+  ["Welches ist das schnellste Landtier?", "Gepard", "Löwe", "Antilope", "Windhund"],
+  ["Wie nennt man ein junges Pferd?", "Fohlen", "Kalb", "Lamm", "Welpe"],
+  ["Was fressen Große Pandas hauptsächlich?", "Bambus", "Eukalyptus", "Gras", "Fisch"],
+  ["Welcher Vogel kann auch rückwärts fliegen?", "Kolibri", "Spatz", "Schwalbe", "Specht"],
+  ["An welchem Baum wachsen Eicheln?", "Eiche", "Buche", "Kastanie", "Linde"],
+  ["Wie heißt das männliche Huhn?", "Hahn", "Erpel", "Ganter", "Bock"],
+  ["Wie viele Herzen hat ein Oktopus?", "3", "1", "2", "8"],
+  ["Wie heißt die Behausung eines Bibers?", "Burg", "Bau", "Horst", "Kobel"],
+  ["Wie heißt das weibliche Reh?", "Ricke", "Bache", "Fähe", "Zibbe"],
+  ["Aus wie vielen Magenabschnitten besteht der Magen einer Kuh?", "4", "2", "3", "1"],
+  ["Wie lange ist eine Elefantenkuh etwa trächtig?", "22 Monate", "9 Monate", "12 Monate", "30 Monate"],
+  ["Welcher Vogel ist das Wappentier der USA?", "Weißkopfseeadler", "Truthahn", "Wanderfalke", "Kondor"],
+  ["Welcher Vogel legt die größten Eier?", "Strauß", "Emu", "Pinguin", "Schwan"],
+  ["Zu welcher Tiergruppe gehören Wale?", "Säugetiere", "Fische", "Reptilien", "Amphibien"],
+  ["Welcher Nadelbaum verliert im Herbst seine Nadeln?", "Lärche", "Fichte", "Tanne", "Kiefer"],
+  ["Wie heißt das Junge eines Hausschweins?", "Ferkel", "Kitz", "Fohlen", "Küken"],
+  ["Welches dieser Tiere hält in Deutschland echten Winterschlaf?", "Igel", "Fuchs", "Reh", "Eichhörnchen"],
+  ["Welcher Vogel legt seine Eier in fremde Nester?", "Kuckuck", "Amsel", "Specht", "Meise"],
+  ["Wie heißt die Larve eines Frosches?", "Kaulquappe", "Raupe", "Made", "Puppe"],
+  ["Welche Farbe hat das Blut eines Hummers?", "Bläulich", "Rot", "Grün", "Gelb"],
+  ["Was frisst ein Koala fast ausschließlich?", "Eukalyptusblätter", "Bambus", "Gras", "Insekten"],
+  ["Welches ist das größte Raubtier an Land?", "Eisbär", "Löwe", "Tiger", "Wolf"],
+  ["Wie viele Flügel hat eine Honigbiene?", "4", "2", "6", "8"],
+  ["Aus welcher Pflanze gewinnt man Leinöl?", "Flachs", "Raps", "Sonnenblume", "Hanf"],
+  ["Wie heißen die Zähne des Elefanten, aus denen Elfenbein stammt?", "Stoßzähne", "Reißzähne", "Backenzähne", "Fangzähne"],
+  ["Was ist ein Fliegenpilz?", "Ein giftiger Pilz", "Ein beliebter Speisepilz", "Ein Insekt", "Eine Moosart"],
+  ["Wie viele Arme hat ein Seestern meistens?", "5", "4", "6", "8"],
+  ["Welches Reptil kann seine Augen unabhängig voneinander bewegen und die Farbe wechseln?", "Chamäleon", "Gecko", "Leguan", "Waran"],
+], m:[
+  ["Wie heißt das männliche Wildschwein?", "Keiler", "Bache", "Frischling", "Rammler"],
+  ["Was für ein Tier ist ein Axolotl?", "Ein Lurch", "Ein Fisch", "Eine Echse", "Ein Krebs"],
+  ["Wo leben Lemuren in freier Wildbahn?", "Madagaskar", "Borneo", "Neuguinea", "Sri Lanka"],
+  ["Welches ist das größte Nagetier der Welt?", "Wasserschwein", "Biber", "Stachelschwein", "Murmeltier"],
+  ["Zu welcher Tiergruppe gehört der Oktopus?", "Weichtiere", "Krebstiere", "Fische", "Nesseltiere"],
+  ["Was ist das Besondere am Schnabeltier?", "Säugetier, das Eier legt", "Vogel, der nicht fliegt", "Fisch, der Luft atmet", "Reptil mit Fell"],
+  ["Welche Farbe hat die Haut unter dem Fell eines Eisbären?", "Schwarz", "Weiß", "Rosa", "Gelblich"],
+  ["Von welchem Kontinent stammt die Kartoffel ursprünglich?", "Südamerika", "Nordamerika", "Asien", "Afrika"],
+  ["Welches dieser Tiere ist ein Beuteltier?", "Wombat", "Faultier", "Gürteltier", "Ameisenbär"],
+], s:[
+  ["Zu welcher Pflanzenfamilie gehört die Vanille?", "Orchideen", "Lilien", "Rosengewächse", "Hülsenfrüchtler"],
+  ["Wie viele Halswirbel hat eine Giraffe?", "7", "12", "18", "24"],
+  ["Welcher Vogel hat die größte Flügelspannweite?", "Wanderalbatros", "Andenkondor", "Seeadler", "Steinadler"],
+  ["Welche ist die längste Giftschlange der Welt?", "Königskobra", "Schwarze Mamba", "Inlandtaipan", "Puffotter"],
+  ["Wofür sind Bärtierchen berühmt?", "Extreme Widerstandskraft", "Riesenwuchs", "Lautes Brüllen", "Leuchtende Haut"],
+  ["Wohin wandert der Europäische Aal zum Laichen?", "In die Sargassosee", "Ins Mittelmeer", "In die Ostsee", "In den Bodensee"],
+  ["Womit jagt der Pistolenkrebs?", "Knall mit der Schere", "Giftiger Stachel", "Elektrische Schläge", "Klebrige Fäden"],
+  ["Welches Tier hat die größten Augen der Welt?", "Riesenkalmar", "Blauwal", "Pottwal", "Strauß"],
+  ["Wofür ist der Nacktmull bekannt?", "Er lebt im Staat mit Königin", "Er hält Winterschlaf im Eis", "Er hat giftige Haut", "Er gleitet mit Hautsegeln"],
+]},
+{ id:"labor", name:"Im Labor", icon:"🧪", q:[
+  ["Welches chemische Symbol hat Gold?", "Au", "Ag", "Go", "Gd"],
+  ["Welches Gas nehmen Pflanzen für die Fotosynthese auf?", "Kohlendioxid", "Sauerstoff", "Stickstoff", "Helium"],
+  ["Bei wie viel Grad Celsius siedet Wasser auf Meereshöhe?", "100", "90", "110", "120"],
+  ["Welcher Planet ist der Sonne am nächsten?", "Merkur", "Venus", "Mars", "Erde"],
+  ["Wer stellte die Relativitätstheorie auf?", "Albert Einstein", "Isaac Newton", "Max Planck", "Niels Bohr"],
+  ["Wofür steht die Formel H₂O?", "Wasser", "Wasserstoffperoxid", "Kochsalz", "Ozon"],
+  ["Wie viele Planeten hat unser Sonnensystem?", "8", "9", "7", "10"],
+  ["In welcher Einheit misst man elektrische Spannung?", "Volt", "Ampere", "Watt", "Ohm"],
+  ["Welches Element hat die Ordnungszahl 1?", "Wasserstoff", "Helium", "Sauerstoff", "Kohlenstoff"],
+  ["Welches Metall ist bei Zimmertemperatur flüssig?", "Quecksilber", "Blei", "Zinn", "Aluminium"],
+  ["Welches chemische Symbol hat Eisen?", "Fe", "Ei", "Ir", "E"],
+  ["Welcher ist der größte Planet unseres Sonnensystems?", "Jupiter", "Saturn", "Neptun", "Uranus"],
+  ["Welcher Planet wird „der Rote Planet“ genannt?", "Mars", "Venus", "Jupiter", "Merkur"],
+  ["Wie schnell ist Licht im Vakuum ungefähr?", "300.000 km pro Sekunde", "30.000 km pro Sekunde", "3.000 km pro Sekunde", "3 Millionen km pro Sekunde"],
+  ["Welches Gas macht den größten Teil der Luft aus?", "Stickstoff", "Sauerstoff", "Kohlendioxid", "Argon"],
+  ["Bei wie viel Grad Celsius gefriert Wasser?", "0", "-10", "4", "10"],
+  ["Wer formulierte das Gravitationsgesetz?", "Isaac Newton", "Galileo Galilei", "Johannes Kepler", "Albert Einstein"],
+  ["Welchen pH-Wert hat reines Wasser?", "7", "0", "5", "14"],
+  ["Was ist NaCl?", "Kochsalz", "Natron", "Zucker", "Kalk"],
+  ["Wie heißt unsere Galaxie?", "Milchstraße", "Andromeda", "Sombrero", "Orion"],
+  ["Wer entdeckte 1928 das Penicillin?", "Alexander Fleming", "Louis Pasteur", "Robert Koch", "Marie Curie"],
+  ["Wer erhielt als erste Person zwei Nobelpreise?", "Marie Curie", "Lise Meitner", "Albert Einstein", "Linus Pauling"],
+  ["In welcher Einheit misst man den elektrischen Widerstand?", "Ohm", "Volt", "Watt", "Joule"],
+  ["Welcher Zellbestandteil gilt als „Kraftwerk der Zelle“?", "Mitochondrium", "Zellkern", "Ribosom", "Vakuole"],
+  ["Wie viele Chromosomen hat ein Mensch normalerweise?", "46", "23", "44", "48"],
+  ["Für welches Element steht das Symbol O?", "Sauerstoff", "Gold", "Osmium", "Ozon"],
+  ["Wie lange braucht das Sonnenlicht ungefähr bis zur Erde?", "8 Minuten", "8 Sekunden", "1 Stunde", "1 Tag"],
+  ["Was misst die Richterskala?", "Die Stärke von Erdbeben", "Die Windstärke", "Die Lautstärke", "Die Wellenhöhe"],
+  ["Welche Farbe entsteht beim Mischen von blauer und gelber Malfarbe?", "Grün", "Lila", "Orange", "Braun"],
+  ["Wie heißt der Erdtrabant, der die Gezeiten verursacht?", "Mond", "Sonne", "Venus", "Polarstern"],
+], m:[
+  ["Welches Edelgas bringt klassische Leuchtreklamen rot-orange zum Leuchten?", "Neon", "Argon", "Xenon", "Krypton"],
+  ["Wer stellte 1869 das Periodensystem der Elemente vor?", "Dmitri Mendelejew", "Antoine Lavoisier", "John Dalton", "Robert Bunsen"],
+  ["Für welches Element steht das chemische Symbol K?", "Kalium", "Kalzium", "Kohlenstoff", "Krypton"],
+  ["Wer entdeckte 1938 gemeinsam mit Fritz Straßmann die Kernspaltung?", "Otto Hahn", "Werner Heisenberg", "Max Planck", "Enrico Fermi"],
+  ["Welcher Physiker formulierte die Unschärferelation?", "Werner Heisenberg", "Erwin Schrödinger", "Niels Bohr", "Max Born"],
+  ["Wie heißt der hellste Fixstern am Nachthimmel?", "Sirius", "Polarstern", "Wega", "Beteigeuze"],
+  ["Was gibt ein Lichtjahr an?", "Eine Entfernung", "Eine Zeitspanne", "Eine Helligkeit", "Eine Geschwindigkeit"],
+  ["Woraus besteht ein Diamant chemisch?", "Kohlenstoff", "Silizium", "Stickstoff", "Bor"],
+], s:[
+  ["Welcher Planet rotiert fast „liegend“, mit stark gekippter Achse?", "Uranus", "Neptun", "Saturn", "Mars"],
+  ["Welches Element ist in der Erdkruste am häufigsten?", "Sauerstoff", "Silizium", "Eisen", "Aluminium"],
+  ["Welches Metall hat den höchsten Schmelzpunkt?", "Wolfram", "Titan", "Platin", "Eisen"],
+  ["Wer entdeckte 1897 das Elektron?", "J. J. Thomson", "Ernest Rutherford", "Niels Bohr", "James Chadwick"],
+  ["Wer begründete im Jahr 1900 die Quantentheorie?", "Max Planck", "Niels Bohr", "Werner Heisenberg", "Paul Dirac"],
+  ["Nach welchem Bundesland ist das Element Hassium benannt?", "Hessen", "Hamburg", "Sachsen", "Saarland"],
+  ["Welche Forscherin lieferte mit Röntgenbildern den Schlüssel zur DNA-Doppelhelix?", "Rosalind Franklin", "Lise Meitner", "Marie Curie", "Dorothy Hodgkin"],
+  ["Was misst man in der Einheit Becquerel?", "Radioaktivität", "Lichtstärke", "Magnetfeldstärke", "Schalldruck"],
+  ["Welches Element färbt Feuerwerk grün?", "Barium", "Strontium", "Natrium", "Kalium"],
+]},
+{ id:"games", name:"Computerspiele", icon:"🎮", q:[
+  ["Wie heißt Marios Bruder?", "Luigi", "Wario", "Toad", "Yoshi"],
+  ["Aus welchem Land stammt Tetris?", "Sowjetunion", "Japan", "USA", "Ungarn"],
+  ["Wie heißt Segas blauer Igel?", "Sonic", "Spyro", "Crash", "Knuckles"],
+  ["In welchem Spiel baut und baggert man in einer Welt aus Blöcken?", "Minecraft", "Fortnite", "Tetris", "Die Sims"],
+  ["Wie heißt die Prinzessin, nach der die Reihe mit dem Helden Link benannt ist?", "Zelda", "Peach", "Daisy", "Rosalina"],
+  ["Welche Figur frisst Punkte in einem Labyrinth und flieht vor Geistern?", "Pac-Man", "Q*bert", "Frogger", "Donkey Kong"],
+  ["Welche Firma stellt die PlayStation her?", "Sony", "Nintendo", "Microsoft", "Sega"],
+  ["Wie heißt Ashs gelbes Elektro-Pokémon?", "Pikachu", "Glumanda", "Schiggy", "Bisasam"],
+  ["Wie heißt die Lebenssimulation, in der man kleine Menschen durch den Alltag steuert?", "Die Sims", "SimCity", "Second Life", "Animal Crossing"],
+  ["Wie heißt der Gorilla, der im Nintendo-Klassiker von 1981 Fässer wirft?", "Donkey Kong", "King Kong", "Bowser", "Wario"],
+  ["Wie heißt Marios Erzfeind, der Prinzessin Peach entführt?", "Bowser", "Wario", "Ganon", "Dr. Eggman"],
+  ["In welchem Spiel schleichen explodierende „Creeper“ herum?", "Minecraft", "Terraria", "Fortnite", "Roblox"],
+  ["Welche Firma entwickelte „Fortnite“?", "Epic Games", "Blizzard", "EA", "Ubisoft"],
+  ["Wie heißt die Spielkonsole von Microsoft?", "Xbox", "Wii", "Switch", "Dreamcast"],
+  ["Unter welchem Namen erscheint EAs Fußballspiel seit 2023?", "EA Sports FC", "eFootball", "Pro Evolution Soccer", "Football Manager"],
+  ["In welcher Spielreihe ist Lara Croft die Heldin?", "Tomb Raider", "Uncharted", "Resident Evil", "Far Cry"],
+  ["Wie heißt der Held in „The Legend of Zelda“?", "Link", "Zelda", "Ganon", "Navi"],
+  ["Welche zwei Editionen von Pokémon erschienen 1999 als erste in Deutschland?", "Rot und Blau", "Gold und Silber", "Rubin und Saphir", "Schwarz und Weiß"],
+  ["Wie nennt man den Endgegner eines Levels auf Englisch?", "Boss", "Chief", "Master", "King"],
+  ["Welches Online-Rollenspiel von Blizzard spielt in der Welt Azeroth?", "World of Warcraft", "Guild Wars", "EverQuest", "Diablo"],
+  ["In welchem Spiel schießt man Vögel mit einer Schleuder auf Schweine?", "Angry Birds", "Flappy Bird", "Cut the Rope", "Fruit Ninja"],
+  ["Welche Nintendo-Konsole von 2017 ist Handheld und Heimkonsole zugleich?", "Switch", "Wii U", "3DS", "GameCube"],
+  ["In welcher fiktiven Stadt spielt „GTA V“?", "Los Santos", "Liberty City", "Vice City", "Night City"],
+  ["Wie heißt Sonics zweischwänziger Fuchs-Freund?", "Tails", "Knuckles", "Shadow", "Amy"],
+  ["In welchem Handyspiel tauscht man bunte Bonbons, um Reihen zu bilden?", "Candy Crush Saga", "Bejeweled", "Zuma", "Doodle Jump"],
+  ["Welche Firma brachte die „Game & Watch“-Spiele heraus?", "Nintendo", "Sega", "Atari", "Casio"],
+  ["Welches Pokémon hat die Nummer 1 im Pokédex?", "Bisasam", "Pikachu", "Mew", "Glumanda"],
+  ["In welchem Rennspiel wirft man mit Bananenschalen und Panzern?", "Mario Kart", "Gran Turismo", "Need for Speed", "Forza"],
+  ["Wie heißt die Spieleplattform mit der Währung Robux?", "Roblox", "Minecraft", "Fortnite", "Steam"],
+  ["Wie heißt der grüne Dinosaurier, auf dem Mario reitet?", "Yoshi", "Birdo", "Rex", "Dino"],
+], m:[
+  ["Wer gilt als Erfinder von Super Mario?", "Shigeru Miyamoto", "Hideo Kojima", "Satoru Iwata", "Yu Suzuki"],
+  ["In welchem Jahr kam die erste PlayStation nach Europa?", "1995", "1991", "1998", "2000"],
+  ["Welcher Ego-Shooter von 1993 spielt auf den Marsmonden Phobos und Deimos?", "Doom", "Quake", "Wolfenstein 3D", "Half-Life"],
+  ["Aus welchem Land stammt das Studio hinter „The Witcher 3“?", "Polen", "Tschechien", "Ukraine", "Schweden"],
+  ["Wie heißt der Held der „Halo“-Reihe?", "Master Chief", "Commander Shepard", "Marcus Fenix", "Solid Snake"],
+  ["Welche Aufbauspiel-Reihe startete 1998 mit „1602 A.D.“?", "Anno", "Die Siedler", "Tropico", "Civilization"],
+  ["Welche Firma baute die Konsole „Dreamcast“?", "Sega", "Sony", "Nintendo", "Atari"],
+  ["In welcher Spielwelt liegen Skyrim und Morrowind?", "Tamriel", "Azeroth", "Hyrule", "Thedas"],
+  ["In welcher Stadt findet seit 2009 die Gamescom statt?", "Köln", "Leipzig", "Berlin", "Hannover"],
+], s:[
+  ["Wie heißt der stumme Physiker, den man in „Half-Life“ spielt?", "Gordon Freeman", "Duke Nukem", "Sam Fisher", "B.J. Blazkowicz"],
+  ["Welcher Spieleentwickler erfand die Reihe „Metal Gear“?", "Hideo Kojima", "Shigeru Miyamoto", "Hironobu Sakaguchi", "Yu Suzuki"],
+  ["In welchem Land wurde Crytek gegründet, das Studio hinter „Far Cry“ (2004)?", "Deutschland", "Schweden", "Kanada", "Frankreich"],
+  ["In welchem Jahr wurde „Tetris“ erfunden?", "1984", "1978", "1990", "1995"],
+  ["Welches deutsche Studio entwickelte 1993 „Die Siedler“?", "Blue Byte", "Sunflowers", "Crytek", "Piranha Bytes"],
+  ["Wer erfand „SimCity“ und „Die Sims“?", "Will Wright", "Sid Meier", "Peter Molyneux", "John Carmack"],
+  ["Welche Konsole war bis 2024 die meistverkaufte aller Zeiten?", "PlayStation 2", "Nintendo DS", "Game Boy", "PlayStation 4"],
+  ["Mit welchem Arcade-Spiel landete Taito 1978 einen Welterfolg?", "Space Invaders", "Pac-Man", "Galaxian", "Asteroids"],
+  ["Wer programmierte die erste Version von „Minecraft“?", "Markus Persson", "Gabe Newell", "John Romero", "Toby Fox"],
+]},
+{ id:"mythen", name:"Mythen & Sagen", icon:"⚡", q:[
+  ["Wer ist der Göttervater der griechischen Mythologie?", "Zeus", "Poseidon", "Hades", "Apollon"],
+  ["Wie heißt der nordische Donnergott?", "Thor", "Odin", "Loki", "Freyr"],
+  ["Welcher Held war nur an der Ferse verwundbar?", "Achilles", "Herkules", "Odysseus", "Perseus"],
+  ["Wie viele Köpfe hat der Höllenhund Kerberos meistens?", "3", "2", "7", "9"],
+  ["Welche Stadt fiel durch ein hölzernes Pferd?", "Troja", "Sparta", "Athen", "Karthago"],
+  ["Welcher sagenhafte König besaß das Schwert Excalibur?", "König Artus", "Richard Löwenherz", "Karl der Große", "Barbarossa"],
+  ["Wer flog mit Flügeln aus Wachs zu nah an die Sonne?", "Ikarus", "Dädalus", "Prometheus", "Orpheus"],
+  ["Welche Sagengestalt saß auf einem Felsen am Rhein und betörte die Schiffer?", "Loreley", "Melusine", "Brunhild", "Kriemhild"],
+  ["Wer stahl in der griechischen Sage den Göttern das Feuer?", "Prometheus", "Hermes", "Herakles", "Atlas"],
+  ["Wie heißt der griechische Gott des Meeres?", "Poseidon", "Ares", "Hermes", "Apollon"],
+  ["Wie heißt der Göttervater der nordischen Mythologie?", "Odin", "Thor", "Freyr", "Baldur"],
+  ["Wie heißt die griechische Göttin der Liebe?", "Aphrodite", "Athene", "Hera", "Artemis"],
+  ["Welches Wesen hat Schlangen statt Haaren?", "Medusa", "Sphinx", "Harpyie", "Chimära"],
+  ["Welcher Held musste zwölf Aufgaben erfüllen?", "Herakles", "Odysseus", "Achilles", "Jason"],
+  ["Wie heißt der einäugige Riese, den Odysseus blendet?", "Polyphem", "Argus", "Atlas", "Kronos"],
+  ["Wie viele Jahre dauerte die Irrfahrt des Odysseus?", "10", "3", "7", "20"],
+  ["Welcher Vogel steigt der Sage nach aus seiner eigenen Asche auf?", "Phönix", "Greif", "Pegasus", "Roc"],
+  ["Wie heißt das geflügelte Pferd der griechischen Sage?", "Pegasus", "Sleipnir", "Bukephalos", "Einhorn"],
+  ["Wie viele Beine hat Odins Pferd Sleipnir?", "8", "6", "4", "12"],
+  ["Wer tötet im Nibelungenlied den Drachen?", "Siegfried", "Hagen", "Gunther", "Dietrich"],
+  ["Auf welchem Berg wohnten die griechischen Götter?", "Olymp", "Ararat", "Ätna", "Sinai"],
+  ["Wie heißt die Halle der gefallenen Krieger in der nordischen Sage?", "Walhall", "Midgard", "Utgard", "Helheim"],
+  ["Wer öffnete der Sage nach ein Gefäß und ließ alle Übel in die Welt?", "Pandora", "Helena", "Medea", "Penelope"],
+  ["Welches Wesen ist halb Mensch, halb Pferd?", "Zentaur", "Minotaurus", "Satyr", "Faun"],
+  ["Welches Ungeheuer hauste im Labyrinth auf Kreta?", "Minotaurus", "Zyklop", "Hydra", "Kerberos"],
+  ["Wie heißt der Sonnengott der alten Ägypter?", "Ra", "Osiris", "Anubis", "Seth"],
+  ["Welcher ägyptische Gott wird mit Schakalkopf dargestellt?", "Anubis", "Thot", "Ra", "Bastet"],
+  ["Wie heißt der Zwillingsbruder von Romulus?", "Remus", "Numa", "Tarquinius", "Aeneas"],
+  ["Welches Ungeheuer soll im schottischen Loch Ness leben?", "Nessie", "Yeti", "Bigfoot", "Kraken"],
+  ["Wie heißt der sagenhafte Schneemensch des Himalaya?", "Yeti", "Bigfoot", "Golem", "Troll"],
+], m:[
+  ["Wer gab Theseus den Faden, mit dem er aus dem Labyrinth fand?", "Ariadne", "Phaidra", "Medea", "Penelope"],
+  ["Wie heißt der Hammer des Donnergottes Thor?", "Mjölnir", "Gungnir", "Gram", "Draupnir"],
+  ["Wie heißt der Kriegsgott Ares bei den Römern?", "Mars", "Merkur", "Vulcanus", "Saturn"],
+  ["Wer stieg in die Unterwelt, um seine Frau Eurydike zurückzuholen?", "Orpheus", "Orion", "Theseus", "Adonis"],
+  ["Wie heißt der Fährmann, der die Toten in die Unterwelt bringt?", "Charon", "Hades", "Thanatos", "Hermes"],
+  ["Welche Königstochter entführte Zeus in Gestalt eines Stiers?", "Europa", "Helena", "Andromeda", "Penelope"],
+  ["Was bezeichnet „Ragnarök“ in der nordischen Mythologie?", "Den Weltuntergang", "Den Götterhimmel", "Odins Speer", "Das Totenreich"],
+  ["Wer herrscht in der ägyptischen Mythologie über das Totenreich?", "Osiris", "Horus", "Amun", "Ptah"],
+  ["Welcher Kaiser schläft der Sage nach im Kyffhäuser?", "Barbarossa", "Karl der Große", "Otto der Große", "Heinrich IV."],
+], s:[
+  ["Welche Zauberin verwandelte die Gefährten des Odysseus in Schweine?", "Kirke", "Kalypso", "Medea", "Nausikaa"],
+  ["Wie heißt der Weltenbaum der nordischen Mythologie?", "Yggdrasil", "Midgard", "Asgard", "Bifröst"],
+  ["Womit wurde Tantalos in der Unterwelt bestraft?", "Ewiger Hunger und Durst", "Ein Stein rollte stets zurück", "Ein Adler fraß seine Leber", "Endloses Wasserschöpfen"],
+  ["Wie heißt der gefesselte Riesenwolf der nordischen Sage?", "Fenrir", "Hugin", "Nidhöggr", "Jörmungandr"],
+  ["Welcher ägyptische Gott der Schreibkunst hat einen Ibiskopf?", "Thot", "Ptah", "Horus", "Sobek"],
+  ["Wie hieß das Schiff der Argonauten?", "Argo", "Nautilus", "Olympia", "Kolchis"],
+  ["Was ist „Ambrosia“ in der griechischen Mythologie?", "Die Speise der Götter", "Der Fluss des Vergessens", "Der Blitz des Zeus", "Der Berg der Musen"],
+  ["Wie viele Musen kennt die griechische Mythologie?", "9", "3", "7", "12"],
+  ["In welches Tier verwandelte Artemis den Jäger Aktaion?", "Hirsch", "Bär", "Eber", "Wolf"],
+]},
+{ id:"kinder", name:"Kinderzeit", icon:"🧸", q:[
+  ["Wie heißt die kleine Biene aus der Zeichentrickserie?", "Maja", "Puck", "Lisa", "Flip"],
+  ["Wie heißt das Pferd von Pippi Langstrumpf?", "Kleiner Onkel", "Herr Nilsson", "Fury", "Black Beauty"],
+  ["Welche Farbe hat die Maus aus der „Sendung mit der Maus“?", "Orange", "Braun", "Grau", "Gelb"],
+  ["Wer reist bei Janosch mit dem kleinen Bären nach Panama?", "Der kleine Tiger", "Die Tigerente", "Der Hase", "Günter Kastenfrosch"],
+  ["Aus welchem Land kommen die LEGO-Steine?", "Dänemark", "Deutschland", "Schweden", "USA"],
+  ["Bei wie vielen Zwergen wohnt Schneewittchen?", "7", "5", "6", "9"],
+  ["Wer frisst im Märchen die Großmutter von Rotkäppchen?", "Der Wolf", "Der Fuchs", "Der Bär", "Die Hexe"],
+  ["Wie heißt der Bär im „Dschungelbuch“?", "Balu", "Baghira", "Shir Khan", "Kaa"],
+  ["Wie heißt der Kater von Pettersson?", "Findus", "Garfield", "Tom", "Mikesch"],
+  ["Wie heißt der kleine Disney-Elefant, der mit seinen Ohren fliegen kann?", "Dumbo", "Benjamin Blümchen", "Babar", "Elmar"],
+  ["Wie heißt der sprechende Elefant aus Neustadt?", "Benjamin Blümchen", "Dumbo", "Babar", "Elmar"],
+  ["Wer wohnt in der Villa Kunterbunt?", "Pippi Langstrumpf", "Michel aus Lönneberga", "Ronja Räubertochter", "Karlsson vom Dach"],
+  ["Wie heißt das Pferd von Bibi Blocksbergs Freundin Tina?", "Amadeus", "Sabrina", "Hansi", "Fury"],
+  ["Wie heißt Ernies Freund in der Sesamstraße?", "Bert", "Grobi", "Elmo", "Oscar"],
+  ["Welche Farbe hat das Krümelmonster?", "Blau", "Rot", "Grün", "Gelb"],
+  ["Wie heißt der Räuber in den Büchern von Otfried Preußler?", "Hotzenplotz", "Rübezahl", "Rumpelstilzchen", "Rinaldo"],
+  ["Wie heißt der Tiger, der mit Pu dem Bären befreundet ist?", "Tigger", "Shir Khan", "Hobbes", "Tony"],
+  ["Was verliert Aschenputtel auf der Treppe?", "Einen Schuh", "Ein Tuch", "Einen Ring", "Eine Kette"],
+  ["Bei welchem Schreinermeister wohnt der Pumuckl?", "Meister Eder", "Meister Proper", "Meister Lampe", "Meister Yoda"],
+  ["Welche Haarfarbe hat der Pumuckl?", "Rot", "Gelb", "Grün", "Braun"],
+  ["Wie heißen die zwei frechen Buben von Wilhelm Busch?", "Max und Moritz", "Hans und Franz", "Hanni und Nanni", "Tom und Jerry"],
+  ["Wie heißt der Baumeister in der Kinderserie mit sprechenden Baumaschinen?", "Bob", "Sam", "Pat", "Tom"],
+  ["Was soll Rapunzel aus dem Turm herunterlassen?", "Ihr Haar", "Eine Leiter", "Einen Korb", "Ein Seil"],
+  ["Wie heißt Wickies Vater?", "Halvar", "Snorre", "Ylvi", "Faxe"],
+  ["Wie viele Geißlein hat die alte Geiß im Märchen?", "7", "5", "6", "3"],
+  ["Was schüttelt Frau Holle, damit es auf der Erde schneit?", "Die Betten", "Die Bäume", "Die Wolken", "Die Teppiche"],
+  ["Welche Puppe kam 1959 auf den Markt?", "Barbie", "Sindy", "Polly Pocket", "Baby Born"],
+  ["Wie heißt die berühmte Disney-Maus mit roter Hose?", "Micky", "Speedy", "Jerry", "Fievel"],
+  ["Wie heißt der kleine grüne Drache aus Peter Maffays Musical?", "Tabaluga", "Grisu", "Kokosnuss", "Fuchur"],
+  ["Wie heißt der Hund bei Enid Blytons „Fünf Freunden“?", "Timmy", "Lassie", "Struppi", "Idefix"],
+], m:[
+  ["Wer schrieb „Das doppelte Lottchen“?", "Erich Kästner", "Astrid Lindgren", "Enid Blyton", "James Krüss"],
+  ["Wie heißt der Lokomotivführer, mit dem Jim Knopf reist?", "Lukas", "Emma", "Tur Tur", "Nepomuk"],
+  ["In welcher Kindersendung wohnte Peter Lustig in einem Bauwagen?", "Löwenzahn", "Sendung mit der Maus", "Sesamstraße", "Rappelkiste"],
+  ["Wer schrieb den Roman „Heidi“?", "Johanna Spyri", "Selma Lagerlöf", "Astrid Lindgren", "Ottilie Wildermuth"],
+  ["Auf welchem Tier reist Nils Holgersson durch Schweden?", "Einer Gans", "Einem Adler", "Einem Storch", "Einem Schwan"],
+  ["Welches Buch von Otfried Preußler handelt von einem Müllerlehrling?", "Krabat", "Die kleine Hexe", "Das kleine Gespenst", "Der kleine Wassermann"],
+  ["Welche Spielfiguren kamen 1974 aus dem fränkischen Zirndorf?", "Playmobil", "LEGO", "Schleich", "Fischertechnik"],
+  ["Welche Farbe hat der kleine Elefant in der „Sendung mit der Maus“?", "Blau", "Grau", "Rosa", "Grün"],
+], s:[
+  ["Was ist Herr Tur Tur bei „Jim Knopf“?", "Ein Scheinriese", "Ein Halbdrache", "Ein Lokführer", "Ein Kaiser"],
+  ["Wie heißt die kleine Schwester von Michel aus Lönneberga?", "Klein-Ida", "Lotta", "Madita", "Annika"],
+  ["Wer spielte im Fernsehen den Meister Eder beim Pumuckl?", "Gustl Bayrhammer", "Hans Clarin", "Walter Sedlmayr", "Helmut Fischer"],
+  ["Welcher Kobold trat im DDR-Sandmännchen mit Schnatterinchen auf?", "Pittiplatsch", "Pumuckl", "Plumps", "Kasimir"],
+  ["Wie heißen die „Brüder Löwenherz“ bei Astrid Lindgren?", "Jonathan und Karl", "Michel und Alfred", "Tommy und Kalle", "Kalle und Anders"],
+  ["Wie heißt der Rabe der kleinen Hexe?", "Abraxas", "Munin", "Kasimir", "Krakatuk"],
+  ["Wer schrieb „Der Struwwelpeter“?", "Heinrich Hoffmann", "Wilhelm Busch", "Wilhelm Hauff", "Ludwig Bechstein"],
+  ["Wie heißt der böse Zauberer im „Räuber Hotzenplotz“?", "Petrosilius Zwackelmann", "Rübezahl", "Zacharias Zorn", "Merlin"],
+  ["Wie heißt der Glücksdrache in „Die unendliche Geschichte“?", "Fuchur", "Grisu", "Smaug", "Elliot"],
+]},
+{ id:"mode", name:"Mode & Design", icon:"👗", q:[
+  ["Welche Modedesignerin erfand das „kleine Schwarze“ und gründete ein berühmtes Pariser Modehaus?", "Coco Chanel", "Vivienne Westwood", "Jil Sander", "Donatella Versace"],
+  ["Aus welchem Stoff sind klassische Jeans?", "Denim", "Cord", "Leinen", "Seide"],
+  ["Was ist ein Trenchcoat?", "Ein Mantel", "Ein Schuh", "Ein Hut", "Eine Hose"],
+  ["Aus welchem Land stammt der Kimono?", "Japan", "China", "Korea", "Thailand"],
+  ["Aus welchem Land stammt das Möbelhaus IKEA?", "Schweden", "Norwegen", "Dänemark", "Finnland"],
+  ["Wer war ab 1983 über 35 Jahre lang Chefdesigner bei Chanel?", "Karl Lagerfeld", "Wolfgang Joop", "Giorgio Armani", "Yves Saint Laurent"],
+  ["Was ist in der Mode eine Ballerina?", "Ein flacher Damenschuh", "Ein Tüllrock", "Ein Haarknoten", "Ein bauchfreies Top"],
+  ["Was gibt die Einheit Karat bei Edelsteinen an?", "Das Gewicht", "Die Reinheit", "Die Farbe", "Den Schliff"],
+  ["Von welchem Tier stammt Kaschmirwolle?", "Ziege", "Schaf", "Alpaka", "Kaninchen"],
+  ["Was ist ein Fedora?", "Ein Hut", "Ein Schal", "Ein Schuh", "Ein Mantel"],
+  ["Aus welchem Land stammt das Modehaus Gucci?", "Italien", "Frankreich", "Spanien", "Schweiz"],
+  ["Was bezeichnet „Haute Couture“?", "Maßgeschneiderte Luxusmode", "Günstige Massenmode", "Sportbekleidung", "Secondhand-Mode"],
+  ["Was ist ein Dirndl?", "Ein Trachtenkleid", "Ein Trachtenhut", "Eine Lederhose", "Eine Strickjacke"],
+  ["In welcher italienischen Stadt findet die wichtigste Fashion Week des Landes statt?", "Mailand", "Rom", "Neapel", "Turin"],
+  ["Was ist ein Poncho?", "Ein Umhang mit Kopfloch", "Eine Wollmütze", "Ein Faltenrock", "Eine Sandale"],
+  ["Woraus wird echte Seide gewonnen?", "Aus Kokons der Seidenraupe", "Aus Baumwolle", "Aus Flachs", "Aus Schafwolle"],
+  ["Welche Modemarke hat ein Krokodil im Logo?", "Lacoste", "Ralph Lauren", "Fred Perry", "Tommy Hilfiger"],
+  ["Welcher Designer brachte 1966 mit „Le Smoking“ den Smoking für Frauen?", "Yves Saint Laurent", "Christian Dior", "Karl Lagerfeld", "Hubert de Givenchy"],
+  ["Was ist ein Kilt?", "Ein schottischer Wickelrock", "Eine irische Mütze", "Ein englischer Mantel", "Ein walisisches Hemd"],
+  ["Was ist ein Sakko?", "Eine Anzugjacke", "Eine Anzughose", "Ein Hemd", "Eine Weste"],
+  ["Aus welchem Land stammte der Designer Verner Panton?", "Dänemark", "Schweden", "Finnland", "Norwegen"],
+  ["Welcher Stoff ist samtartig und hat Rippen?", "Cord", "Denim", "Tweed", "Satin"],
+  ["Was ist ein Stiletto?", "Ein Schuh mit dünnem, hohem Absatz", "Ein flacher Schnürschuh", "Ein Gummistiefel", "Eine Badesandale"],
+  ["Welche Farbe hat ein traditionelles indisches Brautkleid meistens?", "Rot", "Weiß", "Schwarz", "Grün"],
+  ["Was ist Tweed?", "Ein grober Wollstoff", "Ein feiner Seidenstoff", "Ein Lederimitat", "Ein Kunststoff"],
+  ["Welcher Architekt entwarf den „Barcelona-Sessel“?", "Ludwig Mies van der Rohe", "Le Corbusier", "Marcel Breuer", "Walter Gropius"],
+  ["Wie heißt das schottische Karomuster?", "Tartan", "Paisley", "Hahnentritt", "Pepita"],
+  ["Wie heißt das tropfenförmige Muster persischen Ursprungs?", "Paisley", "Tartan", "Pepita", "Fischgrät"],
+  ["Was ist ein Cardigan?", "Eine Strickjacke", "Ein Rollkragenpullover", "Eine Mütze", "Ein Schal"],
+  ["Welche Farbe hat ein Smaragd?", "Grün", "Rot", "Blau", "Gelb"],
+], m:[
+  ["Welcher Designer stellte 1947 den „New Look“ vor?", "Christian Dior", "Cristóbal Balenciaga", "Hubert de Givenchy", "Pierre Cardin"],
+  ["Von welchem Tier stammt Mohair?", "Angoraziege", "Angorakaninchen", "Alpaka", "Merinoschaf"],
+  ["Für welche Handtasche ist das Modehaus Hermès berühmt?", "Birkin Bag", "Speedy", "2.55", "Baguette"],
+  ["Welcher Auswanderer aus Franken machte die Bluejeans berühmt?", "Levi Strauss", "Adolf Dassler", "Hugo Boss", "Karl Lagerfeld"],
+  ["Aus welchem Land stammt die Designerin Jil Sander?", "Deutschland", "Schweiz", "Österreich", "Dänemark"],
+  ["Mit welcher Farbe wird der Designer Valentino verbunden?", "Rot", "Blau", "Grün", "Gelb"],
+  ["Aus welchem Land stammt der Panamahut ursprünglich?", "Ecuador", "Panama", "Kolumbien", "Peru"],
+  ["Was bezeichnet „Prêt-à-porter“?", "Mode von der Stange", "Maßgeschneiderte Mode", "Gebrauchte Mode", "Festliche Abendmode"],
+  ["Was ist ein Twinset?", "Pullover und Strickjacke", "Rock und Blazer", "Hose und Weste", "Bluse und Rock"],
+], s:[
+  ["Welche Stadt gab der Jeans ihren Namen?", "Genua", "Nîmes", "Lyon", "Marseille"],
+  ["Wer entwarf den Stahlrohr-Sessel „Wassily“?", "Marcel Breuer", "Ludwig Mies van der Rohe", "Charles Eames", "Arne Jacobsen"],
+  ["Wer entwarf den Sessel „Das Ei“ (Egg Chair)?", "Arne Jacobsen", "Verner Panton", "Alvar Aalto", "Eero Saarinen"],
+  ["Was bezeichnet „Cloche“ in der Mode?", "Ein glockenförmiger Hut", "Ein weiter Faltenrock", "Ein kurzer Umhang", "Ein hoher Schnürstiefel"],
+  ["Woraus wird Viskose hergestellt?", "Zellulose", "Erdöl", "Milcheiweiß", "Steinkohle"],
+  ["Welche Designerin machte in den 70ern das Wickelkleid berühmt?", "Diane von Furstenberg", "Vivienne Westwood", "Donna Karan", "Sonia Rykiel"],
+  ["In welcher Stadt hat Hugo Boss seinen Sitz?", "Metzingen", "Herzogenaurach", "Bielefeld", "Reutlingen"],
+  ["Wer entwarf die Zitronenpresse „Juicy Salif“?", "Philippe Starck", "Dieter Rams", "Ettore Sottsass", "Luigi Colani"],
+  ["Aus welchem Land stammt das Designlabel Marimekko?", "Finnland", "Schweden", "Norwegen", "Dänemark"],
+]},
+{ id:"marken", name:"Werbung & Marken", icon:"🏷️", q:[
+  ["Welche Farbe hat die Kuh aus der Milka-Werbung?", "Lila", "Braun", "Blau", "Rosa"],
+  ["Welche Schokolade wirbt mit „Quadratisch. Praktisch. Gut.“?", "Ritter Sport", "Milka", "Toblerone", "Kinder"],
+  ["Welches Tier ist im Logo von Ferrari?", "Ein Pferd", "Ein Stier", "Ein Löwe", "Ein Jaguar"],
+  ["Wofür steht die Abkürzung BMW?", "Bayerische Motoren Werke", "Berliner Maschinen Werke", "Bayerische Metall Werke", "Bremer Motoren Werke"],
+  ["Wie heißt das Michelin-Männchen aus Reifen?", "Bibendum", "Michel", "Pneumo", "Gummibert"],
+  ["Welche Sportmarke hat drei Streifen als Markenzeichen?", "adidas", "Puma", "Nike", "Reebok"],
+  ["Aus welchem Land kommt das Unternehmen Nokia?", "Finnland", "Schweden", "Japan", "Südkorea"],
+  ["Welche Süßwarenmarke hat einen Goldbären als Maskottchen?", "Haribo", "Katjes", "Trolli", "Storck"],
+  ["Welche Farbe dominiert das Logo von Coca-Cola?", "Rot", "Blau", "Grün", "Gelb"],
+  ["Welche Automarke hat vier Ringe im Logo?", "Audi", "Opel", "Volkswagen", "Mercedes-Benz"],
+  ["Welche Automarke hat einen dreizackigen Stern im Logo?", "Mercedes-Benz", "Audi", "Opel", "Peugeot"],
+  ["Welche Sportmarke hat den „Swoosh“ als Logo?", "Nike", "adidas", "Puma", "Reebok"],
+  ["Aus welchem Land stammt die Automarke Volvo?", "Schweden", "Norwegen", "Finnland", "Dänemark"],
+  ["Welches Tier ist im Logo von Peugeot?", "Ein Löwe", "Ein Pferd", "Ein Stier", "Ein Adler"],
+  ["Welche Fast-Food-Kette hat ein goldenes „M“ als Logo?", "McDonald's", "Burger King", "KFC", "Subway"],
+  ["Wofür steht H&M?", "Hennes & Mauritz", "Haus & Mode", "Hansen & Meyer", "Hemden & Mäntel"],
+  ["Aus welchem Land kommt Samsung?", "Südkorea", "Japan", "China", "Taiwan"],
+  ["Welcher Markenname ist in Deutschland zum Wort für Papiertaschentücher geworden?", "Tempo", "Zewa", "Softis", "Hakle"],
+  ["Welche Farbe hat das Logo der Deutschen Telekom?", "Magenta", "Blau", "Gelb", "Grün"],
+  ["Welches Tier ist im Logo von Lamborghini?", "Ein Stier", "Ein Pferd", "Ein Löwe", "Ein Adler"],
+  ["Wofür stehen die Buchstaben IKEA?", "Ingvar Kamprad Elmtaryd Agunnaryd", "Internationale Kauf- und Einrichtungs-Anstalt", "Ingrid Karlsson Einrichtung AB", "Ideal, Komfortabel, Einfach, Alles"],
+  ["Welcher Energydrink „verleiht Flügel“?", "Red Bull", "Monster", "Rockstar", "Burn"],
+  ["Welcher Schokoriegel trägt den Namen eines Planeten?", "Mars", "Jupiter", "Pluto", "Merkur"],
+  ["Aus welchem Land kommt Toyota?", "Japan", "Südkorea", "China", "USA"],
+  ["Welche Marke hat einen angebissenen Apfel als Logo?", "Apple", "Samsung", "Huawei", "Sony"],
+  ["Welche Farbe hat das Logo der Deutschen Post?", "Gelb", "Rot", "Blau", "Grün"],
+  ["Wessen Gesicht ist im Logo von KFC?", "Colonel Sanders", "Ronald McDonald", "Uncle Ben", "Captain Iglo"],
+  ["Welches Unternehmen stellt den Pritt-Stift her?", "Henkel", "Beiersdorf", "UHU", "Pelikan"],
+  ["Welches Unternehmen steht hinter der blauen Nivea-Dose?", "Beiersdorf", "Henkel", "Unilever", "Procter & Gamble"],
+  ["Welche Suchmaschine hat ein Logo aus bunten Buchstaben?", "Google", "Yahoo", "Bing", "Ecosia"],
+], m:[
+  ["Welche Marke warb mit „Nicht immer, aber immer öfter“?", "Clausthaler", "Beck's", "Krombacher", "Erdinger"],
+  ["Welcher Händler warb mit „Ich bin doch nicht blöd“?", "Media Markt", "Saturn", "Aldi", "Lidl"],
+  ["Aus welchem Land stammt Lego?", "Dänemark", "Schweden", "Norwegen", "Niederlande"],
+  ["Wer gründete das Unternehmen adidas?", "Adolf Dassler", "Rudolf Dassler", "Hans Riegel", "Robert Bosch"],
+  ["Wofür steht der Name Haribo?", "Hans Riegel Bonn", "Harald Ritter Bochum", "Hamburger Riegel Bonbons", "Hanse Rheinische Bonbons"],
+  ["Welche Landmaschinen-Marke hat einen springenden Hirsch im Logo?", "John Deere", "Fendt", "Claas", "Deutz-Fahr"],
+  ["Wofür steht der Name Aldi?", "Albrecht Diskont", "Allgemeiner Discount", "Aldenhoven Discount", "Albers Diskont"],
+  ["Für welches Auto hieß es „Er läuft und läuft und läuft“?", "VW Käfer", "Opel Kadett", "Ford Taunus", "Mercedes 190"],
+], s:[
+  ["Womit begann die Firma Nokia im 19. Jahrhundert?", "Papier", "Gummistiefel", "Telegrafen", "Glühbirnen"],
+  ["Womit begann Nintendo im Jahr 1889?", "Spielkarten", "Brettspiele", "Spielzeugautos", "Puppen"],
+  ["Welche Marke warb in den 50ern mit „Mach mal Pause“?", "Coca-Cola", "Afri-Cola", "Bluna", "Sinalco"],
+  ["Welches Getränk hieß anfangs „Brad's Drink“?", "Pepsi", "Dr Pepper", "Coca-Cola", "Sprite"],
+  ["Nach wem ist die Kaffeekette Starbucks benannt?", "Steuermann aus „Moby Dick“", "Pirat aus „Die Schatzinsel“", "Kapitän aus „Peter Pan“", "Seemann aus „Robinson Crusoe“"],
+  ["Wonach ist die Klebebandmarke tesa benannt?", "Nach einer Mitarbeiterin", "Nach einem Fluss", "Nach dem Gründer", "Nach einer Stadt"],
+  ["Was bedeutet der Markenname Volvo auf Latein?", "Ich rolle", "Ich fahre", "Ich fliege", "Ich siege"],
+  ["Welche Automarke warb mit „Nur Fliegen ist schöner“?", "Opel", "Porsche", "BMW", "Ford"],
+  ["Worauf geht der Name „4711“ zurück?", "Eine Kölner Hausnummer", "Das Gründungsjahr", "Eine Rezeptnummer", "Eine Telefonnummer"],
+]},
+{ id:"weihnachten", name:"Weihnachten", icon:"🎄", q:[
+  ["Wer gilt als Erfinder des Adventskranzes?", "Johann Hinrich Wichern", "Martin Luther", "Bonifatius", "Nikolaus von Myra"],
+  ["Welches Rentier des Weihnachtsmanns hat eine rote Nase?", "Rudolph", "Dasher", "Comet", "Blitzen"],
+  ["In welchem Land liegt Rovaniemi, die Heimat des „offiziellen“ Weihnachtsmanns?", "Finnland", "Norwegen", "Schweden", "Island"],
+  ["In welchem heutigen Land wurde „Stille Nacht, heilige Nacht“ 1818 zum ersten Mal gesungen?", "Österreich", "Deutschland", "Schweiz", "Polen"],
+  ["Wie viele Kerzen hat ein klassischer Adventskranz?", "4", "3", "5", "6"],
+  ["An welchem Tag ist Nikolaus?", "6. Dezember", "1. Dezember", "13. Dezember", "24. Dezember"],
+  ["Welche Stadt ist für ihren Christstollen besonders berühmt?", "Dresden", "Nürnberg", "Aachen", "Lübeck"],
+  ["Für welches Weihnachtsgebäck ist Nürnberg berühmt?", "Lebkuchen", "Stollen", "Spekulatius", "Printen"],
+  ["Welche Pflanze mit roten Hochblättern heißt auch Adventsstern?", "Weihnachtsstern", "Amaryllis", "Christrose", "Mistel"],
+  ["In welchem Land isst man an Weihnachten traditionell Hähnchen von KFC?", "Japan", "Südkorea", "USA", "China"],
+  ["Wie heißt der gehörnte Schreckgestalt-Begleiter des Nikolaus im Alpenraum?", "Krampus", "Grinch", "Rübezahl", "Struwwelpeter"],
+  ["Wie heißen die Heiligen Drei Könige der Überlieferung nach?", "Caspar, Melchior und Balthasar", "Petrus, Paulus und Johannes", "Josef, Joachim und Jakob", "Michael, Gabriel und Raphael"],
+  ["Welche Geschenke brachten die Weisen aus dem Morgenland?", "Gold, Weihrauch und Myrrhe", "Gold, Silber und Bronze", "Brot, Wein und Öl", "Wolle, Salz und Honig"],
+  ["Wie heißt das grüne Wesen, das Weihnachten stehlen will?", "Grinch", "Shrek", "Yoda", "Hulk"],
+  ["In welchem Ort wurde Jesus der Überlieferung nach geboren?", "Bethlehem", "Nazareth", "Jerusalem", "Jericho"],
+  ["Wer schrieb „Eine Weihnachtsgeschichte“ mit Ebenezer Scrooge?", "Charles Dickens", "Mark Twain", "Oscar Wilde", "Hans Christian Andersen"],
+  ["Wie heißt der berühmte Weihnachtsmarkt in Nürnberg?", "Christkindlesmarkt", "Striezelmarkt", "Engelsmarkt", "Lichtermarkt"],
+  ["Wie heißt der berühmte Weihnachtsmarkt in Dresden?", "Striezelmarkt", "Christkindlesmarkt", "Stollenmarkt", "Lichtermarkt"],
+  ["Welche Getränkemarke prägte ab 1931 mit Werbung das Bild vom rot gekleideten Weihnachtsmann?", "Coca-Cola", "Pepsi", "Fanta", "Schweppes"],
+  ["Wie viele Türchen hat ein klassischer Adventskalender?", "24", "25", "20", "31"],
+  ["Wer sang „Last Christmas“?", "Wham!", "Mariah Carey", "Band Aid", "Queen"],
+  ["Wer sang „All I Want for Christmas Is You“?", "Mariah Carey", "Whitney Houston", "Céline Dion", "Christina Aguilera"],
+  ["Wie heißt Kevin aus „Kevin – Allein zu Haus“ mit Nachnamen?", "McCallister", "Johnson", "Miller", "O'Brien"],
+  ["Wie heißt das Pferd in „Drei Haselnüsse für Aschenbrödel“?", "Nikolaus", "Falada", "Rosi", "Jolly Jumper"],
+  ["Was ist Glühwein meistens?", "Erhitzter Rotwein mit Gewürzen", "Kalter Weißwein mit Zimt", "Warmes Bier mit Honig", "Heiße Milch mit Rum"],
+  ["An welchem Datum ist Heiligabend?", "24. Dezember", "25. Dezember", "26. Dezember", "6. Januar"],
+  ["Was feiern Christen am 6. Januar?", "Heilige Drei Könige", "Nikolaus", "Mariä Empfängnis", "Pfingsten"],
+  ["Was macht man der Tradition nach unter einem Mistelzweig?", "Sich küssen", "Geschenke öffnen", "Lieder singen", "Anstoßen"],
+  ["Aus welchem Land stammt der Brauch des geschmückten Weihnachtsbaums?", "Deutschland", "England", "USA", "Italien"],
+  ["Für welche Lebkuchen-Spezialität ist Aachen bekannt?", "Printen", "Spekulatius", "Pfeffernüsse", "Dominosteine"],
+], m:[
+  ["Welches Land schenkt London jedes Jahr den Baum am Trafalgar Square?", "Norwegen", "Schweden", "Dänemark", "Finnland"],
+  ["In welchem Land bringt die Hexe Befana den Kindern Geschenke?", "Italien", "Spanien", "Griechenland", "Portugal"],
+  ["Was bedeutet „Advent“ (von lateinisch adventus)?", "Ankunft", "Erwartung", "Licht", "Stille"],
+  ["Wie heißt der russische Weihnachtsmann?", "Ded Moros", "Julenisse", "Joulupukki", "Père Noël"],
+  ["Wie heißt der Film „Love Actually“ auf Deutsch?", "Tatsächlich… Liebe", "Liebe braucht keine Ferien", "Ist das Leben nicht schön?", "Ein Ticket für zwei"],
+  ["Welcher Fisch kommt in Polen und Tschechien klassisch an Heiligabend auf den Tisch?", "Karpfen", "Lachs", "Forelle", "Thunfisch"],
+  ["Welches Weihnachtslied dichtete Martin Luther?", "Vom Himmel hoch, da komm ich her", "O Tannenbaum", "Alle Jahre wieder", "Leise rieselt der Schnee"],
+  ["Wer komponierte das Ballett „Der Nussknacker“?", "Tschaikowsky", "Prokofjew", "Strawinsky", "Rimski-Korsakow"],
+  ["Welches Fest feiert man in Schweden am 13. Dezember?", "Luciafest", "Mittsommer", "Walpurgisnacht", "Martinstag"],
+], s:[
+  ["Wer schrieb den Text von „Stille Nacht, heilige Nacht“?", "Joseph Mohr", "Franz Xaver Gruber", "Paul Gerhardt", "Ernst Anschütz"],
+  ["Welches riesige Strohtier wird jedes Jahr im schwedischen Gävle aufgestellt?", "Ein Ziegenbock", "Ein Elch", "Ein Rentier", "Ein Pferd"],
+  ["Mit welchem Fest endete traditionell die Weihnachtszeit?", "Mariä Lichtmess", "Aschermittwoch", "Ostern", "Pfingsten"],
+  ["Wie viele Geister besuchen Scrooge nach seinem toten Partner Marley?", "3", "2", "4", "5"],
+  ["Aus welcher Stadt stammt der Weihnachtskuchen Panettone?", "Mailand", "Rom", "Neapel", "Venedig"],
+  ["Welcher österreichische Ort hat ein berühmtes Weihnachtspostamt?", "Christkindl", "Mariazell", "Engelhartszell", "Sankt Nikola"],
+  ["Wer sang 1970 den Weihnachtshit „Feliz Navidad“?", "José Feliciano", "Julio Iglesias", "Ricky Martin", "Enrique Iglesias"],
+  ["Welche Form hat der französische Weihnachtskuchen „Bûche de Noël“?", "Holzscheit", "Stern", "Krone", "Tannenbaum"],
+  ["Was bedeutet das Wort „Weihnachten“ ursprünglich?", "Geweihte Nächte", "Weiße Nächte", "Weite Nächte", "Heilige Kerzen"],
+]},
+{ id:"retro", name:"Die 80er & 90er", icon:"📼", q:[
+  ["Wie hieß Sonys tragbarer Kassettenspieler?", "Walkman", "Discman", "iPod", "Ghettoblaster"],
+  ["Aus welchem Land kommt das Tamagotchi?", "Japan", "USA", "Südkorea", "China"],
+  ["Welche Band sang 1996 „Wannabe“?", "Spice Girls", "All Saints", "TLC", "Destiny's Child"],
+  ["In welchem Jahr wurde Deutschland wiedervereinigt?", "1990", "1989", "1991", "1992"],
+  ["Wer erfand den Zauberwürfel?", "Ernő Rubik", "Nikola Tesla", "Gustave Eiffel", "Ole Kirk Christiansen"],
+  ["Welchen Handheld brachte Nintendo 1989 heraus?", "Game Boy", "Game Gear", "Nintendo DS", "Atari Lynx"],
+  ["Welche Serie handelt von Rettungsschwimmern in Kalifornien?", "Baywatch", "Miami Vice", "Knight Rider", "Beverly Hills, 90210"],
+  ["Wie hieß das sprechende Auto in „Knight Rider“?", "K.I.T.T.", "Herbie", "Bumblebee", "General Lee"],
+  ["Wie hieß das erste geklonte Säugetier, ein Schaf, geboren 1996?", "Dolly", "Molly", "Polly", "Lilly"],
+  ["Wie hieß Nintendos 16-Bit-Konsole, die 1992 nach Deutschland kam?", "Super Nintendo", "Mega Drive", "Nintendo 64", "PlayStation"],
+  ["Wie heißt das Stammcafé in der Serie „Friends“?", "Central Perk", "Monk's Café", "Moe's", "Luke's"],
+  ["Welche Boyband sang „Everybody (Backstreet's Back)“?", "Backstreet Boys", "*NSYNC", "Take That", "Boyzone"],
+  ["Was war ein Furby?", "Ein sprechendes Elektronik-Plüschtier", "Ein Videospiel", "Ein Klapprad", "Ein Kaugummi"],
+  ["Wie hieß das kleine Gerät, auf dem man in den 90ern nur Kurznachrichten empfangen konnte?", "Pager", "Fax", "Telex", "Walkie-Talkie"],
+  ["Wie hieß das Handyspiel auf Nokia-Geräten mit einer wachsenden Schlange?", "Snake", "Tetris", "Pong", "Worm"],
+  ["In welcher britischen Boyband begann Robbie Williams?", "Take That", "Boyzone", "Westlife", "East 17"],
+  ["Wie heißt die Sitcom über den Schuhverkäufer Al Bundy?", "Eine schrecklich nette Familie", "Roseanne", "Alle unter einem Dach", "Hör mal, wer da hämmert"],
+  ["In welchem Film von 1985 reist Marty McFly mit einem DeLorean durch die Zeit?", "Zurück in die Zukunft", "Terminator", "Ghostbusters", "E.T."],
+  ["Welche Musikrichtung feierte die Berliner Love Parade?", "Techno", "Hip-Hop", "Grunge", "Schlager"],
+  ["Zu welchem Lied von Los del Río tanzte 1996 die ganze Welt?", "Macarena", "Lambada", "Ketchup Song", "Mambo No. 5"],
+  ["Welches Speichermedium fasste 1,44 Megabyte?", "Diskette", "CD", "USB-Stick", "Kassette"],
+  ["Welcher 17-Jährige gewann 1985 als erster Deutscher Wimbledon?", "Boris Becker", "Michael Stich", "Ivan Lendl", "Stefan Edberg"],
+  ["Welche Tennisspielerin gewann 1988 den „Golden Slam“?", "Steffi Graf", "Martina Navratilova", "Monica Seles", "Gabriela Sabatini"],
+  ["Welches Duo sang 1984 „Wake Me Up Before You Go-Go“?", "Wham!", "Pet Shop Boys", "Tears for Fears", "Eurythmics"],
+  ["Welches Microsoft-Betriebssystem brachte 1995 den Startknopf?", "Windows 95", "Windows XP", "MS-DOS 6", "Windows Vista"],
+  ["In welchem Tanzfilm von 1987 spielt Patrick Swayze?", "Dirty Dancing", "Footloose", "Flashdance", "Grease"],
+  ["Von welchem Planeten stammt der Außerirdische ALF?", "Melmac", "Krypton", "Vulkan", "Gallifrey"],
+  ["Welcher Chatdienst machte ab 1996 mit einem „Oh-oh“-Ton auf neue Nachrichten aufmerksam?", "ICQ", "Skype", "WhatsApp", "Facebook"],
+  ["Welches Duo bildeten Dieter Bohlen und Thomas Anders?", "Modern Talking", "Milli Vanilli", "Roxette", "Pet Shop Boys"],
+  ["Welches Sammelmonster-Spiel startete 1999 als Zeichentrickserie im deutschen Fernsehen?", "Pokémon", "Digimon", "Yu-Gi-Oh!", "Beyblade"],
+], m:[
+  ["Welche NDW-Band landete 1982 mit „Da Da Da“ einen Welthit?", "Trio", "Ideal", "Extrabreit", "Spliff"],
+  ["Wer moderierte „Wetten, dass..?“ ab 1981 als Erster?", "Frank Elstner", "Thomas Gottschalk", "Wolfgang Lippert", "Rudi Carrell"],
+  ["In welchem Jahr wurde der Euro als Buchgeld eingeführt?", "1999", "1997", "2001", "2002"],
+  ["Welcher SED-Funktionär verlas am 9. November 1989 die neue Reiseregelung?", "Günter Schabowski", "Egon Krenz", "Hans Modrow", "Willi Stoph"],
+  ["Mit welchem Lied gewann Nicole 1982 den Eurovision Song Contest?", "Ein bisschen Frieden", "Theater", "Johnny Blue", "Dschinghis Khan"],
+  ["Wer sang 1993 den Eurodance-Hit „What Is Love“?", "Haddaway", "Dr. Alban", "Captain Jack", "Mr. President"],
+  ["In welcher Stadt ermittelte Götz George als Schimanski im „Tatort“?", "Duisburg", "Essen", "Dortmund", "Gelsenkirchen"],
+  ["Welcher Autohersteller warb mit dem Slogan „Nichts ist unmöglich“?", "Toyota", "Opel", "Mazda", "Nissan"],
+  ["Wie hieß der Schokoriegel Twix in Deutschland bis 1991?", "Raider", "Marathon", "Treets", "Banjo"],
+  ["Welche Band sang 1985 den Stadion-Hit „Live Is Life“?", "Opus", "Europe", "Alphaville", "Toto"],
+  ["Wer spielte Professor Brinkmann in der „Schwarzwaldklinik“?", "Klausjürgen Wussow", "Günter Strack", "Horst Tappert", "Siegfried Rauch"],
+  ["Welcher Film von 1998 handelt von einer Frau, die in 20 Minuten 100.000 Mark auftreiben muss?", "Lola rennt", "Knockin' on Heaven's Door", "Der bewegte Mann", "Comedian Harmonists"],
+  ["In welchem Jahr kam es zum Reaktorunglück von Tschernobyl?", "1986", "1983", "1989", "1991"],
+  ["Was war in den 90ern ein „Buffalo“?", "Ein Plateau-Turnschuh", "Eine Bauchtasche", "Ein Haarschnitt", "Eine Jeansjacke"],
+  ["Welches Videoformat setzte sich in den 80ern gegen Betamax und Video 2000 durch?", "VHS", "Laserdisc", "Super 8", "Video-CD"],
+], s:[
+  ["Wer führte die SED, als im November 1989 die Mauer fiel?", "Egon Krenz", "Erich Honecker", "Hans Modrow", "Willi Stoph"],
+  ["Welcher DJ gründete 1989 die Berliner Love Parade?", "Dr. Motte", "WestBam", "Sven Väth", "Paul van Dyk"],
+  ["Aus welcher Stadt stammte das Eurodance-Projekt Snap!?", "Frankfurt am Main", "Berlin", "Hamburg", "München"],
+  ["Mit welchem Titel gelang Scooter 1994 der Durchbruch?", "Hyper Hyper", "How Much Is the Fish?", "Maria (I Like It Loud)", "Nessaja"],
+  ["Wer sang 1982 den NDW-Hit „Ich will Spaß“?", "Markus", "Hubert Kah", "Joachim Witt", "Peter Schilling"],
+  ["Wer moderierte in den 90ern die „Mini Playback Show“?", "Marijke Amado", "Linda de Mol", "Ilona Christen", "Birgit Schrowange"],
+  ["Wer drehte in den 90ern im Sat.1-„Glücksrad“ die Buchstaben um?", "Maren Gilzer", "Ulla Kock am Brink", "Birgit Schrowange", "Verona Feldbusch"],
+  ["Wer moderierte ab 1987 als Erster die Kuppelshow „Herzblatt“?", "Rudi Carrell", "Rainhard Fendrich", "Hermann Toelcke", "Jörg Pilawa"],
+  ["In welchem Jahr beschloss der Bundestag den Umzug von Bonn nach Berlin?", "1991", "1990", "1994", "1999"],
+  ["Seit welchem Jahr gibt es in Deutschland fünfstellige Postleitzahlen?", "1993", "1985", "1990", "1999"],
+  ["In welcher Stadt entwickelte das Fraunhofer-Institut das MP3-Format?", "Erlangen", "München", "Karlsruhe", "Darmstadt"],
+  ["Wer spielte in „Stirb langsam“ (1988) den Bösewicht Hans Gruber?", "Alan Rickman", "Gary Oldman", "Christopher Walken", "Rutger Hauer"],
+  ["Wer führte 1981 bei „Das Boot“ Regie?", "Wolfgang Petersen", "Roland Emmerich", "Werner Herzog", "Volker Schlöndorff"],
+  ["Welche Puppen wurden ab 1983 mit „Adoptionsurkunde“ verkauft?", "Cabbage Patch Kids", "Polly Pocket", "Glücksbärchis", "Trolls"],
+  ["In welchem Jahr startete in Deutschland das digitale D-Netz für Handys?", "1992", "1986", "1997", "2000"],
+]},
+{ id:"comics", name:"Comics & Zeichentrick", icon:"💥", q:[
+  ["Wie heißt der Hund von Tim aus „Tim und Struppi“?", "Struppi", "Idefix", "Snoopy", "Pluto"],
+  ["Was gibt Asterix übermenschliche Kräfte?", "Der Zaubertrank", "Wildschweinbraten", "Ein Zauberring", "Ein Amulett"],
+  ["In welcher Stadt wohnt Donald Duck?", "Entenhausen", "Springfield", "Steinhausen", "Gotham City"],
+  ["Welche Stadt beschützt Batman?", "Gotham City", "Metropolis", "Central City", "Star City"],
+  ["Wie heißt die gelbe Zeichentrickfamilie aus Springfield?", "Die Simpsons", "Die Griffins", "Die Feuersteins", "Die Jetsons"],
+  ["Von welchem Planeten stammt Superman?", "Krypton", "Vulkan", "Tatooine", "Asgard"],
+  ["Was isst Popeye, um stark zu werden?", "Spinat", "Brokkoli", "Bohnen", "Karotten"],
+  ["Wie heißt der reichste Enterich der Welt?", "Dagobert Duck", "Donald Duck", "Gustav Gans", "Daniel Düsentrieb"],
+  ["Wer zeichnete die „Peanuts“ mit Charlie Brown und Snoopy?", "Charles M. Schulz", "Walt Disney", "Carl Barks", "Jim Davis"],
+  ["Wie heißt Asterix' dicker Freund?", "Obelix", "Idefix", "Miraculix", "Majestix"],
+  ["Wie heißt der kleine Hund von Obelix?", "Idefix", "Struppi", "Pluto", "Snoopy"],
+  ["Wer zeichnete die Asterix-Hefte zusammen mit dem Texter René Goscinny?", "Albert Uderzo", "Hergé", "Morris", "André Franquin"],
+  ["Wer zeichnete „Tim und Struppi“?", "Hergé", "Albert Uderzo", "Morris", "André Franquin"],
+  ["Welcher Cowboy zieht schneller als sein Schatten?", "Lucky Luke", "Buffalo Bill", "Old Shatterhand", "Jolly Jumper"],
+  ["Wie heißt Spider-Man mit bürgerlichem Namen?", "Peter Parker", "Bruce Wayne", "Clark Kent", "Tony Stark"],
+  ["Wie heißt Superman mit bürgerlichem Namen?", "Clark Kent", "Peter Parker", "Bruce Banner", "Steve Rogers"],
+  ["Wie heißt Batmans Butler?", "Alfred", "James", "Jarvis", "Sebastian"],
+  ["Welcher Superheld kämpft mit dem Hammer Mjölnir?", "Thor", "Hulk", "Captain America", "Iron Man"],
+  ["Wie heißen die kleinen blauen Wesen mit weißen Mützen?", "Die Schlümpfe", "Die Minions", "Die Fraggles", "Die Gummibärchen"],
+  ["Wie heißt die Frau von Fred Feuerstein?", "Wilma", "Betty", "Marge", "Lois"],
+  ["Wie heißt das Herrchen des Katers Garfield?", "Jon", "Charlie", "Calvin", "Ned"],
+  ["Was isst Garfield am liebsten?", "Lasagne", "Pizza", "Spaghetti", "Fisch"],
+  ["Wie heißt Homer Simpsons Lieblingsbier?", "Duff", "Buzz", "Fudd", "Moe's"],
+  ["Welche Hautfarbe hat der Hulk?", "Grün", "Rot", "Blau", "Grau"],
+  ["Wie heißt der Erfinder in Entenhausen?", "Daniel Düsentrieb", "Gustav Gans", "Gundel Gaukeley", "Primus von Quack"],
+  ["Wie heißen Donald Ducks drei Neffen?", "Tick, Trick und Track", "Fix, Foxi und Lupo", "Max, Moritz und Mo", "Tim, Tom und Tobi"],
+  ["Welcher Buchstabe prangt auf Supermans Brust?", "S", "M", "K", "H"],
+  ["Wie heißt Popeyes Freundin auf Deutsch?", "Olivia", "Wilma", "Betty", "Daisy"],
+  ["Wie heißt der Wikinger aus dem Comicstrip mit dem Zusatz „der Schreckliche“?", "Hägar", "Wickie", "Thorgal", "Halvar"],
+  ["Welche Superheldin stammt von der Amazonen-Insel Themyscira?", "Wonder Woman", "Catwoman", "Supergirl", "Black Widow"],
+], m:[
+  ["Wie heißt der tollpatschige Hund in „Lucky Luke“?", "Rantanplan", "Idefix", "Jolly Jumper", "Struppi"],
+  ["Wer erfand „Die Simpsons“?", "Matt Groening", "Seth MacFarlane", "Mike Judge", "Trey Parker"],
+  ["In welcher Stadt lebt Spider-Man?", "New York", "Chicago", "Metropolis", "Los Angeles"],
+  ["Wie heißt der Kater, der ständig Tweety jagt?", "Sylvester", "Tom", "Felix", "Garfield"],
+  ["Aus welchem Studio stammen Bugs Bunny und Daffy Duck?", "Warner Bros.", "Disney", "Hanna-Barbera", "Pixar"],
+  ["Wie heißt der Anführer der X-Men, der im Rollstuhl sitzt?", "Professor X", "Magneto", "Nick Fury", "Doctor Strange"],
+  ["Für welche Zeitung arbeitet Clark Kent?", "Daily Planet", "Daily Bugle", "Gotham Gazette", "New York Times"],
+  ["Wie heißt der whiskyliebende Seebär bei „Tim und Struppi“?", "Kapitän Haddock", "Kapitän Blaubär", "Kapitän Nemo", "Käpt'n Iglo"],
+  ["Nach wem sind die Teenage Mutant Ninja Turtles benannt?", "Renaissance-Künstlern", "Römischen Kaisern", "Griechischen Göttern", "Berühmten Erfindern"],
+], s:[
+  ["Welcher belgische Zeichner erfand die Schlümpfe?", "Peyo", "Hergé", "Morris", "Jean Roba"],
+  ["Wer erfand das Marsupilami?", "André Franquin", "Albert Uderzo", "Morris", "Peyo"],
+  ["Wer erfand 1947 die Figur Dagobert Duck?", "Carl Barks", "Don Rosa", "Walt Disney", "Floyd Gottfredson"],
+  ["Welche Übersetzerin prägte die Sprache der deutschen Donald-Duck-Comics?", "Erika Fuchs", "Mirjam Pressler", "Elke Heidenreich", "Christine Nöstlinger"],
+  ["In welchem Jahr erschien Superman erstmals in einem Comicheft?", "1938", "1925", "1952", "1966"],
+  ["Wer erschuf mit Jack Kirby die „Fantastic Four“?", "Stan Lee", "Bob Kane", "Frank Miller", "Alan Moore"],
+  ["Aus welchem Land stammte „Tim und Struppi“-Zeichner Hergé?", "Belgien", "Frankreich", "Schweiz", "Luxemburg"],
+  ["Welcher Comic stammt von Ralf König?", "Der bewegte Mann", "Werner", "Das kleine Arschloch", "Fix und Foxi"],
+  ["Welcher Verleger schuf die Füchse Fix und Foxi?", "Rolf Kauka", "Walter Moers", "Brösel", "Loriot"],
+]},
+{ id:"literatur", name:"Literatur & Zitate", icon:"🖋️", q:[
+  ["Aus welchem Stück stammt „Sein oder Nichtsein, das ist hier die Frage“?", "Hamlet", "Macbeth", "Othello", "König Lear"],
+  ["Wie heißt Julias Familie in „Romeo und Julia“?", "Capulet", "Montague", "Medici", "Borgia"],
+  ["Wer schrieb „Max und Moritz“?", "Wilhelm Busch", "Heinrich Hoffmann", "Erich Kästner", "Christian Morgenstern"],
+  ["In welcher Stadt erscheint „Der Spiegel“?", "Hamburg", "Berlin", "München", "Frankfurt"],
+  ["In welchem Bereich wird der Pulitzer-Preis vor allem vergeben?", "Journalismus", "Physik", "Filmkunst", "Architektur"],
+  ["Wie heißt der Kulturteil einer Zeitung?", "Feuilleton", "Leitartikel", "Impressum", "Lokalteil"],
+  ["Wer schrieb „Nathan der Weise“?", "Gotthold Ephraim Lessing", "Friedrich Schiller", "Heinrich von Kleist", "Georg Büchner"],
+  ["Wer schrieb „Effi Briest“?", "Theodor Fontane", "Theodor Storm", "Gottfried Keller", "Thomas Mann"],
+  ["Wer schrieb den Roman „Das Parfum“?", "Patrick Süskind", "Daniel Kehlmann", "Bernhard Schlink", "Siegfried Lenz"],
+  ["Wie heißt der Knappe von Don Quijote?", "Sancho Panza", "Lazarillo", "Figaro", "Gil Blas"],
+  ["Welche Epoche verbindet man mit Goethe und Schiller in Weimar?", "Klassik", "Barock", "Expressionismus", "Naturalismus"],
+  ["In welcher Stadt wird der Literaturnobelpreis verliehen?", "Stockholm", "Oslo", "Kopenhagen", "Helsinki"],
+], m:[
+  ["Aus welchem Werk stammt „Das also war des Pudels Kern!“?", "Faust", "Nathan der Weise", "Die Räuber", "Maria Stuart"],
+  ["Aus welchem Drama stammt „Durch diese hohle Gasse muss er kommen“?", "Wilhelm Tell", "Maria Stuart", "Don Karlos", "Kabale und Liebe"],
+  ["Welcher Epoche wird Schillers „Die Räuber“ zugeordnet?", "Sturm und Drang", "Romantik", "Biedermeier", "Barock"],
+  ["Welches Symbol steht für die Sehnsucht der Romantik?", "Die blaue Blume", "Die rote Rose", "Der weiße Hirsch", "Die goldene Kugel"],
+  ["Wer schrieb „Ich weiß nicht, was soll es bedeuten, dass ich so traurig bin“?", "Heinrich Heine", "Joseph von Eichendorff", "Eduard Mörike", "Friedrich Hölderlin"],
+  ["Welcher deutsche Autor erhielt 1999 den Literaturnobelpreis?", "Günter Grass", "Heinrich Böll", "Martin Walser", "Siegfried Lenz"],
+  ["Wer schrieb „Der Fänger im Roggen“?", "J. D. Salinger", "Jack Kerouac", "John Steinbeck", "Truman Capote"],
+  ["Wer leitete die TV-Sendung „Das Literarische Quartett“ ab 1988?", "Marcel Reich-Ranicki", "Joachim Kaiser", "Denis Scheck", "Elke Heidenreich"],
+  ["Wer gründete das Nachrichtenmagazin „Der Spiegel“?", "Rudolf Augstein", "Henri Nannen", "Axel Springer", "Gerd Bucerius"],
+  ["Welcher Reporter deckte mit Carl Bernstein die Watergate-Affäre auf?", "Bob Woodward", "Seymour Hersh", "Walter Cronkite", "Tom Wolfe"],
+  ["Wofür wurde der Journalist Günter Wallraff bekannt?", "Undercover-Reportagen", "Kriegsfotografie", "Politische Satire", "Literaturkritik"],
+  ["Welchen Beinamen trägt der Prager Reporter Egon Erwin Kisch?", "Der rasende Reporter", "Der stille Reporter", "Der fliegende Reporter", "Der eiserne Reporter"],
+], s:[
+  ["Aus welchem Roman stammt „Alle glücklichen Familien gleichen einander“?", "Anna Karenina", "Krieg und Frieden", "Schuld und Sühne", "Die Brüder Karamasow"],
+  ["Wer schrieb „Man muss sich Sisyphos als einen glücklichen Menschen vorstellen“?", "Albert Camus", "Jean-Paul Sartre", "Franz Kafka", "Friedrich Nietzsche"],
+  ["Wer schrieb „Die Grenzen meiner Sprache bedeuten die Grenzen meiner Welt“?", "Ludwig Wittgenstein", "Martin Heidegger", "Friedrich Nietzsche", "Karl Kraus"],
+  ["Wie heißt die Hauptfigur in Kafkas Roman „Der Process“?", "Josef K.", "Gregor Samsa", "Karl Roßmann", "Hans Castorp"],
+  ["Welcher Epoche gehört Andreas Gryphius mit seinen Vanitas-Gedichten an?", "Barock", "Romantik", "Aufklärung", "Biedermeier"],
+  ["Welche Autorin erhielt 2009 den Literaturnobelpreis?", "Herta Müller", "Elfriede Jelinek", "Christa Wolf", "Juli Zeh"],
+  ["Wer lehnte 1964 den Literaturnobelpreis ab?", "Jean-Paul Sartre", "Albert Camus", "Samuel Beckett", "André Gide"],
+  ["In welchem Roman liegt das fiktive Dorf Macondo?", "Hundert Jahre Einsamkeit", "Das Geisterhaus", "Der Alchimist", "Die Stadt und die Hunde"],
+  ["Für welchen Roman erhielt Harper Lee 1961 den Pulitzer-Preis?", "Wer die Nachtigall stört", "Früchte des Zorns", "Jenseits von Eden", "Vom Winde verweht"],
+  ["Welche Zeitung brachte Axel Springer 1952 heraus?", "Bild", "Die Zeit", "Süddeutsche Zeitung", "Frankfurter Rundschau"],
+  ["Welchen Reporterpreis stiftete „Stern“-Gründer Henri Nannen 1977?", "Egon-Erwin-Kisch-Preis", "Theodor-Wolff-Preis", "Grimme-Preis", "Wächterpreis"],
+  ["Welche Zeitung wird scherzhaft „die alte Tante“ genannt?", "Neue Zürcher Zeitung", "Frankfurter Allgemeine", "Süddeutsche Zeitung", "Die Welt"],
+]},
+{ id:"popkultur", name:"Popkultur & Promis", icon:"🌟", q:[
+  ["Wofür ist die Gruppe Tic Tac Toe bekannt?", "Deutsche Girlband der 90er", "Österreichische Boyband", "Britisches Comedy-Trio", "Schwedisches DJ-Trio"],
+  ["Womit wurde Daniela Katzenberger bekannt?", "Als Reality-TV-Star", "Als Profi-Fußballerin", "Als Nachrichtensprecherin", "Als Opernsängerin"],
+  ["Wie heißt die RTL-Show, in der Promis im australischen Dschungel campen?", "Ich bin ein Star – Holt mich hier raus!", "Promi Big Brother", "Das Sommerhaus der Stars", "Kampf der Realitystars"],
+  ["Wer moderierte jahrelang die ProSieben-Show „TV total“?", "Stefan Raab", "Oliver Pocher", "Harald Schmidt", "Hape Kerkeling"],
+  ["Welche RTL-Castingshow startete 2002 mit Dieter Bohlen in der Jury?", "Deutschland sucht den Superstar", "Popstars", "The Voice of Germany", "Das Supertalent"],
+  ["Welches Model startete 2006 „Germany's Next Topmodel“ als Moderatorin?", "Heidi Klum", "Claudia Schiffer", "Nadja Auermann", "Toni Garrn"],
+  ["Womit wurde Kim Kardashian ab 2007 weltberühmt?", "Mit einer Reality-Serie", "Mit einem Nummer-1-Hit", "Mit einer Oscar-Rolle", "Mit einer Kochshow"],
+  ["Wer gewann 2014 für Österreich den Eurovision Song Contest?", "Conchita Wurst", "Lordi", "Dana International", "Verka Serduchka"],
+  ["In welcher TV-Show lebten Kandidaten im Jahr 2000 im „Container“ unter Dauerbeobachtung?", "Big Brother", "Die Insel", "Survivor", "Bauer sucht Frau"],
+  ["Wie nennt man ein witziges Bild mit Text, das sich im Netz rasant verbreitet?", "Meme", "Emoji", "Avatar", "Banner"],
+  ["Welches Promi-Paar wurde „Brangelina“ genannt?", "Brad Pitt & Angelina Jolie", "Brad Pitt & Jennifer Aniston", "Billy Bob Thornton & Angelina Jolie", "Bradley Cooper & Lady Gaga"],
+  ["Mit welchem ehemaligen Fußballstar ist Spice Girl Victoria verheiratet?", "David Beckham", "Wayne Rooney", "Michael Owen", "Steven Gerrard"],
+], m:[
+  ["Wer gewann 2004 die erste Staffel des RTL-Dschungelcamps?", "Costa Cordalis", "Ross Antony", "Ingrid van Bergen", "Peer Kusmagk"],
+  ["Mit welchem Lied trat Stefan Raab 2000 beim Eurovision Song Contest an?", "Wadde hadde dudde da?", "Guildo hat euch lieb!", "Can't Wait Until Tonight", "Satellite"],
+  ["In welcher Stadt fand der Eurovision Song Contest 2011 statt?", "Düsseldorf", "Hamburg", "Köln", "Berlin"],
+  ["Wofür wurde mit der „Ice Bucket Challenge“ 2014 Geld gesammelt?", "ALS-Forschung", "Regenwaldschutz", "Eisbären-Schutz", "Trinkwasserbrunnen"],
+  ["Welcher YouTuber interviewte 2015 Bundeskanzlerin Angela Merkel?", "LeFloid", "Gronkh", "Rezo", "Dner"],
+  ["Wer moderierte jahrelang die RTL-Kuppelshow „Bauer sucht Frau“?", "Inka Bause", "Vera Int-Veen", "Sonja Zietlow", "Barbara Schöneberger"],
+  ["Warum verlor das Duo Milli Vanilli 1990 seinen Grammy?", "Sie hatten nicht selbst gesungen", "Sie hatten den Song gestohlen", "Sie kamen nicht zur Verleihung", "Sie hatten Steuern hinterzogen"],
+  ["Welche Sängerin nennt ihre Fans „Little Monsters“?", "Lady Gaga", "Katy Perry", "Rihanna", "Beyoncé"],
+  ["Welche Band ging 2000 aus der ersten „Popstars“-Staffel hervor?", "No Angels", "Bro'Sis", "Monrose", "Preluders"],
+  ["Welches Lied steckt hinter dem Internet-Streich „Rickrolling“?", "Never Gonna Give You Up", "Take On Me", "Careless Whisper", "Don't You Want Me"],
+  ["Mit welcher Reality-Show wurde Paris Hilton ab 2003 berühmt?", "The Simple Life", "The Osbournes", "Jersey Shore", "The Hills"],
+], s:[
+  ["Welchen Beruf hatte Eckhard Freise, 2000 erster Millionengewinner bei „Wer wird Millionär?“?", "Geschichtsprofessor", "Zahnarzt", "Pfarrer", "Taxifahrer"],
+  ["Wer gewann 2000 die erste deutsche „Big Brother“-Staffel?", "John Milz", "Zlatko Trpkovski", "Jürgen Milski", "Alex Jolig"],
+  ["Wer moderierte 1992 und 1993 kurzzeitig „Wetten, dass..?“?", "Wolfgang Lippert", "Carmen Nebel", "Dieter Thomas Heck", "Hape Kerkeling"],
+  ["Wer moderierte ab 2009 an Gottschalks Seite „Wetten, dass..?“?", "Michelle Hunziker", "Sylvie Meis", "Barbara Schöneberger", "Andrea Kiewel"],
+  ["In welchem Land fand 1956 der erste Eurovision Song Contest statt?", "Schweiz", "Italien", "Frankreich", "Niederlande"],
+  ["Wie hieß die Katze, die als „Grumpy Cat“ berühmt wurde?", "Tardar Sauce", "Lil Bub", "Maru", "Keyboard Cat"],
+  ["Welches Topmodel trug den Spitznamen „The Body“?", "Elle Macpherson", "Claudia Schiffer", "Naomi Campbell", "Cindy Crawford"],
+  ["Als welche Königin verkleidet trat Hape Kerkeling 1991 in einem berühmten Streich auf?", "Königin Beatrix", "Queen Elizabeth II.", "Königin Silvia", "Königin Margrethe"],
+  ["Wie hieß 2010 die Castingshow, über die Lena zum ESC kam?", "Unser Star für Oslo", "Deutschland sucht den Star", "Countdown für Oslo", "Germany 12 Points"],
+  ["Wer gewann 2006 die erste Staffel von „Germany's Next Topmodel“?", "Lena Gercke", "Barbara Meier", "Sara Nuru", "Jennifer Hof"],
+  ["Aus welchem Land stammt das TV-Format „Big Brother“?", "Niederlande", "USA", "Großbritannien", "Schweden"],
+  ["Welches Video knackte 2012 als erstes eine Milliarde Aufrufe auf YouTube?", "Gangnam Style", "Baby", "Charlie Bit My Finger", "Despacito"],
+]},
+{ id:"medien", name:"Medien & Presse", icon:"📰", q:[
+  ["Wie heißt die Nachrichtensendung, die um 20 Uhr im Ersten läuft?", "Tagesschau", "Tagesthemen", "heute", "RTL Aktuell"],
+  ["In welcher Stadt hat das ZDF seinen Sitz?", "Mainz", "Köln", "Hamburg", "Frankfurt"],
+  ["Welche Tageszeitung ist seit Jahrzehnten die auflagenstärkste Deutschlands?", "Bild", "Die Welt", "taz", "FAZ"],
+  ["Wie heißt das freie Online-Lexikon, an dem jeder mitschreiben kann?", "Wikipedia", "Brockhaus", "Encarta", "Duden"],
+  ["Wer gründete Facebook?", "Mark Zuckerberg", "Jeff Bezos", "Elon Musk", "Larry Page"],
+  ["Wie heißt die Kurzvideo-App des chinesischen Konzerns ByteDance?", "TikTok", "Snapchat", "Vine", "Pinterest"],
+  ["Wer kaufte 2022 den Kurznachrichtendienst Twitter?", "Elon Musk", "Jeff Bezos", "Mark Zuckerberg", "Bill Gates"],
+  ["Welcher Streamingdienst hat ein rotes „N“ als Logo?", "Netflix", "Disney+", "Prime Video", "Joyn"],
+  ["Wie heißt die Kindernachrichtensendung des ZDF?", "logo!", "Die Sendung mit der Maus", "Löwenzahn", "Tigerenten Club"],
+  ["Was zog die GEZ früher in Deutschland ein?", "Rundfunkgebühren", "Kfz-Steuer", "Kirchensteuer", "Müllgebühren"],
+  ["Welche Videoplattform gehört seit 2006 zu Google?", "YouTube", "Instagram", "Twitch", "Vimeo"],
+  ["Was ist ein Podcast?", "Eine Audiosendung auf Abruf", "Ein Live-Radiosender", "Eine Zeitungsbeilage", "Ein Lautsprecher-Typ"],
+], m:[
+  ["In welchem Jahr lief die erste „Tagesschau“?", "1952", "1946", "1961", "1972"],
+  ["In welchem Jahr startete in Westdeutschland das Privatfernsehen?", "1984", "1964", "1974", "1994"],
+  ["Wie viele Menschen sahen das WM-Finale 2014 in der ARD ungefähr? (AGF)", "35 Millionen", "15 Millionen", "55 Millionen", "75 Millionen"],
+  ["Wie viele Menschen nutzten Facebook 2024 ungefähr monatlich weltweit?", "3 Milliarden", "300 Millionen", "1 Milliarde", "6 Milliarden"],
+  ["Welche Organisation veröffentlicht jährlich eine Rangliste der Pressefreiheit?", "Reporter ohne Grenzen", "Amnesty International", "Transparency International", "Human Rights Watch"],
+  ["Welcher „Tagesthemen“-Moderator wünschte stets eine „geruhsame Nacht“?", "Ulrich Wickert", "Tom Buhrow", "Ingo Zamperoni", "Caren Miosga"],
+  ["Welche gefälschten Dokumente veröffentlichte der „Stern“ 1983?", "Die Hitler-Tagebücher", "Die Kennedy-Briefe", "Die Mondlandungs-Akten", "Die Elvis-Tagebücher"],
+  ["Welcher Sender hatte 2024 den höchsten Marktanteil im deutschen Fernsehen?", "ZDF", "RTL", "Sat.1", "ProSieben"],
+], s:[
+  ["Wer gründete 1948 die Illustrierte „Stern“?", "Henri Nannen", "Rudolf Augstein", "Axel Springer", "Hubert Burda"],
+  ["In welchem Jahr ging das ZDF auf Sendung?", "1963", "1952", "1972", "1984"],
+  ["Unter welchem Namen startete RTL 1984 in Deutschland?", "RTL plus", "RTL 1", "RTL Television", "Radio Tele Lux"],
+  ["Wie viele zahlende Abos hatte Netflix Ende 2024 weltweit ungefähr?", "300 Millionen", "30 Millionen", "100 Millionen", "1 Milliarde"],
+  ["Welcher Artikel des Grundgesetzes schützt die Pressefreiheit?", "Artikel 5", "Artikel 1", "Artikel 3", "Artikel 20"],
+  ["Wer prägte den Satz, ein Journalist mache sich nicht gemein mit einer Sache?", "Hanns Joachim Friedrichs", "Ulrich Wickert", "Peter Scholl-Latour", "Karl-Heinz Köpcke"],
+  ["Wie hieß das Zentralorgan der SED in der DDR?", "Neues Deutschland", "Junge Welt", "Berliner Zeitung", "Tribüne"],
+  ["Welcher Minister musste nach der „Spiegel-Affäre“ 1962 sein Amt aufgeben?", "Franz Josef Strauß", "Ludwig Erhard", "Hans-Dietrich Genscher", "Helmut Schmidt"],
+  ["Welcher Sender startete 1992 als erster Nachrichtensender Deutschlands?", "n-tv", "Phoenix", "N24", "tagesschau24"],
+  ["Wie viele Menschen in Deutschland nutzten 2024 ungefähr täglich das Internet?", "60 Millionen", "15 Millionen", "30 Millionen", "80 Millionen"],
+  ["Wie viele sahen 2023 im Schnitt ungefähr die 20-Uhr-„Tagesschau“ (alle Sender)?", "10 Millionen", "1 Million", "3 Millionen", "30 Millionen"],
+  ["Wie viele „Bild“-Exemplare wurden 2024 täglich ungefähr verkauft? (IVW)", "1 Million", "100.000", "4 Millionen", "10 Millionen"],
+]},
+];
+
+</script>
+<script>
+/* =====================================================================
+   Besserwisser – Kategorien-Quiz. Laptop am Beamer ist Host, alle
+   antworten gleichzeitig am Handy. Reihum wählt eine Person aus drei
+   Kategorien, dann folgen drei Fragen. Jede richtige Antwort = 1 Punkt,
+   Tempo zählt nicht. Fragen stehen oben im ersten <script>-Block (window.QUIZ).
+   ===================================================================== */
+const PER_CAT = 3;                    // Fragen pro Kategorie
+const OFFER = 3;                      // Kategorien zur Auswahl
+const LETTERS = "ABCD";
+const PREFIX = "besserwisser-xmas-";
+const STORE = "qz-host-v1";
+const SEEN = "qz-seen";
+const OVER_SHOW = 9000;               // so lange läuft die Podest-Show, erst danach zeigen die Handys das Ergebnis               // schon gespielte Fragen (über Partien hinweg)
+const CATS = window.QUIZ || [];
+/* Schwierigkeit: l = Leicht (Liste q), m = Mittel (Liste m), s = Schwer (Liste s).
+   IDs: Leicht „kat-3“ (wie bisher, damit qz-seen gültig bleibt), Mittel „kat-m-3“, Schwer „kat-s-3“.
+   Reicht eine Stufe in einer Kategorie nicht, wird mit der nächstliegenden aufgefüllt. */
+const LEVELS = {l:"Leicht", m:"Mittel", s:"Schwer"};
+const LKEY = {l:"q", m:"m", s:"s"};
+const FALLBACK = {l:["l","m","s"], m:["m","l","s"], s:["s","m","l"]};
+const qid = (cat, lvl, i) => lvl === "l" ? `${cat}-${i}` : `${cat}-${lvl}-${i}`;
+function rawQ(id){ const p = id.split("-"), lvl = p.length === 3 ? p[1] : "l"; return {cat:p[0], lvl, raw:(CAT[p[0]][LKEY[lvl]] || [])[+p[p.length-1]]}; }
+const imgUrl = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(f) + "?width=960";
+const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
+
+const params = new URLSearchParams(location.search);
+const LOCAL = params.has("local");
+const app = document.getElementById("app");
+
+/* ---------- Helfer (wie in den anderen Spielen) ---------- */
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()){
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const rid = (n=8) => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[b%24]).join("");
+const ls = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+};
+const ps = {
+  st(){ return LOCAL ? sessionStorage : localStorage; },
+  get(k){ try{ return JSON.parse(this.st().getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ this.st().setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ this.st().removeItem(k); }catch(e){} }
+};
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const plural = (n, one, many) => `${n} ${n===1?one:many}`;
+function scoreList(scores, meName){
+  return h("div",{}, scores.map((s,k)=>h("div",{class:"score"+(meName && s.name===meName ? " me" : "")},
+    h("span",{}, `${s.rank}. ${s.name}`), h("b",{}, s.pts))));
+}
+function catCard(id, o={}){
+  const c = CAT[id];
+  return h(o.onclick ? "button" : "div", {class:"cat"+(o.on?" on":""), onclick:o.onclick, "data-cat":id},
+    h("span",{class:"ic","aria-hidden":"true"}, c.icon), h("span",{class:"nm"}, c.name));
+}
+
+/* Countdown: Elemente mit data-end (lokale Zeit in ms) werden laufend aktualisiert */
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll("[data-end]").forEach(el => {
+    const end = +el.dataset.end, total = +el.dataset.total || 1, left = Math.max(0, end - now);
+    if (el.classList.contains("bar")) { const i = el.firstChild; if (i) i.style.width = (100*left/total).toFixed(1) + "%"; }
+    else { el.textContent = Math.ceil(left/1000); el.classList.toggle("low", left <= 5000 && !el.dataset.quiet); }
+  });
+}, 150);
+
+/* =====================================================================
+   Verbindung: PeerJS (echte Handys) oder BroadcastChannel (Testmodus)
+   ===================================================================== */
+function hostTransport(code, onMsg, onStatus){
+  if (LOCAL){
+    const ch = new BroadcastChannel("qz-"+code);
+    ch.onmessage = e => { const d=e.data; if(d && d.dir==="up") onMsg(d.from, d.msg, m => ch.postMessage({dir:"down",to:d.from,msg:m})); };
+    setTimeout(()=>onStatus("ready"),0);
+    return { close(){ ch.close(); } };
+  }
+  if (!window.Peer){ onStatus("nolib"); return {close(){}}; }
+  const peer = new Peer(PREFIX+code, {debug:0});
+  peer.on("open", ()=>onStatus("ready"));
+  peer.on("disconnected", ()=>{ onStatus("reconnecting"); setTimeout(()=>{ try{peer.reconnect();}catch(e){} },1500); });
+  peer.on("error", e => onStatus(e.type==="unavailable-id" ? "taken" : "error:"+e.type));
+  peer.on("connection", conn => {
+    conn.on("data", d => { if(d && d.from) onMsg(d.from, d.msg, m => { try{ if(conn.open) conn.send(m); }catch(e){} }); });
+  });
+  return { close(){ try{peer.destroy();}catch(e){} } };
+}
+function clientTransport(code, pid, onMsg, onStatus){
+  if (LOCAL){
+    const ch = new BroadcastChannel("qz-"+code);
+    ch.onmessage = e => { const d=e.data; if(d && d.dir==="down" && d.to===pid) onMsg(d.msg); };
+    setTimeout(()=>onStatus(true),0);
+    return { send: m => ch.postMessage({dir:"up",from:pid,msg:m}) };
+  }
+  let peer=null, conn=null, retry=null;
+  function connect(){
+    clearTimeout(retry);
+    if (!window.Peer){ onStatus(false); return; }
+    const old = peer; peer = null; conn = null;         // Ereignisse alter Verbindungen ab hier ignorieren
+    try{ if(old) old.destroy(); }catch(e){}
+    const p = new Peer({debug:0}); peer = p;
+    const again = ms => { if (peer !== p) return; clearTimeout(retry); retry = setTimeout(connect, ms); };
+    p.on("open", () => {
+      if (peer !== p) return;
+      const c = p.connect(PREFIX+code, {reliable:true}); conn = c;
+      c.on("open", () => { if (conn === c) onStatus(true); });
+      c.on("data", d => { if (conn === c) onMsg(d); });
+      c.on("close", () => { if (conn !== c) return; onStatus(false); again(2000); });
+    });
+    // Fehler des Vermittlungsservers stören eine offene Verbindung zum Laptop nicht
+    p.on("error", () => { if (peer !== p || alive()) return; onStatus(false); again(2500); });
+  }
+  // Verbindung zum Laptop steht wirklich (nicht nur „open“, während das Netz schon weg ist, z. B. WLAN ↔ Mobilfunk)
+  const alive = () => !!(conn && conn.open && !["disconnected","failed","closed"].includes(conn.peerConnection && conn.peerConnection.iceConnectionState));
+  connect();
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && !alive()) connect(); });
+  return { send: m => { if(conn && conn.open) conn.send({from:pid,msg:m}); } };
+}
+
+/* =====================================================================
+   HOST (Laptop am Beamer)
+   ===================================================================== */
+let S = null, links = {}, seen = {}, transport = null, netStatus = "connecting", lastOnline = "";
+let DEMO = false, hostRoot = null, demoPhones = [], ticking = false, timer = null;
+
+function save(){ ls.set(DEMO ? STORE+"-demo" : STORE, S); }
+function online(pid){ return (Date.now() - (seen[pid]||0)) < 9000; }
+function player(pid){ return S.players.find(p=>p.id===pid); }
+function nameOf(pid){ const p=player(pid); return p ? p.name : "?"; }
+function joinUrl(){ return location.origin + location.pathname + "?join=" + S.code + (LOCAL ? "&local=1" : ""); }
+const curQ = () => S.cur && S.cur.qs[S.cur.qi];
+// Frage steht kurz allein da (ohne Vorlesen), dann kommen die Antworten. Bilder brauchen etwas länger.
+const readMs = q => Math.max(3000, Math.min(7000, 1500 + q.text.length*40)) + (q.img ? 2500 : 0);
+
+function hostHome(){
+  const saved = ls.get(STORE);
+  app.replaceChildren(h("div",{class:"host"}, h("main",{}, h("div",{class:"hub"},
+    h("a",{href:"index.html",style:"color:var(--gold);font-weight:700;text-decoration:none;display:inline-block;margin-bottom:18px"},"← Alle Spiele"),
+    h("div",{class:"kicker"},"Weihnachten 2026"),
+    h("h1",{class:"title"},"Spieleabend"),
+    h("div",{class:"tiles"},
+      h("div",{class:"tile live"},
+        h("div",{class:"kicker"},"Quiz · Alle zusammen"),
+        h("h2",{},"Besserwisser"),
+        h("div",{class:"strip"}),
+        h("p",{class:"muted"},`${CATS.length} Kategorien, je drei Fragen, vier Antworten. Reihum wählt jemand die Kategorie, alle antworten gleichzeitig am Handy.`),
+        h("div",{class:"actions"},
+          saved && saved.players && saved.players.length
+            ? [h("button",{onclick:()=>hostStart(saved)},"Weiterspielen"),
+               h("button",{class:"ghost",onclick:()=>{ if(confirm("Neues Spiel starten? Der alte Spielstand wird gelöscht.")) hostStart(null); }},"Neues Spiel")]
+            : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
+          h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys"))
+      )
+    )
+  ))));
+}
+
+function hostStart(saved){
+  S = saved || { code:newCode(), players:[], phase:"lobby", laps:1, secs:20, level:"l", order:[], round:0, cur:null, scores:{}, usedCats:[], usedQ:[] };
+  if (!S.level) S.level = "l";                    // alte Spielstände ohne Schwierigkeit
+  links = {}; seen = {};
+  if (!hostRoot) hostRoot = app;
+  if (DEMO) netStatus = "ready"; else openTransport();
+  if (!ticking){ ticking = true; setInterval(presenceTick, 2000); }
+  arm(); save(); renderHost();
+}
+let takenTries = 0, graced = false;
+function openTransport(){
+  netStatus = "connecting";
+  transport = hostTransport(S.code, onHostMsg, st => {
+    if (st === "taken"){
+      transport.close();
+      // Laufendes Spiel: Nach Neuladen hält der Server die alte ID oft noch ~1 Minute.
+      // Dann denselben Code weiter versuchen, sonst finden die Handys den Laptop nicht mehr.
+      if (S.players.length && takenTries < 25){
+        takenTries++; netStatus = "connecting"; renderHost();
+        const code = S.code; setTimeout(() => { if (S && S.code === code) openTransport(); }, 4000); return;
+      }
+      takenTries = 0; S.code = newCode(); save(); openTransport(); return;
+    }
+    if (st === "ready") takenTries = 0;
+    if (st === "ready" && !graced){
+      graced = true;   // nur beim ersten Verbinden nach dem Start, nicht bei jedem Wiederverbinden
+      // Schonfrist: nach Neuladen/Verbindungsabbruch gelten alle kurz als da, bis die Handys sich zurückmelden
+      const t = Date.now(); S.players.forEach(p => { seen[p.id] = Math.max(seen[p.id]||0, t); });
+    }
+    netStatus = st; renderHost();
+  });
+}
+function presenceTick(){
+  const now = S.players.filter(p=>online(p.id)).map(p=>p.id).join(",");
+  if (now !== lastOnline){ lastOnline = now; renderHost(); }
+}
+
+function onHostMsg(pid, msg, reply){
+  links[pid] = reply;
+  const wasOnline = online(pid);
+  seen[pid] = Date.now();
+  let changed = !wasOnline, all = false;
+  const me = player(pid);
+  if (msg.t === "hello"){
+    const name = String(msg.name||"").trim().slice(0,24) || "Gast";
+    if (!me && S.phase !== "over"){                 // auch mitten im Spiel: steigt mit 0 Punkten ein
+      S.players.push({id:pid, name});
+      if (S.phase !== "lobby") S.scores[pid] = 0;
+      changed = true; all = true;
+    }
+    else if (me && me.name !== name){ me.name = name; changed = true; all = true; }
+  }
+  else if (!me){ /* nicht angemeldet */ }
+  else if (msg.t === "cat" && S.phase === "choose" && S.cur.chooser === pid && S.cur.offer.includes(msg.id)){
+    chooseCat(msg.id); changed = true; all = true;
+  }
+  else if (msg.t === "ans" && S.phase === "answer"){
+    const q = curQ(), k = msg.k|0;
+    if (q.ans[pid] == null && k >= 0 && k < 4){ q.ans[pid] = k; changed = true; all = true; maybeReveal(); }
+  }
+  else if (msg.t === "next" && (S.phase === "reveal" || S.phase === "summary") && S.cur.chooser === pid){ next(); changed = true; all = true; }
+  if (changed){ save(); renderHost(); }
+  if (all) broadcast(); else sendView(pid);
+}
+
+/* --- Fragen- und Kategorienauswahl --- */
+function seenSet(){ return new Set(DEMO ? [] : (ls.get(SEEN) || [])); }
+function markSeen(id){ if (DEMO) return; const s = ls.get(SEEN) || []; if (!s.includes(id)){ s.push(id); ls.set(SEEN, s.slice(-2000)); } }
+function freshQs(catId, lvl){                  // in dieser Partie noch nicht gespielte Fragen (eine Stufe oder alle)
+  const lv = lvl ? [lvl] : ["l","m","s"];
+  return lv.flatMap(l => (CAT[catId][LKEY[l]] || []).map((_,i)=>qid(catId,l,i))).filter(id=>!S.usedQ.includes(id));
+}
+function offerCats(){
+  const all = CATS.map(c=>c.id).filter(id => freshQs(id).length >= PER_CAT);
+  // Kategorien, die genug Fragen der gewählten Stufe haben, kommen zuerst dran
+  const good = all.filter(id => freshQs(id, S.level||"l").length >= PER_CAT);
+  const playable = good.length >= OFFER ? good : all;
+  let pool = playable.filter(id => !S.usedCats.includes(id));
+  if (pool.length < OFFER){                    // alle Kategorien durch: wieder freigeben (mit neuen Fragen)
+    const extra = shuffle(playable.filter(id => !pool.includes(id)));
+    pool = pool.concat(extra.slice(0, OFFER - pool.length));
+  }
+  return shuffle(pool).slice(0, OFFER);
+}
+function pickQuestions(catId){
+  // Reihenfolge: ungesehene Fragen der gewählten Stufe, dann der Nachbarstufen, zuletzt schon gesehene
+  const sn = seenSet(), pref = FALLBACK[S.level||"l"];
+  const unseen = pref.flatMap(l => shuffle(freshQs(catId,l).filter(id=>!sn.has(id))));
+  const old = pref.flatMap(l => shuffle(freshQs(catId,l).filter(id=>sn.has(id))));
+  return unseen.concat(old).slice(0, PER_CAT).map(id => {
+    const {lvl, raw} = rawQ(id), extra = raw[5] || {};
+    const order = shuffle([0,1,2,3]);
+    return { id, lvl, text:raw[0], answers:order.map(k=>raw[k+1]), correct:order.indexOf(0), ans:{},
+             img:extra.img || null, alt:extra.alt || "" };
+  });
+}
+
+/* --- Spielablauf --- */
+function startGame(){
+  if (S.players.length < 1) return;
+  const ids = shuffle(S.players.map(p=>p.id)), order = [];
+  for (let lap=0; lap<S.laps; lap++) order.push(...ids);
+  S.order = order; S.round = 0; S.scores = {}; S.usedCats = []; S.usedQ = []; S.overAt = 0;
+  S.players.forEach(p=>S.scores[p.id]=0);
+  startRound();
+  save(); renderHost(); broadcast();
+}
+function chooserFor(r){
+  // wer nicht mehr dabei ist, wird übersprungen
+  for (let k=r; k<S.order.length; k++) if (player(S.order[k])) return {r:k, pid:S.order[k]};
+  return null;
+}
+function startRound(){
+  const c = chooserFor(S.round);
+  const offer = offerCats();
+  if (!c || offer.length === 0){ S.phase = "over"; S.cur = null; arm(); return; }
+  S.round = c.r;
+  S.cur = { chooser:c.pid, offer, cat:null, qs:[], qi:0, t0:0, t1:0 };
+  S.phase = "choose"; arm();
+}
+function chooseCat(id){
+  S.cur.cat = id; S.usedCats.push(id);
+  S.cur.qs = pickQuestions(id);
+  S.cur.qs.forEach(q => { S.usedQ.push(q.id); if (q.img) new Image().src = imgUrl(q.img); });   // Bilder vorladen
+  S.cur.qi = 0; startRead();
+}
+function startRead(){
+  const q = curQ(); S.phase = "read"; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + readMs(q); arm();
+}
+function startAnswer(){
+  S.phase = "answer"; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + S.secs*1000; arm();
+}
+function maybeReveal(){
+  const q = curQ();
+  if (S.players.every(p => q.ans[p.id] != null || !online(p.id)) && S.players.some(p => q.ans[p.id] != null)) reveal();
+}
+function reveal(){
+  const q = curQ();
+  for (const p of S.players) if (q.ans[p.id] === q.correct) S.scores[p.id] = (S.scores[p.id]||0) + 1;
+  markSeen(q.id);
+  S.phase = "reveal"; arm();
+}
+function next(){
+  if (S.phase === "reveal"){
+    if (S.cur.qi + 1 < S.cur.qs.length){ S.cur.qi++; startRead(); }
+    else { S.phase = "summary"; arm(); }
+  } else if (S.phase === "summary"){
+    S.round++;
+    if (S.round >= S.order.length){ S.phase = "over"; S.cur = null; arm(); }
+    else startRound();
+  }
+}
+/* Zeitsteuerung: ein Timer, der zur aktuellen Phase passt (auch nach Neuladen) */
+function arm(){
+  clearTimeout(timer); timer = null;
+  if (!S || !S.cur || !["read","answer"].includes(S.phase)) return;
+  const wait = S.cur.t1 - Date.now();
+  timer = setTimeout(() => {
+    if (S.phase === "read") startAnswer(); else if (S.phase === "answer") reveal();
+    save(); renderHost(); broadcast();
+  }, Math.max(0, wait));
+}
+function toLobby(){ S.overAt = 0; S.phase = "lobby"; S.cur = null; S.scores = {}; S.order = []; arm(); save(); renderHost(); broadcast(); }
+function act(fn){ return () => { fn(); save(); renderHost(); broadcast(); }; }
+
+function scoreboard(){
+  const list = S.players.map(p=>({name:p.name, id:p.id, pts:S.scores[p.id]||0})).sort((a,b)=>b.pts-a.pts);
+  list.forEach((s,k) => s.rank = k && s.pts === list[k-1].pts ? list[k-1].rank : k+1);
+  return list;
+}
+function counts(q){ const c=[0,0,0,0]; for (const k of Object.values(q.ans)) c[k]++; return c; }
+const nextChooser = () => { const c = chooserFor(S.round+1); return c ? nameOf(c.pid) : null; };
+
+/* --- Ansicht für jedes Handy --- */
+function viewFor(pid){
+  const me = player(pid);
+  if (!me) return S.phase === "over" ? {screen:"late"} : {screen:"join"};
+  const base = {name:me.name};
+  const sb = scoreboard(), mine = sb.find(s=>s.id===pid);
+  const scores = sb.map(({name,pts,rank})=>({name,pts,rank}));
+  if (S.phase === "lobby") return {...base, screen:"lobby", count:S.players.length};
+  if (S.phase === "over") return {...base, screen:"over", scores, hold: S.overAt ? Math.max(0, S.overAt + OVER_SHOW - Date.now()) : OVER_SHOW};
+  const c = S.cur;
+  const v = {...base, screen:"game", phase:S.phase, round:S.round+1, rounds:S.order.length,
+    chooser:nameOf(c.chooser), isChooser:c.chooser===pid, chooserOn:online(c.chooser), pts:mine.pts, rank:mine.rank, of:sb.length};
+  if (S.phase === "choose"){ v.offer = c.offer.map(id=>({id, name:CAT[id].name, icon:CAT[id].icon})); return v; }
+  v.cat = {name:CAT[c.cat].name, icon:CAT[c.cat].icon};
+  if (S.phase === "summary"){ v.scores = scores; v.next = nextChooser(); v.last = S.round + 1 >= S.order.length;
+    v.got = c.qs.filter(q=>q.ans[pid]===q.correct).length; v.qn = c.qs.length; return v; }
+  const q = curQ();
+  Object.assign(v, {qi:c.qi+1, qn:c.qs.length, question:q.text, img:q.img, alt:q.alt});
+  if (S.phase === "read" || S.phase === "answer"){ v.left = Math.max(0, c.t1 - Date.now()); v.total = c.t1 - c.t0; }
+  if (S.phase === "answer" || S.phase === "reveal"){ v.answers = q.answers; v.mine = q.ans[pid] ?? null; }
+  if (S.phase === "answer") v.waiting = S.players.filter(p => q.ans[p.id] == null && online(p.id) && p.id !== pid).map(p=>p.name);
+  if (S.phase === "reveal"){ v.correct = q.correct; v.lastQ = c.qi + 1 >= c.qs.length; }
+  return v;
+}
+function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)}); }
+function broadcast(){ for (const pid of Object.keys(links)) sendView(pid); }
+
+/* --- Beamer-Ansicht --- */
+function renderHost(){
+  if (!S) return;
+  const header = h("header",{},
+    h("div",{class:"brand"},"Besser", h("span",{},"wisser")),
+    h("div",{class:"row"},
+      h("span",{class:"chip"},`Code ${S.code}`),
+      S.phase !== "lobby" ? h("button",{class:"ghost",onclick:()=>{ if(confirm("Zurück in die Lobby? Das laufende Spiel wird abgebrochen.")) toLobby(); }},"Zur Lobby") : null,
+      h("button",{class:"ghost",onclick:()=>location.reload()},"Menü")
+    )
+  );
+  const body = S.phase === "lobby" ? hostLobby() : S.phase === "over" ? hostOver()
+    : S.phase === "choose" ? hostChoose() : S.phase === "summary" ? hostSummary() : hostQuestion();
+  hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, S.phase === "over" ? null : nowLine(), body)));
+  hostAnnounce();
+}
+
+/* --- Was passiert gerade, wer ist dran? (Jetzt-Zeile oben auf dem Beamer) --- */
+const B = t => h("b",{},t);
+function nowInfo(){
+  if (S.phase === "lobby"){
+    const n = S.players.length, off = S.players.filter(p=>!online(p.id)).length;
+    if (!n) return {k:"Gleich geht's los", what:"Alle scannen den QR-Code und tippen ihren Namen ein", then:"Dann hier auf dem Laptop „Los geht's“ drücken."};
+    if (off) return {k:"Gleich geht's los", what:"Warten, bis alle verbunden sind", then:"Wer offline bleibt, mit × entfernen."};
+    return {k:"Gleich geht's los", what:["Alle da? Dann ", B("Los geht's"), " drücken"], then:"Wer noch fehlt, kann jetzt noch den Code scannen."};
+  }
+  if (S.phase === "over") return {k:"Ende", what:"Siegerehrung", then:"Nochmal mit neuen Fragen oder zurück in die Lobby."};
+  const c = S.cur, who = nameOf(c.chooser), on = online(c.chooser), rk = roundKicker();
+  if (S.phase === "choose") return {k:rk, what:[B(who), " wählt eine Kategorie"],
+    then: on ? `Auf ${who}s Handy. Danach kommen ${PER_CAT} Fragen für alle.` : `${who} ist offline. Kategorie einfach hier auf dem Laptop anklicken.`};
+  if (S.phase === "summary"){
+    const nx = nextChooser(), last = S.round + 1 >= S.order.length;
+    return {k:`${rk} geschafft`, what:"Zwischenstand",
+      then: last || !nx ? (on ? [B(who), " tippt auf „Zur Siegerehrung“."] : "Weiter mit „Zur Siegerehrung“ hier auf dem Laptop.")
+                        : [on ? [B(who), " tippt auf „Weiter“. "] : "Weiter hier auf dem Laptop. ", "Dann wählt ", B(nx), " die nächste Kategorie."].flat()};
+  }
+  if (S.phase === "read") return {k:rk, what:"Frage lesen", then:"Gleich erscheinen die Antworten."};
+  if (S.phase === "answer"){
+    const q = curQ(), done = S.players.filter(p=>q.ans[p.id]!=null).length;
+    return {k:rk, what:"Alle antworten jetzt auf dem Handy",
+      then:`${done} von ${S.players.length} haben geantwortet. Tempo zählt nicht, jede richtige Antwort gibt 1 Punkt.`};
+  }
+  const lastQ = c.qi + 1 >= c.qs.length, label = lastQ ? "Zum Zwischenstand" : "Nächste Frage";
+  return {k:rk, what:"Auflösung",
+    then: on ? [B(who), ` tippt auf „${label}“.`] : `Weiter mit „${label}“ hier auf dem Laptop.`};
+}
+function nowLine(){
+  const n = nowInfo();
+  return h("section",{class:"now","aria-label":"Was gerade passiert"},
+    h("div",{class:"kicker"}, n.k), h("div",{class:"what"}, n.what), n.then ? h("div",{class:"then"}, n.then) : null);
+}
+
+/* --- Ansage-Karte nur zum Auftakt der Siegerehrung (die Podest-Show startet danach, siehe T0).
+   Bei allen anderen Phasenwechseln zeigt der Beamer schon selbst, was passiert. --- */
+let lastAnn = "";
+function hostAnnounce(){
+  const key = S.phase === "over" ? "over|" + S.overAt : "";
+  if (key === lastAnn) return;
+  lastAnn = key;
+  if (S.phase !== "over") return;
+  document.querySelectorAll(".ansage").forEach(e=>e.remove());
+  const el = h("div",{class:"ansage"+(DEMO?" in-demo":""),"aria-hidden":"true"},
+    h("div",{class:"card"}, h("div",{class:"kicker"}, "Ende"), h("div",{class:"t"}, "Siegerehrung")));
+  document.body.append(el);
+  setTimeout(()=>el.remove(), 2000);
+}
+
+function netNote(){
+  if (DEMO) return null;                          // steht schon über den Demo-Handys
+  if (!/^https?:$/.test(location.protocol) && location.protocol !== "file:") return h("div",{class:"warn"},"Diese Vorschau kann keine Handys verbinden. Zum Ausprobieren gibt es „Demo ohne Handys“, für den Abend die Seite online öffnen.");
+  if (location.protocol === "file:" && !LOCAL) return h("div",{class:"warn"},"Die Seite läuft gerade als lokale Datei. Damit die Handys beitreten können, muss sie online liegen, zum Beispiel über Netlify Drop.");
+  if (netStatus === "nolib") return h("div",{class:"warn"},"Die Verbindungsbibliothek konnte nicht geladen werden. Ist der Laptop online?");
+  if (netStatus.startsWith("error")) return h("div",{class:"warn"},"Verbindungsserver nicht erreichbar. Seite neu laden hilft meistens.");
+  if (netStatus !== "ready") return h("div",{class:"muted"},"Verbinde …");
+  return null;
+}
+
+function hostLobby(){
+  const qr = h("div",{class:"qr"});
+  // QR-Code darf das Spiel nie blockieren (z. B. bei sehr langer Adresse in einer Vorschau)
+  const url = joinUrl();
+  try{ if (window.qrcode && url.length < 1500){ const q = qrcode(0,"M"); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true}); } }catch(e){}
+  if (!qr.innerHTML) qr.append(h("div",{class:"muted",style:"color:#14110d;display:grid;place-items:center;height:100%;text-align:center;padding:20px"},"Kein QR-Code in dieser Vorschau. Für echte Handys die Seite online öffnen."));
+  const n = S.players.length, enough = n >= 1;
+  const offline = S.players.filter(p=>!online(p.id));
+  const ready = enough && !offline.length;
+  const seg = (opts, cur, set) => h("div",{class:"seg"}, opts.map(([val,label]) => h("button",{class:cur===val?"on":"", "aria-pressed":cur===val?"true":"false", onclick:act(()=>set(val))}, label)));
+  const rounds = n * S.laps;
+  return h("div",{class:"lobby"},
+    h("div",{class:"stack"},
+      qr,
+      h("div",{class:"muted"},"Scannen und Namen eingeben"),
+      h("div",{class:"code"},S.code),
+      LOCAL ? h("a",{href:joinUrl(),target:"_blank",style:"color:var(--gold)"},"Testspieler in neuem Tab öffnen") : null
+    ),
+    h("div",{class:"stack"},
+      h("div",{class:"kicker"},"Quiz · Alle zusammen"),
+      h("h1",{class:"title",style:"font-size:clamp(44px,5vw,80px)"},"Besserwisser"),
+      h("div",{class:"strip"}),
+      netNote(),
+      h("div",{class:"row"}, h("span",{class:"kicker"},"Runden"),
+        seg([[1,"Jede:r wählt 1×"],[2,"Jede:r wählt 2×"]], S.laps, v=>S.laps=v)),
+      h("div",{class:"row"}, h("span",{class:"kicker"},"Zeit pro Frage"),
+        seg([[15,"15 s"],[20,"20 s"],[30,"30 s"]], S.secs, v=>S.secs=v)),
+      h("div",{class:"row"}, h("span",{class:"kicker"},"Schwierigkeit"),
+        seg(Object.entries(LEVELS), S.level, v=>S.level=v)),
+      h("p",{class:"muted rules"}, `Reihum wählt jede Person eine von drei Kategorien, dann kommen ${PER_CAT} Fragen für alle. Die Frage steht kurz allein da, dann habt ihr ${S.secs} Sekunden für eine von vier Antworten. Jede richtige Antwort gibt 1 Punkt, Tempo zählt nicht.`
+        + (n ? ` Das sind ${plural(rounds,"Runde","Runden")} mit ${rounds*PER_CAT} Fragen.` : "")),
+      h("div",{class:"slots"},
+        S.players.map(p => h("div",{class:"slot"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name,
+          h("button",{class:"x",title:`${p.name} entfernen`,"aria-label":`${p.name} entfernen`,onclick:act(()=>{ S.players = S.players.filter(q=>q.id!==p.id); })},"×"))),
+        n < 2 ? h("div",{class:"slot empty"},"Wartet auf Leute …") : null),
+      h("div",{class:"row"},
+        h("button",{class:"gold","data-enter":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"}, "Los geht's", h("kbd",{},"⏎")),
+        !enough ? h("span",{class:"muted"},"Mindestens eine Person nötig")
+          : offline.length ? h("span",{class:"muted"},`Offline: ${offline.map(p=>p.name).join(", ")}`) : null)
+    )
+  );
+}
+
+function roundKicker(){ return `Runde ${S.round+1} von ${S.order.length}`; }
+function sidePanel(){
+  return h("div",{class:"panel"}, h("div",{class:"kicker"},"Punkte"), scoreList(scoreboard()));
+}
+
+function hostChoose(){
+  const c = S.cur, who = nameOf(c.chooser), on = online(c.chooser);
+  return h("div",{class:"stage"},
+    h("div",{class:"stack"},
+      // Solange die Person online ist, wählt sie selbst; der Beamer zeigt die Karten nur an
+      h("div",{class:"cats"}, c.offer.map(id => catCard(id, on ? {} : {onclick:act(()=>chooseCat(id))}))),
+      h("div",{class:"row"}, h("button",{class:"ghost small",onclick:act(()=>chooseCat(c.offer[Math.floor(Math.random()*c.offer.length)]))},"🎲 Zufällig wählen"))),
+    h("div",{class:"stack"}, sidePanel()));
+}
+
+function answerTiles(q, mode){
+  const cn = mode === "reveal" ? counts(q) : null;
+  return h("div",{class:"answers"}, q.answers.map((a,k) => {
+    let cls = "ans a"+k;
+    if (mode === "hide") cls += " hide";
+    if (mode === "reveal") cls += k === q.correct ? " right" : " dim";
+    return h("div",{class:cls}, h("span",{class:"lt"}, LETTERS[k]), h("span",{}, mode === "hide" ? "…" : a), cn ? h("span",{class:"ct"}, cn[k]) : null);
+  }));
+}
+function hostQuestion(){
+  const c = S.cur, q = curQ(), cat = CAT[c.cat];
+  const total = c.t1 - c.t0;
+  const head = h("div",{class:"qhead"},
+    h("div",{}, h("div",{class:"kicker"}, `${cat.icon} ${cat.name} · Frage ${c.qi+1} von ${c.qs.length}`),
+      h("div",{class:"muted",style:"margin-top:4px"}, `gewählt von ${nameOf(c.chooser)} · ${LEVELS[q.lvl||"l"]}`)),
+    S.phase === "answer" ? h("div",{class:"timer"}, h("div",{class:"cd","data-end":c.t1,"data-total":total}, Math.ceil(Math.max(0,c.t1-Date.now())/1000))) : null);
+  const parts = [head];
+  if (S.phase === "read"){
+    parts.push(h("div",{class:"bar read","data-end":c.t1,"data-total":total}, h("i")),
+      h("div",{class:"question"}, q.text),
+      answerTiles(q, "hide"),
+      h("div",{class:"row",style:"margin-top:20px"},
+        h("button",{class:"gold","data-enter":"",onclick:act(startAnswer)},"Antworten zeigen", h("kbd",{},"⏎"))));
+  } else if (S.phase === "answer"){
+    parts.push(h("div",{class:"bar","data-end":c.t1,"data-total":total}, h("i")),
+      h("div",{class:"question"}, q.text),
+      answerTiles(q, "show"),
+      h("div",{class:"row",style:"margin-top:20px;justify-content:space-between"},
+        h("div",{class:"row",style:"gap:8px"}, S.players.map(p => h("span",{class:"chip"+(q.ans[p.id]!=null?" done":"")}, q.ans[p.id]!=null ? "✓ " : "… ", p.name))),
+        h("button",{class:"ghost small",onclick:act(reveal)},"Jetzt auflösen")));
+  } else {
+    const right = S.players.filter(p=>q.ans[p.id]===q.correct), wrong = S.players.filter(p=>q.ans[p.id]!==q.correct);
+    const lastQ = c.qi + 1 >= c.qs.length;
+    parts.push(h("div",{class:"question"}, q.text),
+      answerTiles(q, "reveal"),
+      h("div",{class:"panel",style:"margin-top:20px"},
+        h("div",{class:"kicker"}, right.length ? `Richtig: ${right.length} von ${S.players.length}` : "Niemand lag richtig"),
+        h("div",{class:"right-list"},
+          right.map(p=>h("span",{class:"chip ok"},"✓ "+p.name+" +1")),
+          wrong.map(p=>h("span",{class:"chip no"}, (q.ans[p.id]==null ? "– " : "✗ ")+p.name)))),
+      h("div",{class:"row",style:"margin-top:20px"},
+        h("button",{class:"gold","data-enter":"",onclick:act(next),style:"font-size:20px;padding:16px 28px"}, lastQ ? "Zum Zwischenstand" : "Nächste Frage", h("kbd",{},"⏎"))));
+  }
+  if (q.img){                                     // Bildfrage: Bild links, Frage und Antworten rechts
+    const top = parts.slice(0, S.phase === "reveal" ? 1 : 2), rest = parts.slice(top.length);
+    parts.length = 0;
+    parts.push(...top, h("div",{class:"withimg"}, qImg(q.img, q.alt, "himg"), h("div",{}, rest)));
+  }
+  return h("div",{class:"stage"}, h("div",{}, parts), h("div",{class:"stack"}, sidePanel()));
+}
+/* Bild zur Frage (Wikimedia Commons). Lädt es nicht, steht der Werktitel da, damit die Frage lösbar bleibt. */
+function qImg(file, alt, cls){
+  const box = h("figure",{class:"qimg "+(cls||"")});
+  const img = h("img",{src:imgUrl(file), alt:alt || "Bild zur Frage", referrerpolicy:"no-referrer", decoding:"async"});
+  img.addEventListener("error", () => box.replaceChildren(h("figcaption",{}, `Das Bild lädt gerade nicht. Es zeigt „${alt}“.`)));
+  box.append(img);
+  return box;
+}
+
+function hostSummary(){
+  const c = S.cur, cat = CAT[c.cat], nx = nextChooser(), last = S.round + 1 >= S.order.length;
+  const got = S.players.map(p=>({name:p.name, n:c.qs.filter(q=>q.ans[p.id]===q.correct).length})).sort((a,b)=>b.n-a.n);
+  return h("div",{class:"stack",style:"max-width:1100px;margin:0 auto;width:100%"},
+    h("div",{class:"title",style:"font-size:clamp(36px,4vw,64px)"}, `${cat.icon} ${cat.name}`),
+    h("div",{class:"row",style:"gap:8px"}, h("span",{class:"muted"},"Richtig in dieser Runde:"), got.map(g=>h("span",{class:"chip"+(g.n===c.qs.length?" done":"")}, `${g.name}: ${g.n} / ${c.qs.length}`))),
+    h("div",{class:"podium panel"}, h("div",{class:"kicker"},"Punkte gesamt"), scoreList(scoreboard())),
+    h("div",{class:"row",style:"justify-content:center"},
+      h("button",{class:"gold","data-enter":"",onclick:act(next),style:"font-size:22px;padding:18px 30px"},
+        last || !nx ? "Zur Siegerehrung" : `Weiter: ${nx} wählt`, h("kbd",{},"⏎"))));
+}
+
+/* --- Siegerehrung: Podest, Platz 3 und 2 erscheinen, der Sieger springt mit Krone aufs Podest ---
+   Alle Animationen laufen über animation-delay relativ zu S.overAt. So läuft die Show bei
+   jedem neuen Zeichnen (z. B. wenn ein Handy kurz offline geht) nahtlos weiter statt neu zu starten. */
+const SPRITE = {
+  stand:["....hhhh....","...hhhhhh...","..hhhhhhhh..","..hssssssh..","..ssessess..","..ssssssss..","..sssmmsss..","...ssssss...",
+         "....cccc....","..cccccccc..",".sccccccccs.",".sccccccccs.","..cccccccc..","..pppppppp..","..ppp..ppp..","..ppp..ppp..","..bbb..bbb..",".bbbb..bbbb."],
+  cheer:["....hhhh....","...hhhhhh...","..hhhhhhhh..","..hssssssh..","s.ssessess.s","s.ssssssss.s","c.sssmmsss.c","cc.ssssss.cc",
+         ".c..cccc..c.",".cccccccccc.","..cccccccc..","..cccccccc..","..cccccccc..","..pppppppp..","..ppp..ppp..","..ppp..ppp..","..bbb..bbb..",".bbbb..bbbb."],
+  crown:["y..y..y","yy.y.yy","yyyyyyy","yryybyy","yyyyyyy"],
+};
+function pixelSvg(rows, pal, cls){
+  const w = rows[0].length, hgt = rows.length;
+  let r = "";
+  rows.forEach((row,y) => [...row].forEach((ch,x) => { if (pal[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[ch]}"/>`; }));
+  const el = h("span",{class:cls});
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${hgt}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;   // nur feste Farben, keine Namen
+  return el;
+}
+const FIG = [   // Platz 1, 2, 3
+  {c:"#ffd84a", h:"#7a3b10", p:"#3b2a6b"},
+  {c:"#5cf2e0", h:"#f2c14e", p:"#2a2f6b"},
+  {c:"#ff4fa8", h:"#2a140a", p:"#4a1f55"},
+];
+function figure(k, crowned){
+  const f = FIG[k], pal = {h:f.h, s:"#f4c08a", e:"#1a0b17", m:"#b03a5b", c:f.c, p:f.p, b:"#1a0b17"};
+  return pixelSvg(k === 0 ? SPRITE.cheer : SPRITE.stand, pal, "fig");
+}
+function hostOver(){
+  if (!S.overAt){ S.overAt = Date.now(); save(); }
+  const el = (Date.now() - S.overAt) / 1000, T0 = 2;           // T0: nach der Ansage-Karte „Siegerehrung“
+  const at = (...d) => `animation-delay:${d.map(x => (T0 + x - el).toFixed(2) + "s").join(",")}`;
+  const sc = scoreboard(), winners = sc.filter(s=>s.rank===1).map(s=>s.name);
+  const top = sc.slice(0, 3), total = S.usedQ.length;
+  // Auftritt: Platz 3 → Platz 2 → Sieger. Reihenfolge auf dem Podest: 2 | 1 | 3
+  const show = {2:{fig:1.0, nm:1.7}, 1:{fig:2.8, nm:3.5}, 0:{fig:4.8, nm:6.5}};
+  const HEIGHT = [190, 140, 112];
+  const col = k => {
+    const s = top[k]; if (!s) return null;
+    const crowned = s.rank === 1, t = show[k];
+    return h("div",{class:`pcol p${k+1}`, style:`--h:${HEIGHT[k]}px`},
+      h("div",{class:"who"},
+        h("div",{class:"nm", style:at(crowned ? t.nm : t.nm)}, s.name),
+        h("div",{class:"body "+(k === 0 ? "jump" : "drop"), style: k === 0 ? at(t.fig, t.fig + 2.4) : at(t.fig)},
+          crowned ? h("div",{class:"crownwrap", style:at(k === 0 ? 6.0 : t.fig + .6)},
+            pixelSvg(SPRITE.crown, {y:"#ffd84a", r:"#ff4f6d", b:"#5cf2e0"}, "crown")) : null,
+          figure(k, crowned))),
+      h("div",{class:"step", style:at(0)},
+        h("span",{class:"pl"}, s.rank), h("span",{class:"pt"}, plural(s.pts,"Punkt","Punkte"))));
+  };
+  const confetti = h("div",{class:"confetti","aria-hidden":"true"},
+    Array.from({length:46}, (_,i) => h("i",{style:`left:${(i*37)%100}%;background:${["#ffd84a","#ff4fa8","#5cf2e0","#ffc2ec","#5cf2a6"][i%5]};${at(6.1 + (i%9)*.18)};animation-duration:${2.4 + (i%5)*.35}s`})));
+  return h("div",{class:"stack over"},
+    h("div",{class:"win title fadein", style:at(6.7)}, "🏆 ", winners.join(" und "), winners.length>1 ? " gewinnen!" : " gewinnt!"),
+    h("div",{class:"podest", role:"img", "aria-label":"Siegerpodest: " + top.map(s=>`Platz ${s.rank} ${s.name}`).join(", ")},
+      col(1), col(0), col(2), confetti),
+    h("div",{class:"fadein", style:at(7.6)},
+      h("p",{class:"muted",style:"text-align:center;font-size:20px;margin-bottom:14px"}, `${total} Fragen aus ${S.usedCats.length} Kategorien gespielt · ${LEVELS[S.level||"l"]}`),
+      h("div",{class:"row",style:"justify-content:center;margin-bottom:18px"},
+        h("button",{class:"gold",onclick:startGame,style:"font-size:22px;padding:16px 28px"},"Nochmal spielen"),
+        h("button",{class:"ghost",onclick:toLobby},"Zur Lobby")),
+      sc.length > 3 ? h("div",{class:"podium panel"}, scoreList(sc)) : null));
+}
+
+/* Enter auf dem Laptop = Hauptknopf der aktuellen Ansicht */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !S || !hostRoot || e.repeat) return;
+  if (e.target.closest && e.target.closest("button,input,a,textarea,.mini")) return;
+  const b = hostRoot.querySelector("[data-enter]:not([disabled])");
+  if (b){ e.preventDefault(); b.click(); }
+});
+
+/* =====================================================================
+   DEMO: Laptop-Ansicht plus vier simulierte Handys
+   ===================================================================== */
+function startDemo(){
+  DEMO = true;
+  const aside = h("aside",{class:"demo-side"},
+    h("div",{class:"demo-head"},
+      h("div",{}, h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},"Links der Beamer, rechts vier simulierte Handys.")),
+      h("div",{class:"row",style:"gap:8px"},
+        h("button",{class:"ghost small",onclick:botCat},"Bot: Kategorie"),
+        h("button",{class:"ghost small",onclick:botAnswer},"Bots: antworten"),
+        h("button",{class:"gold small",onclick:demoNext},"Weiter ⏎"))
+    ),
+    h("div",{class:"phones",id:"phones"})
+  );
+  hostRoot = h("div",{class:"demo-main"});
+  app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside));
+  hostStart(null);
+  const grid = aside.querySelector("#phones");
+  demoPhones = ["Anna","Ben","Clara","David"].map((n,i)=>{
+    const box = h("div",{class:"mini"}); grid.append(box);
+    return playerApp(S.code, {root:box, pid:"demo-"+i, name:n, demo:true, transport:demoTransport});
+  });
+}
+function demoTransport(code, pid, onMsg, onStatus){
+  setTimeout(()=>onStatus(true), 50);
+  const reply = m => setTimeout(()=>onMsg(m), 40);
+  return { send: m => setTimeout(()=>onHostMsg(pid, m, reply), 40) };
+}
+function demoNext(){
+  if (S && S.phase === "choose") return botCat();
+  if (S && S.phase === "answer") return botAnswer();
+  const b = hostRoot.querySelector("[data-enter]:not([disabled])"); if (b) b.click();
+}
+function botCat(){
+  if (!S || S.phase !== "choose") return;
+  const ph = demoPhones.find(p=>p.pid===S.cur.chooser); if (!ph) return;
+  ph.send({t:"cat", id:S.cur.offer[Math.floor(Math.random()*S.cur.offer.length)]});
+}
+function botAnswer(){
+  if (!S || S.phase !== "answer") return;
+  const q = curQ();
+  for (const ph of demoPhones){
+    if (q.ans[ph.pid] != null) continue;
+    ph.send({t:"ans", k: Math.random() < 0.65 ? q.correct : Math.floor(Math.random()*4)});
+  }
+}
+
+/* =====================================================================
+   SPIELER (Handy)
+   ===================================================================== */
+function playerApp(code, opt={}){
+  const root = opt.root || app;
+  let pid = opt.pid || ps.get("qz-pid"); if (!pid){ pid = rid(); ps.set("qz-pid", pid); }
+  let name = opt.name || ps.get("qz-name") || "";
+  let view = null, lastKey = "", connected = false, client = null;
+  let stepKey = "", picked = null, sent = false, endLocal = 0, holdT = null;
+
+  function shell(...content){
+    return h("div",{class:"phone"},
+      h("div",{class:"top"},
+        h("div",{class:"brand"},"Besser",h("span",{},"wisser")),
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"))
+      ),
+      h("div",{style:"flex:1"}, ...content)
+    );
+  }
+  function askName(){
+    const input = h("input",{id:"nm-"+pid,value:name,maxlength:"24",autocomplete:"given-name",placeholder:"z. B. Tante Ulla"});
+    const go = () => { const n=input.value.trim(); if(!n){ input.focus(); return; } name=n; ps.set("qz-name", n); start(); };
+    input.addEventListener("keydown", e=>{ if(e.key==="Enter") go(); });
+    root.replaceChildren(shell(h("div",{class:"stack"},
+      h("h1",{class:"title"},"Mitspielen"),
+      h("div",{class:"strip"}),
+      h("div",{}, h("label",{for:"nm-"+pid},"Dein Name"), input),
+      h("button",{class:"wide",onclick:go},"Beitreten"))));
+    setTimeout(()=>input.focus(),50);
+  }
+  function start(){
+    if (!client){
+      client = (opt.transport || clientTransport)(code, pid, msg => { if (msg.t==="view"){ view = msg.v; onView(); render(); } }, ok => { connected = ok; if (ok){ sent = false; hello(); } render(true); });
+      setInterval(()=>client.send({t:"ping"}), 3000);
+    } else hello();
+    render(true);
+  }
+  function hello(){ client.send({t:"hello", name}); }
+
+  function onView(){
+    const v = view;
+    if (v.left != null) endLocal = Date.now() + v.left;
+    const k = [v.screen, v.round||0, v.phase||"", v.qi||0].join("|");
+    if (k === stepKey){
+      // Antwort ging in einer Verbindungslücke verloren: der Laptop kennt sie noch nicht -> nochmal schicken
+      if (v.phase === "answer" && v.mine == null && picked != null) client.send({t:"ans", k:picked});
+      return;
+    }
+    stepKey = k; sent = false; picked = null;
+    if (!opt.demo && navigator.vibrate && v.screen === "game" && (v.phase === "answer" || (v.phase === "choose" && v.isChooser))) navigator.vibrate(90);
+  }
+  function render(force){
+    const key = JSON.stringify({...view, left:undefined});
+    if (!force && key === lastKey) return;
+    lastKey = key; draw();
+  }
+  // Ruhiger, fast schwarzer Wartebildschirm: wer ist dran, was passiert gerade?
+  function waitShell(who, what, sub, ...extra){
+    return h("div",{class:"phone waiting"},
+      h("div",{class:"top"},
+        h("div",{class:"brand"},"Besser",h("span",{},"wisser")),
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : "")
+      ),
+      h("div",{class:"wait",role:"status"},
+        h("div",{class:"who"}, who), what ? h("div",{class:"what"}, what) : null, sub ? h("div",{class:"sub"}, sub) : null, ...extra)
+    );
+  }
+  const names = l => l.length <= 3 ? l.join(", ").replace(/, ([^,]*)$/, " und $1") : `${l.slice(0,2).join(", ")} und ${l.length-2} weitere`;
+  function paint(el){
+    root.replaceChildren(el);
+    if (!opt.demo) document.documentElement.classList.toggle("waiting", el.classList.contains("waiting"));
+  }
+
+  function draw(){
+    if (!view){ paint(shell(h("div",{class:"muted"}, connected ? "Melde dich an …" : "Verbinde mit dem Spiel …"))); return; }
+    const v = view;
+    if (v.screen === "join"){ hello(); return; }
+    if (v.screen === "late") return paint(shell(h("div",{class:"stack"}, h("h1",{class:"title"},"Kurz warten"), h("p",{class:"muted",style:"font-size:18px"},"Die Partie ist gerade zu Ende. Sobald die nächste in der Lobby startet, bist du dabei."))));
+    if (v.screen === "lobby") return paint(waitShell(`Hallo ${v.name}!`, "Du bist dabei",
+      `${plural(v.count,"Person","Personen")} da. Reihum wählt jemand eine Kategorie, dann ${PER_CAT} Fragen für alle. Jede richtige Antwort = 1 Punkt.`,
+      opt.demo ? null : h("button",{class:"ghost small",style:"margin-top:18px",onclick:()=>{ ps.del("qz-name"); location.reload(); }},"Namen ändern")));
+    if (v.screen === "over" && v.hold > 0){
+      clearTimeout(holdT); holdT = setTimeout(() => { if (view === v){ v.hold = 0; draw(); } }, v.hold);
+      return paint(waitShell("Siegerehrung", "Schau auf den Beamer!", "Gleich siehst du hier deinen Platz."));
+    }
+    if (v.screen === "over") return paint(shell(h("div",{class:"stack"},
+      h("div",{class:"kicker"},"Ende"),
+      h("h1",{class:"title"}, "🏆 " + v.scores.filter(s=>s.rank===1).map(s=>s.name).join(" & ")),
+      (me => me ? h("div",{class:"big-res "+(me.rank===1?"ok":"none")}, me.rank===1 ? "Du hast gewonnen! 👑" : `Platz ${me.rank}`) : null)(v.scores.find(s=>s.name===v.name)),
+      scoreList(v.scores, v.name),
+      h("p",{class:"muted"},"Eine neue Partie startet am Laptop."))));
+    if (v.screen === "game") return drawGame(v);
+  }
+
+  function drawGame(v){
+    const head = h("div",{class:"row",style:"justify-content:space-between"},
+      h("span",{class:"kicker"}, v.cat ? `${v.cat.icon} ${v.cat.name}` + (v.qi && v.phase !== "summary" ? ` · ${v.qi}/${v.qn}` : "") : `Runde ${v.round} / ${v.rounds}`),
+      h("span",{class:"muted",style:"font-size:14px"}, `Platz ${v.rank} · ${plural(v.pts,"Punkt","Punkte")}`));
+    const parts = [head];
+    const once = (msg) => () => { if (!sent){ sent = true; client.send(msg); draw(); } };
+
+    if (v.phase === "choose"){
+      if (!v.isChooser) return paint(waitShell(v.chooser,
+        v.chooserOn ? "ist dran und wählt gerade eine Kategorie" : "ist offline. Die Kategorie wird am Laptop gewählt.",
+        "Zur Wahl: " + v.offer.map(c=>`${c.icon} ${c.name}`).join(" · ")));
+      parts.push(h("h1",{class:"title"},"Du wählst!"),
+        h("p",{class:"muted"},`Danach kommen ${PER_CAT} Fragen für alle.`),
+        h("div",{class:"cats"}, v.offer.map(c => h("button",{class:"cat",disabled:sent,onclick:once({t:"cat", id:c.id})},
+          h("span",{class:"ic","aria-hidden":"true"},c.icon), h("span",{class:"nm"},c.name)))));
+    }
+    else if (v.phase === "read"){
+      // Alle sehen dasselbe: die Frage, kurz allein, dann kommen die Antworten
+      parts.push(h("div",{class:"bar read","data-end":endLocal,"data-total":v.total}, h("i")),
+        h("div",{class:"question title"}, v.question),
+        v.img ? qImg(v.img, v.alt, "pimg") : null,
+        h("p",{class:"muted"},"Gleich erscheinen die Antworten."));
+    }
+    else if (v.phase === "answer"){
+      const mine = v.mine != null ? v.mine : picked;
+      const cd = (st) => h("span",{class:"cd","data-end":endLocal,"data-total":v.total,style:st}, Math.ceil(Math.max(0,endLocal-Date.now())/1000));
+      if (mine != null){
+        const w = (v.waiting || []).filter(n => n !== v.name);
+        return paint(waitShell(w.length ? names(w) : "Gleich",
+          w.length ? (w.length === 1 ? "antwortet noch" : "antworten noch") : "kommt die Auflösung",
+          "Deine Antwort ist abgegeben ✓",
+          h("div",{class:"pans"}, h("div",{class:`ans a${mine}`}, h("span",{class:"lt"},LETTERS[mine]), h("span",{}, v.answers[mine]))),
+          cd("font-size:40px;min-width:0;text-align:center")));
+      }
+      parts.push(h("div",{class:"row",style:"justify-content:space-between"},
+          h("span",{class:"kicker"}, "Tippe deine Antwort"),
+          cd("font-size:34px;min-width:0")),
+        h("div",{class:"bar","data-end":endLocal,"data-total":v.total}, h("i")),
+        h("div",{class:"question title"}, v.question),
+        v.img ? qImg(v.img, v.alt, "pimg small") : null,
+        h("div",{class:"pans"}, v.answers.map((a,k) => h("button",{class:`ans a${k}`,"aria-label":`Antwort ${LETTERS[k]}: ${a}`,onclick:()=>{
+          if (sent) return; sent = true; picked = k; client.send({t:"ans", k}); draw();
+        }}, h("span",{class:"lt"},LETTERS[k]), h("span",{}, a)))));
+    }
+    else if (v.phase === "reveal"){
+      const ok = v.mine === v.correct, label = v.lastQ ? "Zum Zwischenstand" : "Nächste Frage";
+      parts.push(
+        h("div",{class:"big-res "+(v.mine == null ? "none" : ok ? "ok" : "no")}, v.mine == null ? "Keine Antwort" : ok ? "Richtig! +1" : "Leider falsch"),
+        h("div",{class:"question title",style:"font-size:18px"}, v.question),
+        h("div",{class:"pans"}, h("div",{class:`ans a${v.correct}`}, h("span",{class:"lt"},LETTERS[v.correct]), h("span",{}, v.answers[v.correct]))),
+        v.mine != null && !ok ? h("p",{class:"muted"}, `Du hattest ${LETTERS[v.mine]}: ${v.answers[v.mine]}`) : null,
+        ...(v.isChooser ? [h("p",{class:"say"},"Wenn alle geschaut haben:"),
+                           h("button",{class:"wide gold",disabled:sent,onclick:once({t:"next"})}, label)]
+          : [h("p",{class:"muted"}, v.chooserOn ? `${v.chooser} tippt gleich auf „${label}“.` : "Gleich geht's am Laptop weiter.")]));
+    }
+    else if (v.phase === "summary"){
+      const label = v.last || !v.next ? "Zur Siegerehrung" : `Weiter: ${v.next} wählt`;
+      parts.push(h("h1",{class:"title"},"Zwischenstand"),
+        v.qn ? h("p",{class:"say"}, `Diese Runde: ${v.got} von ${v.qn} richtig`) : null,
+        scoreList(v.scores, v.name),
+        ...(v.isChooser ? [h("p",{class:"say"},"Wenn alle den Stand gesehen haben:"),
+                           h("button",{class:"wide gold",disabled:sent,onclick:once({t:"next"})}, label)]
+          : [h("p",{class:"muted"}, (v.chooserOn ? `${v.chooser} tippt gleich auf „Weiter“. ` : "") +
+              (v.last || !v.next ? "Dann ist Siegerehrung." : v.next === v.name ? "Danach wählst du die nächste Kategorie!" : `Danach wählt ${v.next}.`))]));
+    }
+    paint(shell(h("div",{class:"stack"}, parts)));
+  }
+
+  if (!name) askName(); else start();
+  return { pid, get view(){ return view; }, send: m => client && client.send(m), root };
+}
+
+/* ---------- Start ---------- */
+const joinCode = params.get("join");
+if (!CATS.length) app.replaceChildren(h("div",{class:"host"}, h("div",{class:"warn"},"Die Fragen konnten nicht geladen werden. Bitte die Seite neu laden.")));
+else if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4));
+else hostHome();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+"""Demo-Durchlauf für Besserwisser: zwei Runden mit je drei Fragen.
+
+    python3 tests/e2e_besserwisser.py
+"""
+import pathlib
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = ROOT / "tests" / "screenshots"
+SHOTS.mkdir(parents=True, exist_ok=True)
+
+
+def main():
+    errors = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 1700, "height": 1000})
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        pg.goto((ROOT / "besserwisser.html").as_uri())
+        pg.click("text=Demo ohne Handys")
+        pg.wait_for_timeout(800)
+        pg.screenshot(path=str(SHOTS / "qz_1_lobby.png"))
+        pg.click('.demo-main .seg button:has-text("Schwer")')
+        assert pg.evaluate("S.level") == "s"
+        pg.click(".demo-main button[data-enter]")
+        pg.wait_for_selector(".demo-main .cats")
+        # Wählen: nur die wählende Person hat Knöpfe, alle anderen sehen den Wartebildschirm
+        pg.wait_for_selector(".mini button.cat")
+        assert not pg.query_selector_all(".ansage"), "keine Ansage-Karte beim Wählen (Jetzt-Zeile reicht)"
+        assert "wählt eine Kategorie" in pg.inner_text(".demo-main .now")
+        assert len(pg.query_selector_all(".mini .phone.waiting")) == 3, "3 Wartebildschirme erwartet"
+        assert len(pg.query_selector_all(".mini button.cat")) == 3, "nur ein Handy zeigt die 3 Kategorien"
+        assert "ist dran und wählt gerade eine Kategorie" in pg.inner_text(".mini .phone.waiting")
+        assert not pg.query_selector_all(".demo-main button.cat"), "Beamer-Karten nur klickbar, wenn die Person offline ist"
+        pg.screenshot(path=str(SHOTS / "qz_2_choose.png"))
+        cats = set()
+        for rnd in range(2):
+            pg.click("text=Bot: Kategorie")
+            pg.wait_for_selector(".demo-main .bar.read")
+            cats.add(pg.inner_text(".demo-main .qhead .kicker").split("·")[0].strip())
+            for q in range(3):
+                pg.wait_for_selector(".demo-main .bar.read")
+                if q == 0:
+                    # Kein Vorlesen: alle Handys zeigen dieselbe Frage, niemand braucht einen Knopf
+                    pg.evaluate("S.cur.t1 = Date.now() + 20000; arm(); save(); renderHost(); broadcast()")
+                    pg.wait_for_function("document.querySelectorAll('.mini .phone .question').length === 4")
+                    assert not pg.query_selector_all('.mini button:has-text("Vorgelesen")')
+                    assert "liest" not in pg.inner_text("body")
+                    assert "Frage lesen" in pg.inner_text(".demo-main .now")
+                    lv = pg.evaluate("S.cur.qs.map(q => q.lvl)")
+                    assert lv.count("s") >= 2, lv          # Schwer gewählt: (fast) nur schwere Fragen
+                if rnd == 0 and q == 0:
+                    pg.screenshot(path=str(SHOTS / "qz_3_read.png"))
+                pg.click(".demo-main button[data-enter]")          # Antworten zeigen (Laptop)
+                pg.wait_for_selector(".demo-main .cd")
+                assert "Alle antworten jetzt" in pg.inner_text(".demo-main .now")
+                # ein Handy von Hand, danach wartet es
+                pg.locator(".mini").nth(1).locator("button.ans").first.click()
+                pg.locator(".mini").nth(1).locator(".phone.waiting").wait_for()
+                assert "noch" in pg.locator(".mini").nth(1).inner_text()
+                if rnd == 0 and q == 0:
+                    assert not pg.query_selector_all(".ansage")
+                    pg.screenshot(path=str(SHOTS / "qz_4_answer.png"))
+                pg.click("text=Bots: antworten")
+                pg.wait_for_selector(".demo-main .ans.right")
+                assert "Auflösung" in pg.inner_text(".demo-main .now")
+                pg.wait_for_selector('.mini button:has-text("Nächste Frage"), .mini button:has-text("Zum Zwischenstand")')
+                assert "[object" not in pg.inner_text("body"), "Array als Text gerendert"
+                if rnd == 0 and q == 0:
+                    pg.screenshot(path=str(SHOTS / "qz_5_reveal.png"))
+                pg.click(".demo-main button[data-enter]")
+            pg.wait_for_selector("text=Zwischenstand")
+            if rnd == 0:
+                assert "Dann wählt" in pg.inner_text(".demo-main .now")
+                pg.wait_for_selector('.mini button:has-text("Weiter:")')
+                assert "[object" not in pg.inner_text("body"), "Array als Text gerendert"
+                assert "Diese Runde:" in pg.inner_text(".demo-side")
+                pg.screenshot(path=str(SHOTS / "qz_6_summary.png"))
+            pg.click(".demo-main button[data-enter]")
+            pg.wait_for_timeout(300)
+        assert len(cats) == 2, cats
+        total = pg.evaluate("Object.values(S.scores).reduce((a,b)=>a+b,0)")
+        right = pg.evaluate("S.usedQ.length")
+        assert right == 6, right
+        assert 0 < total <= 24, total
+        # Timer läuft von selbst ab
+        pg.click("text=Bot: Kategorie")
+        pg.wait_for_selector(".demo-main .bar.read")
+        pg.evaluate("S.secs=1; startAnswer(); save(); renderHost(); broadcast()")
+        pg.wait_for_selector(".demo-main .ans.right", timeout=4000)
+        # Bildfrage: Bild erscheint auf Beamer und Handys (oder der Werktitel, falls offline)
+        pg.evaluate("next(); save(); renderHost(); broadcast()")
+        pg.evaluate("""(() => { const q = curQ(); q.img = 'Meisje met de parel.jpg'; q.alt = 'Testbild'; startAnswer(); save(); renderHost(); broadcast(); })()""")
+        pg.wait_for_selector(".demo-main .withimg .qimg")
+        pg.wait_for_function("document.querySelectorAll('.mini .qimg').length === 4")
+        pg.wait_for_timeout(2500)
+        pg.screenshot(path=str(SHOTS / "qz_7_bild.png"))
+        # Siegerehrung: Podest mit 3 Figuren, Krone für Platz 1, Handys verraten nichts vor Ende der Show
+        pg.evaluate("S.scores = {'demo-0':7,'demo-1':9,'demo-2':5,'demo-3':3}; S.phase = 'over'; S.cur = null; S.overAt = 0; arm(); save(); renderHost(); broadcast()")
+        pg.wait_for_selector(".podest")
+        assert pg.query_selector(".ansage"), "Siegerehrung bekommt ihre Ansage-Karte"
+        assert len(pg.query_selector_all(".podest .pcol")) == 3
+        assert len(pg.query_selector_all(".podest .crown")) == 1
+        assert pg.inner_text(".podest .p1 .nm") == "Ben"
+        pg.wait_for_function("[...document.querySelectorAll('.mini')].every(m => m.innerText.includes('Schau auf den Beamer'))")
+        assert "gewonnen" not in pg.inner_text(".demo-side")
+        pg.wait_for_timeout(5500)
+        pg.screenshot(path=str(SHOTS / "qz_8_podest.png"))
+        pg.wait_for_function("document.querySelector('.demo-side').innerText.includes('Du hast gewonnen')", timeout=8000)
+        assert "Platz 2" in pg.inner_text(".demo-side")
+        pg.screenshot(path=str(SHOTS / "qz_9_ende.png"))
+        b.close()
+    assert not errors, errors
+    print("ok, Kategorien:", cats, "Punkte gesamt:", total)
+
+
+if __name__ == "__main__":
+    main()

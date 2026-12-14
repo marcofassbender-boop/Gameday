@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spieleabend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --bg:#0d211b; --bg2:#132e26; --card:#18382f; --line:#2a4d42;
+  --ink:#f5eedc; --muted:#a9bdb2; --red:#e0533f; --gold:#e9b44c; --ok:#5fcf8a;
+  --display:"Fraunces",Georgia,serif; --sans:"DM Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%}
+body{min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:14px 22px;font-weight:700;background:var(--red);color:#fff;transition:transform .12s ease,opacity .12s ease}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.gold{background:var(--gold);color:#1b1407}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,textarea{font:inherit;width:100%;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);font-size:18px}
+textarea{min-height:130px;resize:vertical}
+label{display:block;font-weight:700;margin-bottom:8px}
+.title{font-family:var(--display);font-weight:800;letter-spacing:-.01em;line-height:1.02}
+.kicker{text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:700;color:var(--gold)}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:500}
+.chip.done{border-color:var(--ok);color:var(--ok)}
+.chip.off{opacity:.45}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stack>*+*{margin-top:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)}
+
+/* ---------- Host (Beamer) ---------- */
+.host{min-height:100vh;display:flex;flex-direction:column;padding:28px 40px 32px}
+.host header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.host header .brand{font-family:var(--display);font-weight:800;font-size:26px}
+.host header .brand span{color:var(--red)}
+.host main{flex:1;display:flex;flex-direction:column}
+.hub{max-width:1320px;margin:0 auto;width:100%;flex:1;display:flex;flex-direction:column;padding-top:3vh}
+.hub-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 48px;flex-wrap:wrap}
+.hub h1{font-size:clamp(52px,7.5vw,120px);line-height:1}
+.hub-intro{max-width:34ch;font-size:clamp(18px,1.5vw,22px);line-height:1.45;padding-bottom:.4em}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;margin-top:clamp(28px,5vh,56px)}
+/* Kachel: flache Fläche, oben das Motiv aus dem jeweiligen Spiel */
+.tile{background:var(--card);border-radius:4px;overflow:hidden;text-align:left;color:var(--ink);display:flex;flex-direction:column;min-width:0;container-type:inline-size}
+.tile .body{display:flex;flex-direction:column;gap:12px;padding:24px 26px 28px;flex:1}
+/* Titel skaliert mit der Kachelbreite: das längste Einzelwort („Farbenrausch“) passt immer */
+.tile h2{font-family:var(--display);font-size:clamp(26px,10.5cqi,44px);font-weight:700;line-height:1.08;overflow-wrap:break-word}
+.tile p{font-size:17px;line-height:1.45}
+.tile p strong{color:var(--gold);font-weight:700}
+.tile .actions{margin-top:auto;padding-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.tile.soon{opacity:.5}
+.motif{flex:none;height:clamp(150px,28vh,300px);display:grid;gap:3px;padding:18px;align-content:center}
+.motif i{display:block;border-radius:2px}
+.m-tmb{background:#3a0f2e;grid-template-columns:repeat(5,1fr);gap:10px;padding:22px}
+.m-tmb i{aspect-ratio:3/4;max-height:100%;display:grid;place-items:center;font:800 clamp(22px,9cqi,40px)/1 var(--display);font-style:normal;color:#fff;border-radius:6px}
+.m-tmb i.true{outline:4px solid var(--gold);outline-offset:3px}
+.m-sea{background:#0f323b;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;padding:14px calc(50% - min(50% - 14px,(28vh - 28px)/2))}
+.m-sea i{aspect-ratio:1;background:#123b45}
+.m-sea i.s{background:#b9a26a}
+.m-sea i.h{background:var(--red)}
+.m-sea i.x{background:#7a2b22}
+.m-sea i.m{display:grid;place-items:center}
+.m-sea i.m::after{content:"";width:34%;aspect-ratio:1;border-radius:50%;background:#55625f}
+.m-hue{background:#0d0410;align-content:center;grid-template-columns:repeat(30,1fr);gap:2px;padding:16px}
+.m-hue i{aspect-ratio:1;border-radius:1px}
+.m-quiz{background:#1c0c24;grid-template-columns:1fr 1fr;gap:10px;padding:20px}
+.m-quiz i{display:flex;align-items:center;gap:12px;padding:12px 14px;font:700 19px/1.2 var(--sans);font-style:normal;color:#fff;border-radius:6px;min-height:52px}
+.m-quiz i b{font:800 24px/1 var(--display)}
+.m-quiz i.ok{outline:4px solid var(--ink);outline-offset:3px}
+.m-quiz i.dark{color:#1b1407}
+.m-calc{background:#14060f;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;padding:14px max(14px,calc(50% - 150px))}
+.m-calc i{display:grid;place-items:center;font:400 15px/1 "Press Start 2P",ui-monospace,monospace;font-style:normal;color:var(--ink);background:#2a1024;border-radius:4px}
+.m-calc i.scr{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;padding:0 12px;background:#050104;color:var(--muted);font-size:16px}
+.m-calc i.scr b{color:var(--gold);margin-left:6px}
+.m-calc i.ent{background:#5cf2a6;color:#06210f}
+.m-pp{background:#020a05;grid-template-columns:repeat(15,1fr);gap:0;padding:16px calc(50% - min(50% - 16px,(28vh - 32px)*1.1));background-image:linear-gradient(90deg,transparent calc(50% - 1px),rgba(57,255,136,.55) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+.m-pp i{aspect-ratio:1;border-radius:0}
+.m-pp i.pad{background:#39ff88;box-shadow:0 0 10px #39ff88;transform:scaleX(.3)}
+.m-pp i.puck{background:radial-gradient(circle,#d8fff0 0 30%,transparent 34%);box-shadow:0 0 12px rgba(216,255,240,.6) inset}
+.m-pj{background:#0f050d;grid-template-columns:repeat(13,1fr);gap:0;padding:16px}
+.m-pj i{aspect-ratio:1;border-radius:0}
+.m-pj i.w{background:#2a0f25;box-shadow:inset 0 0 0 1px rgba(255,122,217,.55)}
+.m-pj i.c{background:radial-gradient(circle,#ffc98a 0 16%,transparent 19%)}
+.m-pj i.o{background:radial-gradient(circle,#fff 0 22%,#e8233b 24% 34%,transparent 37%)}
+.m-pj i.p{background:radial-gradient(circle,#ff4f6d 0 42%,transparent 45%)}
+.m-pj i.s{background:radial-gradient(circle at 50% 30%,#f4f7ff 0 22%,transparent 24%),radial-gradient(circle at 50% 66%,#f4f7ff 0 32%,transparent 34%)}
+@media (prefers-reduced-motion:no-preference){
+  .tile{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .tile:nth-child(2){animation-delay:.08s}.tile:nth-child(3){animation-delay:.16s}.tile:nth-child(4){animation-delay:.24s}
+  .motif i{transition:transform .25s ease}
+  .tile:hover .motif i:nth-child(odd){transform:translateY(-2px)}
+  .tile:hover .m-tmb i.true,.tile:hover .m-quiz i.ok{transform:scale(1.06)}
+  .hub-head>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .hub-intro{animation-delay:.06s}
+  .tile .body>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0s) + .15s)}
+  .tile .body>:nth-child(2){--d:.07s}.tile .body>:nth-child(3){--d:.14s}
+  a.btn,button{transition:transform .12s ease,background-color .15s ease,opacity .12s ease}
+  a.btn:hover,button:not(:disabled):hover{transform:translateY(-1px)}
+}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+@media (max-width:900px){.hub-intro{max-width:none}}
+@media (max-width:700px){.motif{height:auto;min-height:120px}.m-sea{padding:14px}.hub-head{align-items:flex-start}}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:14px;padding:14px 22px;font-weight:700;background:var(--red);color:#fff}
+a.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.lobby{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:48px;align-items:start;max-width:1300px;margin:0 auto;width:100%}
+.qr{background:#fff;border-radius:22px;padding:18px;display:block;aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+.code{font-family:var(--display);font-size:64px;font-weight:800;letter-spacing:.12em;color:var(--gold)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.player{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:22px;font-weight:700;display:flex;align-items:center;gap:12px}
+.warn{background:#4a2a10;border:1px solid var(--gold);color:var(--ink);padding:14px 16px;border-radius:14px}
+.stage{max-width:1400px;margin:0 auto;width:100%;flex:1;display:flex;flex-direction:column;gap:28px}
+.turn{font-size:clamp(28px,3.2vw,44px);font-weight:700}
+.turn b{color:var(--gold)}
+.question{font-size:clamp(44px,5.6vw,88px)}
+.cat{background:var(--red);color:#fff;border:0}
+.bar{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.timer{font-family:var(--display);font-size:72px;font-weight:800;color:var(--gold);min-width:2ch;text-align:right}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.answer{background:var(--card);border-radius:18px;border:2px solid var(--line);display:flex;gap:18px;padding:18px 22px 18px 18px;align-items:flex-start;font-size:clamp(20px,1.9vw,28px);line-height:1.3}
+.letter{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:30px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.answer.correct{border-color:var(--ok);box-shadow:0 0 0 4px rgba(95,207,138,.25)}
+.answer.dim{opacity:.6}
+.answer .meta{margin-top:10px;font-size:17px;color:var(--muted)}
+.answer .meta b{color:var(--ink)}
+.reveal{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start}
+.scores{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.scores ol{list-style:none;padding:0;margin-top:12px}
+.scores li{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:20px}
+.scores li:first-child{border-top:0}
+.plus{color:var(--ok);font-weight:700;margin-left:8px;font-size:16px}
+.solution{font-size:clamp(24px,2.4vw,34px);font-weight:700}
+/* Abstimmung: am Beamer nur Farbfelder ohne Text, sonst verrät das Schriftbild, wer was geschrieben hat */
+.cboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px}
+.ctile{border-radius:22px;min-height:clamp(150px,22vh,230px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.4);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
+.ctile .l{font-family:var(--display);font-weight:800;font-size:clamp(64px,6vw,108px);line-height:1}
+.ctile .n{font-size:clamp(20px,1.8vw,30px);font-weight:700}
+.ctile.on{transform:scale(1.06);box-shadow:0 0 0 6px var(--gold),0 18px 50px rgba(0,0,0,.5)}
+.cboard.pointing .ctile:not(.on){opacity:.4}
+.vote.colors{grid-template-columns:1fr 1fr}
+.vote.colors button{padding:14px;font-size:19px;font-weight:700}
+.list button.item{width:100%;text-align:left;color:var(--ink);font-weight:500;cursor:pointer}
+.list .item.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.list .item .cn{font-weight:700;margin-bottom:2px}
+.list .item .tick{color:var(--ok);font-size:.85em}
+
+/* ---------- Phone ---------- */
+.phone{max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh;display:flex;flex-direction:column}
+.phone .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;font-size:14px}
+.phone .top .brand{font-family:var(--display);font-weight:800;font-size:20px}
+.phone .top .brand span{color:var(--red)}
+.phone h1{font-size:34px}
+.phone .q{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.1}
+.phone .secret{background:var(--card);border:2px solid var(--gold);border-radius:18px;padding:18px;font-size:19px;line-height:1.4}
+.phone button.wide{width:100%;padding:18px;font-size:19px}
+.vote{display:grid;gap:10px}
+.vote button{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border:2px solid var(--line);color:var(--ink);padding:12px;font-weight:500;font-size:17px;line-height:1.25}
+.vote button .letter{width:46px;height:46px;font-size:24px;border-radius:12px}
+.vote button.picked{border-color:var(--gold);background:#3a3320}
+.vote button.own{opacity:.4}
+.list{display:grid;gap:10px}
+.list .item{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;font-size:17px;line-height:1.3}
+.list .item .letter{width:40px;height:40px;font-size:20px;border-radius:10px}
+.list .item.correct{border-color:var(--ok)}
+.big{font-family:var(--display);font-size:56px;font-weight:800;color:var(--gold)}
+/* ---------- Wer ist dran? Jetzt-Zeile, Ansage-Karte, Wartebildschirm ---------- */
+.now{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--gold);border-radius:18px;padding:14px 22px 16px;margin-bottom:26px}
+.now .what{font-family:var(--display);font-weight:800;font-size:clamp(28px,3vw,48px);line-height:1.08;letter-spacing:-.01em;margin-top:4px}
+.now .what b,.ansage .t b{color:var(--gold)}
+.now .then{color:var(--muted);font-size:clamp(17px,1.4vw,22px);margin-top:6px;line-height:1.35}
+.now .then b{color:var(--ink)}
+.ansage{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;pointer-events:none;background:rgba(4,10,8,.6);animation:ans-fade 2.2s ease forwards}
+.ansage.in-demo{right:600px}
+.ansage .card{background:var(--bg2);border:3px solid var(--gold);border-radius:28px;padding:30px 56px 38px;text-align:center;max-width:min(90%,1100px);box-shadow:0 30px 90px rgba(0,0,0,.55);animation:ans-fly 2.2s cubic-bezier(.2,.8,.2,1) forwards}
+.ansage .t{font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,96px);line-height:1.04;letter-spacing:-.015em;margin-top:10px}
+.ansage .s{color:var(--muted);font-size:clamp(18px,1.6vw,26px);margin-top:14px}
+@keyframes ans-fade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes ans-fly{0%{transform:translateY(70px) scale(.92)}16%{transform:none}80%{transform:none}100%{transform:translateY(-24px) scale(.98)}}
+html.waiting,html.waiting body{background:#050b09}
+.phone.waiting{background:#050b09}
+.wait{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:24px 8px 10vh}
+.wait .who{font-family:var(--display);font-weight:800;font-size:44px;line-height:1.05;color:var(--gold);overflow-wrap:anywhere}
+.wait .what{font-size:24px;font-weight:700;line-height:1.3}
+.wait .sub{color:var(--muted);font-size:17px;line-height:1.4;max-width:34ch}
+.wait .secret{text-align:left;width:100%;margin-top:14px}
+.phone .say{font-size:19px;font-weight:700;line-height:1.35}
+@media (max-width:900px){
+  .host{padding:20px 16px}
+  .lobby,.reveal{grid-template-columns:1fr}
+  .answers{grid-template-columns:1fr}
+}
+/* ---------- Demo ---------- */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 600px;min-height:100vh}
+.demo-main{min-width:0}
+.demo-side{background:#091712;border-left:1px solid var(--line);height:100vh;position:sticky;top:0;overflow-y:auto;padding:18px}
+.demo-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+button.small{padding:8px 12px;font-size:13px;border-radius:10px}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{border:2px solid var(--line);border-radius:26px;height:520px;overflow-y:auto;background:var(--bg)}
+.mini .phone{min-height:100%;padding:14px 12px 20px}
+.mini .phone h1{font-size:26px}
+.mini .phone .q{font-size:20px}
+.mini .phone .secret{font-size:15px;padding:12px}
+.mini .vote button,.mini .list .item{font-size:14px}
+.mini textarea{min-height:90px;font-size:15px}
+.mini .phone button.wide{padding:14px;font-size:16px}
+.mini .big{font-size:40px}
+.demo .host .question{font-size:clamp(34px,3.6vw,60px)}
+.demo .answers{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.demo .reveal{grid-template-columns:1fr 280px}
+.demo .lobby{grid-template-columns:minmax(220px,300px) 1fr;gap:32px}
+.mini .wait{padding:12px 4px}
+.mini .wait .who{font-size:30px}
+.mini .wait .what{font-size:18px}
+.mini .wait .sub,.mini .phone .say{font-size:14px}
+@media (max-width:1300px){ .demo{grid-template-columns:1fr} .demo-side{height:auto;position:static;border-left:0;border-top:1px solid var(--line)} .phones{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))} .ansage.in-demo{right:0} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important} .ansage .card{animation:none!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arcade.css">
+<script src="arcade.js" defer></script>
+<!-- Trust Me Baby: Windows-9x-Look. Greift nur bei <html class="w9"> (gesetzt in win9x(), also Host, Demo, Handy).
+     Die Startseite bleibt im Arcade-Look. Überschreibt arcade.css. -->
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style id="win9x">
+.w9{
+  --bg:#008080; --bg2:#fff; --card:#c0c0c0; --line:#808080;
+  --ink:#000; --muted:#3a3a3a; --red:#c0c0c0; --gold:#000080; --ok:#007a00; --bad:#c00000;
+  --face:#c0c0c0; --hi:#dfdfdf; --sh:#808080; --dk:#0a0a0a; --navy:#000080;
+  --display:Tahoma,"Segoe UI",Verdana,Geneva,sans-serif; --sans:Tahoma,"Segoe UI",Verdana,Geneva,sans-serif;
+  --lcd:"VT323",ui-monospace,monospace;
+  --raised:inset -2px -2px var(--dk),inset 2px 2px #fff,inset -4px -4px var(--sh),inset 4px 4px var(--hi);
+  --raised-sm:inset -1px -1px var(--dk),inset 1px 1px #fff,inset -2px -2px var(--sh),inset 2px 2px var(--hi);
+  --sunken:inset 2px 2px var(--dk),inset -2px -2px #fff,inset 4px 4px var(--sh),inset -4px -4px var(--hi);
+  --sunken-sm:inset 1px 1px var(--dk),inset -1px -1px #fff,inset 2px 2px var(--sh),inset -2px -2px var(--hi);
+  --field:inset 2px 2px var(--sh),inset -2px -2px #fff,inset 4px 4px var(--dk),inset -4px -4px var(--hi);
+  --titlebar:linear-gradient(90deg,#000080,#1084d0);
+  background:#008080;
+}
+/* Arcade-Hintergrund (Sterne, Gitter, Grain, Röhren-Zeilen) aus */
+.w9::before,.w9::after,.w9 body::before,.w9 .arcade-terrain{display:none!important}
+.w9 body{color:var(--ink);font-family:var(--sans)}
+
+/* ---------- Schrift ---------- */
+.w9 .title,.w9 .brand,.w9 h1,.w9 h2{font-family:var(--display);font-weight:700;letter-spacing:0;text-shadow:none!important}
+.w9 .host h1.title,.w9 .phone h1{color:#000}
+.w9 .kicker{font-family:var(--sans);font-size:14px;letter-spacing:0;text-transform:none;font-weight:700;color:var(--navy);line-height:1.4}
+.w9 .kicker::before,.w9 .kicker::after{content:none}
+.w9 .muted{color:var(--muted)}
+
+/* ---------- Knöpfe: grau, 3D-Kante, eingedrückt beim Klick ---------- */
+.w9 button,.w9 a.btn{font-family:var(--sans);font-weight:400;letter-spacing:0;text-transform:none;border:0;border-radius:0;
+  background:var(--face);color:#000;box-shadow:var(--raised);padding:12px 22px;transition:none}
+.w9 button:not(.ghost){font-weight:700}
+.w9 button.gold{background:var(--face);color:#000;box-shadow:0 0 0 2px #000,var(--raised)}
+.w9 button.ghost{background:var(--face);color:#000;border:0;box-shadow:var(--raised)}
+.w9 button:not(:disabled):hover,.w9 button.ghost:not(:disabled):hover{transform:none;box-shadow:var(--raised)}
+.w9 button.gold:not(:disabled):hover{box-shadow:0 0 0 2px #000,var(--raised)}
+.w9 button:not(:disabled):active,.w9 button.ghost:not(:disabled):active{transform:none;box-shadow:var(--sunken)}
+.w9 button.gold:not(:disabled):active{box-shadow:0 0 0 2px #000,var(--sunken)}
+.w9 button:disabled{color:var(--sh);text-shadow:1px 1px 0 #fff;filter:none;opacity:1;box-shadow:var(--raised)}
+.w9 button.gold:disabled{box-shadow:var(--raised)}
+.w9 button.small{padding:6px 12px;font-size:13px;border-radius:0;letter-spacing:0}
+.w9 button:focus-visible,.w9 a.btn:focus-visible{outline:1px dotted #000;outline-offset:-7px}
+
+/* ---------- Eingaben: weiße, vertiefte Felder ---------- */
+.w9 input,.w9 textarea{background:#fff;color:#000;border:0;border-radius:0;box-shadow:var(--field);padding:12px 14px}
+.w9 input:focus,.w9 textarea:focus{box-shadow:var(--field)}
+.w9 input:focus-visible,.w9 textarea:focus-visible{outline:1px dotted var(--navy);outline-offset:-7px}
+.w9 ::selection{background:var(--navy);color:#fff}
+
+/* ---------- Flächen: graue Fenster mit Kante ---------- */
+.w9 .player,.w9 .scores,.w9 .answer,.w9 .secret,.w9 .list .item,.w9 .vote button,.w9 .mini{
+  background:var(--face)!important;border:0!important;border-radius:0!important;box-shadow:var(--raised)!important;color:#000}
+.w9 .vote button:not(:disabled):active{box-shadow:var(--sunken)!important}
+/* Markiert = blaue Auswahl wie in einer Liste */
+.w9 .answer.correct,.w9 .list .item.correct,.w9 .vote button.picked{background:var(--navy)!important;color:#fff;
+  box-shadow:inset 0 0 0 2px var(--navy),inset 0 0 0 3px #fff!important}
+.w9 .answer.correct .meta,.w9 .answer.correct .meta b,.w9 .list .item.correct div[style]{color:#fff!important}
+.w9 .answer.dim{opacity:1;color:#444}
+.w9 .answer .meta{color:#3a3a3a}
+.w9 .answer .meta b{color:#000}
+.w9 .vote button.own{opacity:1;color:var(--sh);text-shadow:1px 1px 0 #fff}
+.w9 .vote button{padding:12px}
+.w9 .list .item{padding:12px}
+.w9 .answer{padding:16px 20px 16px 16px}
+.w9 .player{padding:12px 16px;font-size:20px}
+.w9 .ctile{border-radius:0;box-shadow:var(--raised);text-shadow:1px 1px 0 rgba(0,0,0,.55)}
+.w9 .ctile .l{font-family:var(--sans);font-weight:700}
+.w9 .ctile.on{box-shadow:0 0 0 4px #000,0 0 0 8px #ffff00,var(--raised)}
+.w9 .list button.item{font-weight:400}
+.w9 .list .item .tick{color:#006400}
+.w9 .list .item.on{background:var(--navy)!important;color:#fff;box-shadow:inset 0 0 0 2px var(--navy),inset 0 0 0 3px #fff!important}
+.w9 .list .item.on .tick{color:#9f9}
+
+/* Kicker in Fenstern wird zur blauen Titelleiste */
+.w9 .now,.w9 .scores,.w9 .secret,.w9 .ansage .card{padding:4px 16px 16px}
+.w9 .now>.kicker,.w9 .scores>.kicker,.w9 .secret>.kicker,.w9 .ansage .card>.kicker{display:flex;align-items:center;gap:8px;
+  background:var(--titlebar);color:#fff!important;font-size:15px;padding:4px 4px 4px 8px;margin:0 -12px 12px!important;text-align:left}
+.w9 .now>.kicker::after,.w9 .scores>.kicker::after,.w9 .secret>.kicker::after,.w9 .ansage .card>.kicker::after{
+  content:"×";margin-left:auto;flex:none;width:22px;height:20px;display:grid;place-items:center;
+  background:var(--face);color:#000;font:700 15px/1 var(--sans);box-shadow:var(--raised-sm)}
+.w9 .secret{background:#ffffe1!important;box-shadow:0 0 0 2px #000!important}
+
+/* ---------- Statusfelder, Lämpchen, Hinweise ---------- */
+.w9 .chip{background:var(--face);color:#000;border:0;border-radius:0;box-shadow:var(--sunken-sm);padding:5px 12px}
+.w9 .chip.done{color:var(--ok);font-weight:700}
+.w9 .chip.cat{background:var(--navy);color:#fff;box-shadow:none}
+.w9 .dot{width:12px;height:12px;background:#6b0000;box-shadow:inset 1px 1px 0 rgba(0,0,0,.5)}
+.w9 .dot.on{background:#18e018;box-shadow:inset 1px 1px 0 rgba(255,255,255,.6),0 0 6px #18e018}
+.w9 .warn{background:#ffffe1;color:#000;border:1px solid #000;border-radius:0}
+
+/* Code, Timer und Punkte als rote Digitalanzeige */
+.w9 .code,.w9 .timer,.w9 .big{display:block;width:fit-content;font-family:var(--lcd)!important;font-weight:400!important;
+  color:#ff2a1a!important;text-shadow:0 0 10px rgba(255,42,26,.55)!important;background:#000;box-shadow:var(--sunken);
+  padding:6px 18px 2px;letter-spacing:.08em;line-height:1}
+.w9 .code{font-size:88px}
+.w9 .timer{font-size:84px;min-width:3ch;text-align:right}
+.w9 .big{font-size:68px}
+
+/* ---------- Beamer: das Spiel ist ein Fenster auf dem Desktop ---------- */
+.w9 .host{background:var(--face);box-shadow:var(--raised);margin:12px 12px 52px;min-height:calc(100vh - 64px);padding:4px}
+.w9 .host header{display:block;margin:0;padding:0}
+.w9 .host header::after{content:none}
+.w9-title{display:flex;align-items:center;gap:10px;background:var(--titlebar);color:#fff;padding:4px 4px 4px 10px;min-height:38px}
+.w9 .host header .brand,.w9 .phone .top .brand{color:#fff;display:flex;align-items:center;gap:8px;font-size:20px}
+.w9 .brand span{color:#fff!important}
+.w9-ico{font-style:normal;font-size:.95em;line-height:1}
+.w9-ctl{margin-left:auto;display:flex;gap:2px}
+.w9-ctl>*{width:30px;height:26px;padding:0;display:grid;place-items:center;font:700 16px/1 var(--sans);background:var(--face);color:#000;box-shadow:var(--raised-sm)}
+.w9 .w9-ctl>button{margin-left:4px;padding:0;box-shadow:var(--raised-sm)}
+.w9 .w9-ctl>button:not(:disabled):hover{box-shadow:var(--raised-sm)}
+.w9 .w9-ctl>button:not(:disabled):active{box-shadow:var(--sunken-sm)}
+.w9-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;box-shadow:0 1px 0 var(--sh),0 2px 0 #fff;margin-bottom:2px}
+.w9-menu{display:flex;gap:4px;margin-right:auto;font-size:15px}
+.w9-menu span{padding:4px 10px}
+.w9-tools button{padding:7px 16px;font-size:15px}
+.w9 .host main{padding:22px 32px 28px}
+.w9 .qr{background:#fff;border-radius:0;box-shadow:var(--field);padding:20px}
+.w9 .stage>.title{background:#fff;box-shadow:var(--field);padding:22px 28px}
+.w9 .now{background:var(--face);border:0;border-radius:0;box-shadow:var(--raised);margin-bottom:22px}
+.w9 .now .what b,.w9 .ansage .t b{color:var(--navy)}
+.w9 .now .then{color:#3a3a3a}
+.w9 .now .then b{color:#000}
+.w9 .scores ol{background:#fff;box-shadow:var(--field);padding:6px 14px;margin-top:0}
+.w9 .scores li{border-top:1px dotted var(--sh);background:none}
+.w9 .scores li:first-child{border-top:0}
+.w9 .plus{color:var(--ok)}
+.w9 .letter{border-radius:0!important;font-family:var(--sans)!important;font-weight:700!important;box-shadow:var(--raised-sm);text-shadow:1px 1px 0 rgba(0,0,0,.45)}
+
+/* Ansage als Dialogfenster */
+.w9 .ansage{background:rgba(0,0,0,.2)}
+.w9 .ansage .card{background:var(--face);border:0;border-radius:0;box-shadow:var(--raised),10px 10px 0 rgba(0,0,0,.35);padding-bottom:34px}
+.w9 .ansage .card>.kicker{font-size:clamp(16px,1.4vw,22px);margin-bottom:22px!important}
+.w9 .ansage .t{color:#000;padding:0 40px}
+.w9 .ansage .s{color:#3a3a3a;padding:0 40px}
+
+/* Taskleiste unten (nur am Beamer) */
+.w9-taskbar{position:fixed;left:0;right:0;bottom:0;height:40px;z-index:60;display:flex;align-items:center;gap:6px;padding:4px;
+  background:var(--face);box-shadow:inset 0 1px 0 var(--hi),inset 0 2px 0 #fff;font:15px var(--sans);color:#000}
+.w9-taskbar>*{height:32px;display:flex;align-items:center;gap:6px;padding:0 10px}
+.w9-start{font-weight:700;box-shadow:var(--raised-sm)}
+.w9-task{min-width:220px;font-weight:700;box-shadow:var(--sunken-sm);
+  background:repeating-conic-gradient(#fff 0 25%,var(--face) 0 50%) 0 0/2px 2px}
+.w9-tray{margin-left:auto;box-shadow:inset 1px 1px 0 var(--sh),inset -1px -1px 0 #fff;font-variant-numeric:tabular-nums}
+
+/* ---------- Handy: maximiertes Fenster ---------- */
+.w9 .phone{background:var(--face);box-shadow:var(--raised);padding:4px 4px 32px}
+.w9 .phone>.stack{padding:0 14px}
+.w9 .phone .top{background:var(--titlebar);color:#fff;padding:7px 10px;margin:0 0 20px;font-size:14px}
+.w9 .phone .top .brand{font-size:18px}
+.w9 .phone h1{font-size:30px}
+.w9 .phone .q{font-family:var(--display);font-weight:700;background:#fff;box-shadow:var(--field);padding:14px 16px}
+.w9 .phone .say{color:#000}
+/* Wartebildschirm: schwarz wie ein Bildschirmschoner, mittendrin ein Hinweisfenster */
+.w9.waiting,.w9.waiting body,.w9 .phone.waiting{background:#000}
+.w9 .phone.waiting{box-shadow:none}
+.w9 .wait{flex:none;margin:auto 10px;background:var(--face);box-shadow:var(--raised),8px 8px 0 rgba(255,255,255,.08);padding:4px 16px 22px;gap:10px}
+.w9 .wait::before{content:"Hinweis";align-self:stretch;margin:0 -12px 8px;background:var(--titlebar);color:#fff;font:700 15px/1 var(--sans);padding:7px 8px;text-align:left}
+.w9 .wait .who{font-family:var(--display);color:var(--navy);font-size:36px}
+.w9 .wait .what{color:#000;font-size:21px}
+.w9 .wait .sub{color:#3a3a3a}
+
+/* ---------- Demo ---------- */
+.w9 .demo-side{background:var(--face);border:0;box-shadow:var(--raised);padding:14px 14px 56px}
+.w9 .mini{background:#008080!important;height:540px}
+.w9 .mini .phone{padding:4px 4px 20px}
+.w9 .mini .phone .top{margin-bottom:14px;font-size:12px}
+.w9 .mini .phone .top .brand{font-size:15px}
+.w9 .mini .wait{margin:auto 6px}
+.w9 .mini .wait .who{font-size:26px}
+.w9 .mini .big{font-size:52px}
+@media (max-width:900px){ .w9 .host{margin:0 0 44px;min-height:calc(100vh - 44px)} .w9 .host main{padding:16px} .w9-menu{display:none} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="terms.js"></script>
+<script>
+/* Begriffe stehen in terms.js (window.TERMS). */
+const TERMS = Array.isArray(window.TERMS) ? window.TERMS : [];
+
+const COLORS = ["#d93f3f","#e98a1c","#c9a400","#3f9b4f","#159a96","#2f6fd6","#7b4fd1","#c83f9b","#8a5a36","#6b7280"];
+const COLOR_NAMES = ["Rot","Orange","Gelb","Grün","Türkis","Blau","Lila","Pink","Braun","Grau"];
+const LETTERS = "ABCDEFGHIJ";
+const PREFIX = "trustmebaby-xmas-";
+const STORE = "tmb-host-v1";
+const READER_BONUS = 3;      // Punkte für den Vorleser, wenn niemand die richtige Antwort findet
+const MIN_PLAYERS = 3;
+
+const params = new URLSearchParams(location.search);
+const LOCAL = params.has("local");   // Testmodus: mehrere Tabs im selben Browser
+const app = document.getElementById("app");
+
+/* ---------- Helfer ---------- */
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()){
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const rid = (n=8) => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[b%24]).join("");
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function snippet(t, n=6){ const w=t.trim().split(/\s+/); return w.length>n ? w.slice(0,n).join(" ")+" …" : t.trim(); }
+const ls = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+// Spieler-Daten: im Testmodus pro Tab (sessionStorage), sonst pro Handy (localStorage)
+const ps = {
+  st(){ return LOCAL ? sessionStorage : localStorage; },
+  get(k){ try{ return JSON.parse(this.st().getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ this.st().setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ this.st().removeItem(k); }catch(e){} }
+};
+const letterBox = (i) => h("div",{class:"letter",style:`background:${COLORS[i]}`}, LETTERS[i]);
+
+/* =====================================================================
+   Verbindung: PeerJS (echte Handys) oder BroadcastChannel (Testmodus)
+   ===================================================================== */
+function hostTransport(code, onMsg, onStatus){
+  if (LOCAL){
+    const ch = new BroadcastChannel("tmb-"+code);
+    ch.onmessage = e => { const d=e.data; if(d && d.dir==="up") onMsg(d.from, d.msg, m => ch.postMessage({dir:"down",to:d.from,msg:m})); };
+    setTimeout(()=>onStatus("ready"),0);
+    return { close(){ ch.close(); } };
+  }
+  if (!window.Peer){ onStatus("nolib"); return {close(){}}; }
+  const peer = new Peer(PREFIX+code, {debug:0});
+  peer.on("open", ()=>onStatus("ready"));
+  peer.on("disconnected", ()=>{ onStatus("reconnecting"); setTimeout(()=>{ try{peer.reconnect();}catch(e){} },1500); });
+  peer.on("error", e => onStatus(e.type==="unavailable-id" ? "taken" : "error:"+e.type));
+  peer.on("connection", conn => {
+    conn.on("data", d => { if(d && d.from) onMsg(d.from, d.msg, m => { try{ if(conn.open) conn.send(m); }catch(e){} }); });
+  });
+  return { close(){ try{peer.destroy();}catch(e){} } };
+}
+
+function clientTransport(code, pid, onMsg, onStatus){
+  let send = () => {};
+  if (LOCAL){
+    const ch = new BroadcastChannel("tmb-"+code);
+    ch.onmessage = e => { const d=e.data; if(d && d.dir==="down" && d.to===pid) onMsg(d.msg); };
+    send = msg => ch.postMessage({dir:"up",from:pid,msg});
+    setTimeout(()=>onStatus(true),0);
+    return { send: m => send(m) };
+  }
+  let peer=null, conn=null, retry=null;
+  function connect(){
+    clearTimeout(retry);
+    if (!window.Peer){ onStatus(false); return; }
+    const old = peer; peer = null; conn = null;         // Ereignisse alter Verbindungen ab hier ignorieren
+    try{ if(old) old.destroy(); }catch(e){}
+    const p = new Peer({debug:0}); peer = p;
+    const again = ms => { if (peer !== p) return; clearTimeout(retry); retry = setTimeout(connect, ms); };
+    p.on("open", () => {
+      if (peer !== p) return;
+      const c = p.connect(PREFIX+code, {reliable:true}); conn = c;
+      c.on("open", () => { if (conn === c) onStatus(true); });
+      c.on("data", d => { if (conn === c) onMsg(d); });
+      c.on("close", () => { if (conn !== c) return; onStatus(false); again(2000); });
+    });
+    // Fehler des Vermittlungsservers stören eine offene Verbindung zum Laptop nicht
+    p.on("error", () => { if (peer !== p || alive()) return; onStatus(false); again(2500); });
+  }
+  // Verbindung zum Laptop steht wirklich (nicht nur „open“, während das Netz schon weg ist, z. B. WLAN ↔ Mobilfunk)
+  const alive = () => !!(conn && conn.open && !["disconnected","failed","closed"].includes(conn.peerConnection && conn.peerConnection.iceConnectionState));
+  connect();
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && !alive()) connect(); });
+  return { send: m => { if(conn && conn.open) conn.send({from:pid,msg:m}); } };
+}
+
+/* =====================================================================
+   HOST (Laptop am Beamer)
+   ===================================================================== */
+let S = null;            // Spielstand (wird gespeichert)
+let links = {};          // pid -> send()
+let seen = {};           // pid -> letzter Kontakt
+let transport = null;
+let netStatus = "connecting";
+let lastOnline = "";
+let lastFingerprint = "";
+let DEMO = false;
+let hostRoot = null;
+let demoPhones = [];
+
+function save(){ ls.set(DEMO ? STORE+"-demo" : STORE, S); }
+function online(pid){ return (Date.now() - (seen[pid]||0)) < 9000; }
+function player(pid){ return S.players.find(p=>p.id===pid); }
+function nameOf(pid){ const p=player(pid); return p ? p.name : "?"; }
+function onlinePlayers(){ return S.players.filter(p=>online(p.id)); }
+function joinUrl(){ return location.origin + location.pathname + "?join=" + S.code + (LOCAL ? "&local=1" : ""); }
+
+function hostHome(){
+  const saved = ls.get(STORE);
+  if (transport){ transport.close(); transport=null; }
+  app.replaceChildren(
+    h("div",{class:"host"},
+      h("main",{},
+        h("div",{class:"hub"},
+          h("div",{class:"hub-head"},
+            h("h1",{class:"title"},"Spieleabend"),
+            h("p",{class:"hub-intro"},"Weihnachten 2026 bei Marco. Der Laptop am Beamer ist die Spielzentrale, gespielt wird mit dem eigenen Handy: Spiel öffnen, QR-Code am Beamer scannen, Namen eintippen.")
+          ),
+          h("div",{class:"tiles"},
+            hubTile("tmb", "Trust Me Baby!", "Bluffen · 3–10 Personen.", " Eine Person kennt die wahre Erklärung, alle anderen erfinden eine. Wer fällt auf wen rein?",
+              h("div",{class:"actions"},
+                saved && saved.players && saved.players.length
+                  ? [h("button",{onclick:()=>hostStart(saved)},saved.round ? `Weiterspielen · nach Runde ${saved.round}` : "Weiterspielen"),
+                     h("button",{class:"ghost",onclick:()=>{ if(confirm("Neues Spiel starten? Punkte und gespielte Begriffe werden gelöscht.")) hostStart(null); }},"Neues Spiel")]
+                  : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
+                h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys")
+              )),
+            hubTile("sea", "Schiffe versenken", "Duell · 2 Personen, alle schauen zu.", " Flotte geheim auf dem Handy platzieren, geschossen wird am Beamer.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"schiffe-versenken.html"},"Spiel öffnen"))),
+            hubTile("hue", "Farbenrausch", "Farben raten · ab 2 Personen.", " Ein Begriff, 540 Farbtöne: Wer trifft die Farbe am besten? Jeder für sich oder in ausgelosten Zweierteams (ab 4).",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"farbenrausch.html"},"Spiel öffnen"))),
+            hubTile("quiz", "Besserwisser", "Quiz · ab 1 Person.", " Reihum eine Kategorie wählen, dann drei Fragen mit vier Antworten. Alle tippen gleichzeitig, jede richtige Antwort zählt.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"besserwisser.html"},"Spiel öffnen"))),
+            hubTile("pj", "Plätzchenjagd", "Labyrinth · 1–4 Personen.", " Krümel sammeln, Schneemännern ausweichen. Das Handy wird quer gehalten und ist der Joystick.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"plaetzchenjagd.html"},"Spiel öffnen"))),
+            hubTile("calc", "Blitzrechner", "Kopfrechnen · ab 1 Person.", " Fünf Level von 7 × 6 bis zu Rätseln mit x, y und z. Wer zuerst die richtige Zahl ins Handy tippt, holt die Punkte.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"blitzrechner.html"},"Spiel öffnen"))),
+            hubTile("pp", "Pixelpuck", "Paddle-Duell · ab 1 Person.", " 1 gegen 1, 2 gegen 2 oder vier Tore, Bots füllen Lücken. Das Handy ist der Schieber, wer gewinnt, bleibt an der Platte.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"pixelpuck.html"},"Spiel öffnen")))
+          )
+        )
+      )
+    )
+  );
+}
+
+/* ---------- Startseite: Kacheln mit Motiv aus dem jeweiligen Spiel ---------- */
+function hubTile(kind, title, lead, text, actions){
+  return h("div",{class:"tile live"},
+    hubMotif(kind),
+    h("div",{class:"body"},
+      h("h2",{},title),
+      h("p",{}, h("strong",{},lead), text),
+      actions));
+}
+function hubMotif(kind){
+  const cells = [];
+  if (kind === "tmb"){           // fünf Antwortzettel, einer ist die Wahrheit
+    for (let i=0;i<5;i++) cells.push(h("i",{class:i===2?"true":"",style:`background:${COLORS[i]}`}, LETTERS[i]));
+  } else if (kind === "sea"){    // 10 × 10 Seekarte mit Flotte, Treffern und Fehlschüssen
+    const ship=[13,14,15,16,47,57,67,82,83], hit=[14,15,57], sunk=[82,83], miss=[3,28,31,44,60,71,89,95];
+    for (let i=0;i<100;i++) cells.push(h("i",{class: sunk.includes(i)?"x": hit.includes(i)?"h": ship.includes(i)?"s": miss.includes(i)?"m":""}));
+  } else if (kind === "hue"){    // 30 × 18 = 540 Felder, wie das Farbfeld im Spiel
+    for (let y=0;y<18;y++) for (let x=0;x<30;x++){
+      const t=y/17, c = x===0 ? `hsl(0 0% ${92-80*t}%)` : `hsl(${(x-1)*360/29} ${70-15*t}% ${84-64*t}%)`;
+      cells.push(h("i",{style:`background:${c}`}));
+    }
+  } else if (kind === "quiz"){   // die vier Antwortfarben aus Besserwisser
+    const q=[["A","#d9503d","23.12."],["B","#d99a2b","24.12."],["C","#2f9e6a","25.12."],["D","#3f78c9","26.12."]];
+    q.forEach(([l,c,t],i)=>cells.push(h("i",{class:(i===1?"ok ":"")+(i===1?"dark":""),style:`background:${c}`}, h("b",{},l), t)));
+  }
+  else if (kind === "pj"){       // Ausschnitt aus dem Labyrinth: Wichtel, Krümel, Schneemann, Zuckerstange
+    const rows = ["#############","#............","#.###.#######","#.....p..  ..","#.#.#.#######","#...#.###.s..","#.###.###.###","#o...........","#############"];
+    rows.forEach((r,y)=>[...r].forEach((c,x)=>{
+      const k = c==="#" ? "w" : c==="." ? "c" : c==="o" ? "o" : c==="p" ? "p" : c==="s" ? "s" : "";
+      cells.push(h("i",{class:k}));
+    }));
+  }
+  else if (kind === "pp"){       // Oszilloskop-Feld: Mittellinie, zwei Schläger, Puck
+    const rows = ["...............","...............","l.............r","l.............r","l...........p.r","...............","..............."];
+    rows.forEach(r=>[...r].forEach(c=>cells.push(h("i",{class:c==="l"||c==="r"?"pad":c==="p"?"puck":""}))));
+  }
+  else if (kind === "calc"){     // Aufgabe plus Zahlenfeld wie auf dem Handy
+    cells.push(h("i",{class:"scr"}, "7 × 6 = ", h("b",{},"42")));
+    ["1","2","3","4","5","6","7","8","9","⌫","0","⏎"].forEach(k=>cells.push(h("i",{class:k==="⏎"?"ent":""}, k)));
+  }
+  return h("div",{class:`motif m-${kind}`,"aria-hidden":"true"}, cells);
+}
+
+/* ---------- Windows-9x-Look (nur Trust Me Baby, Startseite bleibt Arcade) ---------- */
+function brandEl(){ return h("div",{class:"brand"}, h("i",{class:"w9-ico","aria-hidden":"true"},"🃏"), "Trust Me ", h("span",{},"Baby!")); }
+function win9x(withTaskbar){
+  document.documentElement.classList.add("w9");
+  if (!withTaskbar || document.querySelector(".w9-taskbar")) return;
+  const clock = h("span",{});
+  const tick = () => { clock.textContent = new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); };
+  tick(); setInterval(tick, 10000);
+  document.body.append(h("div",{class:"w9-taskbar","aria-hidden":"true"},
+    h("span",{class:"w9-start"},"🎄 Start"),
+    h("span",{class:"w9-task"},"🃏 Trust Me Baby!"),
+    h("span",{class:"w9-tray"},"🔔 ", clock)));
+}
+
+function hostStart(saved){
+  win9x(true);
+  S = saved || { code:newCode(), players:[], round:0, turnIdx:0, used:[], phase:"lobby", cur:null };
+  if (!S.used) S.used = [];
+  links = {}; seen = {};
+  if (!hostRoot) hostRoot = app;
+  if (DEMO) netStatus = "ready"; else openTransport();
+  setInterval(presenceTick, 2000);
+  setInterval(timerTick, 250);
+  save(); renderHost();
+}
+
+let takenTries = 0, graced = false;
+function openTransport(){
+  netStatus = "connecting";
+  transport = hostTransport(S.code, onHostMsg, st => {
+    if (st === "taken"){
+      transport.close();
+      // Laufendes Spiel: Nach Neuladen hält der Server die alte ID oft noch ~1 Minute.
+      // Dann denselben Code weiter versuchen, sonst finden die Handys den Laptop nicht mehr.
+      if (S.players.length && takenTries < 25){
+        takenTries++; netStatus = "connecting"; renderHost();
+        const code = S.code; setTimeout(() => { if (S && S.code === code) openTransport(); }, 4000); return;
+      }
+      takenTries = 0; S.code = newCode(); save(); openTransport(); return;
+    }
+    if (st === "ready") takenTries = 0;
+    if (st === "ready" && !graced){
+      graced = true;   // nur beim ersten Verbinden nach dem Start, nicht bei jedem Wiederverbinden
+      // Schonfrist: nach Neuladen/Verbindungsabbruch gelten alle kurz als da, bis die Handys sich zurückmelden
+      const t = Date.now(); S.players.forEach(p => { seen[p.id] = Math.max(seen[p.id]||0, t); });
+    }
+    netStatus = st; renderHost();
+  });
+}
+
+function onHostMsg(pid, msg, reply){
+  links[pid] = reply;
+  const wasOnline = online(pid);
+  seen[pid] = Date.now();
+  let changed = !wasOnline;
+  if (msg.t === "hello"){
+    const name = String(msg.name||"").trim().slice(0,24) || "Gast";
+    let p = player(pid);
+    if (!p){ S.players.push({id:pid, name, score:0}); changed = true; }
+    else if (p.name !== name){ p.name = name; changed = true; }
+  }
+  else if (msg.t === "bluff" && S.phase === "write" && S.cur && pid !== S.cur.reader){
+    const text = String(msg.text||"").trim().slice(0,240);
+    if (text){ S.cur.bluffs[pid] = text; changed = true; }
+  }
+  else if (msg.t === "vote" && S.phase === "vote" && S.cur && pid !== S.cur.reader){
+    const opt = S.cur.options.find(o=>o.key===msg.key);
+    if (opt && opt.author !== pid){ S.cur.votes[pid] = msg.key; changed = true; }
+  }
+  // Vorleser:in tippt beim Vorlesen eine Antwort an: deren Farbe leuchtet am Beamer (nochmal tippen = aus)
+  else if (msg.t === "point" && S.phase === "vote" && S.cur && pid === S.cur.reader){
+    const i = Number(msg.idx);
+    if (S.cur.options.some(o=>o.idx===i)){ S.cur.point = S.cur.point === i ? null : i; changed = true; }
+  }
+  if (changed){ save(); autoAdvance(); renderHost(); if (S.cur && pid !== S.cur.reader) sendView(S.cur.reader); }
+  sendView(pid);
+}
+
+// Wer liest als Nächstes vor? (gleiche Logik wie nextRound/startRound)
+function nextReader(){
+  const n = S.players.length;
+  for (let i=1;i<=n;i++){ const p = S.players[(S.turnIdx+i) % n]; if (online(p.id)) return p; }
+  return null;
+}
+
+function presenceTick(){
+  const now = S.players.filter(p=>online(p.id)).map(p=>p.id).join(",");
+  if (now !== lastOnline){ lastOnline = now; autoAdvance(); renderHost(); }
+}
+
+/* --- Spielablauf --- */
+function eligible(){ return onlinePlayers().filter(p=>S.cur && p.id!==S.cur.reader); }
+
+function startRound(){
+  const on = onlinePlayers();
+  if (on.length < MIN_PLAYERS) return;
+  // Vorleser: der Nächste in Beitrittsreihenfolge, der gerade online ist
+  let reader = null;
+  for (let i=0;i<S.players.length;i++){
+    const p = S.players[(S.turnIdx+i) % S.players.length];
+    if (online(p.id)){ reader = p; S.turnIdx = (S.turnIdx+i) % S.players.length; break; }
+  }
+  let pool = TERMS.filter(t=>!S.used.includes(t.id));
+  if (!pool.length){ S.used = []; pool = TERMS; }
+  const term = pool[Math.floor(Math.random()*pool.length)];
+  S.used.push(term.id);
+  S.round = (S.round||0) + 1;
+  S.cur = { term:term.id, reader:reader.id, bluffs:{}, options:[], votes:{}, point:null, timerEnd:null, gained:{} };
+  S.phase = "write";
+  save(); renderHost(); broadcast();
+}
+
+function closeWrite(){
+  const t = TERMS.find(x=>x.id===S.cur.term);
+  // höchstens 9 erfundene + die echte Antwort (Buchstaben A–J reichen für 10)
+  const entries = shuffle(Object.entries(S.cur.bluffs).filter(([pid,txt])=>txt)).slice(0, LETTERS.length-1).map(([pid,txt])=>({text:txt, author:pid}));
+  entries.push({text:t.a, author:null});
+  S.cur.options = shuffle(entries).map((o,i)=>({...o, key:LETTERS[i], idx:i}));
+  S.cur.timerEnd = null;
+  S.cur.point = null;
+  S.phase = "vote";
+  save(); renderHost(); broadcast();
+}
+
+function closeVote(){
+  const c = S.cur, gained = {};
+  const add = (pid,n) => { if(!pid) return; gained[pid]=(gained[pid]||0)+n; };
+  const correctKey = c.options.find(o=>o.author===null).key;
+  let found = 0;
+  for (const [voter,key] of Object.entries(c.votes)){
+    const opt = c.options.find(o=>o.key===key);
+    if (!opt) continue;
+    if (opt.author === null){ add(voter,1); found++; }
+    else add(opt.author,1);
+  }
+  if (found === 0 && Object.keys(c.votes).length > 0) add(c.reader, READER_BONUS);
+  for (const [pid,n] of Object.entries(gained)){ const p=player(pid); if(p) p.score += n; }
+  c.gained = gained; c.correctKey = correctKey; c.timerEnd = null;
+  S.phase = "reveal";
+  save(); renderHost(); broadcast();
+}
+
+function nextRound(){ S.turnIdx = (S.turnIdx+1) % S.players.length; startRound(); }
+
+function autoAdvance(){
+  if (!S.cur) return;
+  const el = eligible();
+  if (S.phase === "write" && el.length && el.every(p=>S.cur.bluffs[p.id])) closeWrite();
+  else if (S.phase === "vote" && el.length && el.every(p=>S.cur.votes[p.id])) closeVote();
+}
+
+function startTimer(){ S.cur.timerEnd = Date.now() + 30000; save(); renderHost(); }
+function timerTick(){
+  if (!S || !S.cur || !S.cur.timerEnd) return;
+  const left = Math.max(0, Math.ceil((S.cur.timerEnd - Date.now())/1000));
+  const el = document.getElementById("timer");
+  if (el) el.textContent = left;
+  if (left <= 0){
+    // Ohne eine einzige erfundene Antwort gäbe es nichts zu raten: Timer dann einfach aus
+    if (S.phase==="write" && !Object.keys(S.cur.bluffs).length){ S.cur.timerEnd = null; save(); renderHost(); }
+    else if (S.phase==="write") closeWrite(); else if (S.phase==="vote") closeVote();
+  }
+}
+
+/* --- Ansicht für jedes Handy --- */
+function viewFor(pid){
+  const p = player(pid);
+  if (!p) return {screen:"join"};
+  const base = {name:p.name, score:p.score, round:S.round};
+  if (S.phase === "lobby" || !S.cur) return {...base, screen:"lobby"};
+  const t = TERMS.find(x=>x.id===S.cur.term), isReader = pid===S.cur.reader, reader = nameOf(S.cur.reader);
+  if (S.phase === "write"){
+    // Nur die Vorleserin bekommt Zähler; Schreibende nicht, sonst würde ihr Textfeld neu gezeichnet
+    if (isReader){
+      const el = eligible();
+      return {...base, screen:"reader-write", cat:t.cat, q:t.q, a:t.a,
+              done:el.filter(p=>S.cur.bluffs[p.id]).length, of:el.length};
+    }
+    return {...base, screen:"write", cat:t.cat, q:t.q, reader, mine:S.cur.bluffs[pid]||null};
+  }
+  if (S.phase === "vote"){
+    // Antworttexte bekommt nur die Vorleserin. Alle anderen sehen nur Farbe und Buchstabe,
+    // damit niemand am Schreibstil oder an Tippfehlern erkennt, wer was geschrieben hat.
+    if (isReader){
+      const el = eligible();
+      return {...base, screen:"reader-vote", q:t.q, point:S.cur.point ?? null,
+              options:S.cur.options.map(o=>({idx:o.idx, text:o.text, correct:o.author===null})),
+              done:el.filter(p=>S.cur.votes[p.id]).length, of:el.length};
+    }
+    return {...base, screen:"vote", q:t.q, reader, mine:S.cur.votes[pid]||null,
+            options:S.cur.options.map(o=>({key:o.key, idx:o.idx, own:o.author===pid}))};
+  }
+  if (S.phase === "reveal"){
+    const c = S.cur.options.find(o=>o.author===null), nx = nextReader();
+    // Wofür gab es die Punkte? (gleiche Regeln wie closeVote)
+    const mine = S.cur.options.find(o=>o.author===pid);
+    const fooled = mine ? Object.values(S.cur.votes).filter(k=>k===mine.key).length : 0;
+    const why = [];
+    if (S.cur.votes[pid]) why.push(S.cur.votes[pid]===c.key ? "+1 richtig geraten" : "Daneben getippt");
+    if (fooled) why.push(`+${fooled} – ${fooled===1?"eine Person ist":fooled+" Personen sind"} auf dich reingefallen`);
+    if (isReader && Object.keys(S.cur.votes).length) why.push(S.cur.gained[pid] ? `+${READER_BONUS} – niemand hat die Wahrheit gefunden` : "Die Wahrheit wurde gefunden, kein Bonus");
+    return {...base, screen:"reveal", correctIdx:c.idx, correctText:c.text, gained:S.cur.gained[pid]||0, isReader, why,
+            next: nx ? nx.name : null, nextIsMe: !!nx && nx.id === pid};
+  }
+  return {...base, screen:"lobby"};
+}
+function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)}); }
+function broadcast(){ for (const pid of Object.keys(links)) sendView(pid); }
+
+/* --- Pause: zurück in die Lobby (Zwischenstand, QR-Code für Nachzügler) --- */
+function pauseGame(){
+  // Nur nachfragen, wenn dabei etwas verloren geht: eine laufende Runde wird ohne Punkte abgebrochen
+  if (S.phase !== "reveal" && !confirm("Runde abbrechen? Antworten und Stimmen dieser Runde gehen verloren, es gibt keine Punkte.")) return;
+  if (S.phase === "reveal") S.turnIdx = (S.turnIdx+1) % Math.max(1,S.players.length);
+  S.phase = "lobby"; save(); renderHost(); broadcast();
+}
+
+/* --- Beamer-Ansicht --- */
+function renderHost(){
+  if (!S) return;
+  hostAnnounce();
+  const fp = JSON.stringify([S.phase,S.round,S.players,S.cur&&[S.cur.point,S.cur.bluffs,S.cur.votes,S.cur.timerEnd,S.cur.options.length],netStatus,lastOnline]);
+  if (fp === lastFingerprint && hostRoot.querySelector(".host")) return;
+  lastFingerprint = fp;
+  // Titelleiste wie ein Programmfenster, darunter Werkzeugleiste mit Status und Knöpfen
+  const header = h("header",{},
+    h("div",{class:"w9-title"},
+      brandEl(),
+      h("div",{class:"w9-ctl"},
+        h("span",{"aria-hidden":"true"},"_"), h("span",{"aria-hidden":"true"},"□"),
+        h("button",{title:"Zur Startseite","aria-label":"Zur Startseite",onclick:()=>location.reload()},"×"))
+    ),
+    h("div",{class:"w9-tools"},
+      h("div",{class:"w9-menu","aria-hidden":"true"}, ["Spiel","Bearbeiten","Ansicht","?"].map(m=>h("span",{}, h("u",{},m[0]), m.slice(1)))),
+      S.round ? h("span",{class:"chip"},`Runde ${S.round}`) : null,
+      S.phase !== "lobby" ? h("span",{class:"chip"},`Code ${S.code}`) : null,   // in der Lobby steht er groß unter dem QR-Code
+      S.phase !== "lobby" ? h("button",{class:"ghost",title:"Zwischenstand zeigen, neue Leute können per QR-Code dazukommen",onclick:pauseGame},"Pause") : null,
+      h("button",{class:"ghost",onclick:()=>location.reload()},"Zur Startseite")
+    )
+  );
+  let body;
+  if (S.phase === "lobby") body = hostLobby();
+  else if (S.phase === "write") body = hostWrite();
+  else if (S.phase === "vote") body = hostVote();
+  else body = hostReveal();
+  hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, nowLine(), body)));
+  timerTick();
+}
+
+/* --- Was passiert gerade, wer ist dran? (Jetzt-Zeile oben auf dem Beamer) --- */
+const B = t => h("b",{},t);
+function nowInfo(){
+  const on = onlinePlayers().length;
+  if (S.phase === "lobby" || !S.cur){
+    if (on < MIN_PLAYERS) return {k: S.round ? "Pause" : "Gleich geht's los", what:"Alle scannen den QR-Code und tippen ihren Namen ein",
+      then:`Ab ${MIN_PLAYERS} Personen geht es los, noch ${MIN_PLAYERS-on} fehlen.`};
+    return {k: S.round ? "Pause" : "Gleich geht's los", what:["Alle da? Dann ", B(S.round ? "Weiterspielen" : "Spiel starten"), " drücken"],
+      then:"Wer noch fehlt, kann jetzt noch einsteigen."};
+  }
+  const R = nameOf(S.cur.reader), el = eligible();
+  if (S.phase === "write"){
+    const done = el.filter(p=>S.cur.bluffs[p.id]).length;
+    return {k:`Runde ${S.round} · Schritt 1 von 2`, what:[B(R), " liest die Frage vor, alle anderen erfinden eine Antwort"],
+      then:[`Auf dem Handy eintippen, ${done} von ${el.length} fertig. Sind alle fertig, liest `, B(R), " alle Antworten vor."]};
+  }
+  if (S.phase === "vote"){
+    const done = el.filter(p=>S.cur.votes[p.id]).length;
+    return {k:`Runde ${S.round} · Schritt 2 von 2`, what:[B(R), " liest alle Antworten vor, ihr tippt die wahre Farbe"],
+      then:`${done} von ${el.length} haben gewählt. Haben alle gewählt, kommt die Auflösung.`};
+  }
+  const nx = nextReader();
+  return {k:`Runde ${S.round} · Auflösung`, what:"Wer ist auf wen reingefallen?",
+    then: nx ? ["Weiter mit „Nächste Runde“. Dann liest ", B(nx.name), " vor."] : "Weiter mit „Nächste Runde“."};
+}
+function nowLine(){
+  const n = nowInfo();
+  return h("section",{class:"now","aria-label":"Was gerade passiert"},
+    h("div",{class:"kicker"}, n.k), h("div",{class:"what"}, n.what), n.then ? h("div",{class:"then"}, n.then) : null);
+}
+
+/* --- Ansage-Karte nur zum Rundenstart: wer liest vor? (fliegt rein, verschwindet wieder).
+   Abstimmung und Auflösung bekommen keine Karte, das zeigen Jetzt-Zeile und Bildschirm schon. --- */
+let lastAnn = "";
+function hostAnnounce(){
+  if (!S) return;
+  const st = S.phase;
+  const key = S.phase === "lobby" || !S.cur ? "lobby" : S.round + "|" + st;
+  if (key === lastAnn) return;
+  lastAnn = key;
+  if (st !== "write") return;
+  showAnsage({k:`Runde ${S.round}`, t:[B(nameOf(S.cur.reader)), " liest vor"], s:null});
+}
+function showAnsage(a){
+  document.querySelectorAll(".ansage").forEach(e=>e.remove());
+  const el = h("div",{class:"ansage"+(DEMO?" in-demo":""),"aria-hidden":"true"},
+    h("div",{class:"card"}, h("div",{class:"kicker"}, a.k), h("div",{class:"t"}, a.t), a.s ? h("div",{class:"s"}, a.s) : null));
+  document.body.append(el);
+  setTimeout(()=>el.remove(), 2300);
+}
+
+function netNote(){
+  if (DEMO) return null;   // Demo-Hinweis steht schon rechts über den Handys
+  if (location.protocol === "file:" && !LOCAL && !DEMO)
+    return h("div",{class:"warn"},"Die Seite läuft gerade als lokale Datei. Damit die Handys beitreten können, muss sie online liegen, zum Beispiel über Netlify Drop.");
+  if (netStatus === "nolib") return h("div",{class:"warn"},"Die Verbindungsbibliothek konnte nicht geladen werden. Ist der Laptop online?");
+  if (netStatus.startsWith("error")) return h("div",{class:"warn"},"Verbindungsserver nicht erreichbar. Seite neu laden hilft meistens.");
+  if (netStatus !== "ready") return h("div",{class:"muted"},"Verbinde …");
+  return null;
+}
+
+function hostLobby(){
+  const qr = h("div",{class:"qr"});
+  // QR-Code darf das Spiel nie blockieren (z. B. bei sehr langer Adresse in einer Vorschau)
+  const url = joinUrl();
+  try{ if (window.qrcode && url.length < 1500){ const q = qrcode(0,"M"); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true}); } }catch(e){}
+  if (!qr.innerHTML) qr.append(h("div",{class:"muted",style:"color:#14110d;display:grid;place-items:center;height:100%;text-align:center;padding:20px"},"Kein QR-Code in dieser Vorschau. Für echte Handys die Seite online öffnen."));
+  const on = onlinePlayers().length;
+  // In der Pause nach Punkten sortiert (Zwischenstand), vor dem Start in Beitrittsreihenfolge
+  const list = S.round ? [...S.players].sort((a,b)=>b.score-a.score) : S.players;
+  return h("div",{class:"lobby"},
+    h("div",{class:"stack"},
+      qr,
+      // Falls eine Kamera den Code nicht liest: Adresse zum Abtippen
+      h("div",{class:"code"},S.code),
+      h("div",{class:"muted",style:"overflow-wrap:anywhere"},"Ohne Kamera: ", h("b",{},joinUrl().replace(/^https?:\/\//,""))),
+      LOCAL ? h("a",{href:joinUrl(),target:"_blank",style:"color:var(--gold)"},"Testspieler in neuem Tab öffnen") : null
+    ),
+    h("div",{class:"stack"},
+      h("h1",{class:"title",style:"font-size:clamp(44px,5vw,80px)"},"Trust Me Baby!"),
+      netNote(),
+      S.round ? null : rulesBox(),
+      h("div",{class:"muted",style:"font-size:20px"}, S.round ? `Zwischenstand nach ${S.round} ${S.round===1?"Runde":"Runden"}` : S.players.length ? `${on} von ${S.players.length} verbunden` : "Noch niemand da."),
+      h("div",{class:"players"}, list.map(p=>h("div",{class:"player"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name, S.round? h("span",{class:"muted",style:"margin-left:auto;font-size:16px"},`${p.score} P.`):null))),
+      h("div",{class:"row"},
+        h("button",{class:"gold",disabled:on<MIN_PLAYERS,onclick:startRound,style:"font-size:22px;padding:18px 30px"}, S.round ? "Weiterspielen" : "Spiel starten")
+      )
+    )
+  );
+}
+
+// Kurzregeln vor dem ersten Start: Ablauf und Punkte in drei Zeilen
+const POINTS_TEXT = `+1 für die richtige Farbe · +1 für jede Stimme auf deine Erfindung · +${READER_BONUS} für die Vorleserin, wenn niemand richtig liegt`;
+function rulesBox(){
+  return h("div",{class:"scores"},
+    h("div",{class:"kicker"},"So geht's"),
+    h("ol",{style:"list-style:decimal;padding-left:34px;font-size:19px;line-height:1.4"},
+      h("li",{style:"display:list-item"},"Reihum liest eine Person eine Frage vor. Nur sie kennt die Wahrheit."),
+      h("li",{style:"display:list-item"},"Alle anderen erfinden auf dem Handy eine Antwort, die echt klingt."),
+      h("li",{style:"display:list-item"},"Alle Antworten werden vorgelesen, ihr tippt die Farbe der echten.")),
+    h("p",{class:"muted",style:"margin-top:10px;font-size:16px"}, "Punkte: ", POINTS_TEXT));
+}
+
+function statusChips(map){
+  const el = eligible();
+  return h("div",{class:"row"}, el.map(p=>h("span",{class:"chip"+(map[p.id]?" done":"")}, map[p.id] ? "✓ " : "… ", p.name)));
+}
+// Schließt von selbst, wenn alle fertig sind. Knöpfe nur für Trödler: Timer (schließt nach 30 s) oder sofort.
+function phaseBar(label, closeFn, canClose){
+  return h("div",{class:"bar"},
+    h("div",{class:"muted"}, S.cur.timerEnd ? "Bei 0 geht es automatisch weiter." : null),
+    h("div",{class:"row",style:"align-items:center"},
+      S.cur.timerEnd ? h("div",{class:"timer",id:"timer"},"30") : null,
+      h("button",{class:"ghost",disabled:!!S.cur.timerEnd,onclick:startTimer},"Timer starten (30 s)"),
+      h("button",{disabled:!canClose,onclick:closeFn},label)
+    )
+  );
+}
+
+function hostWrite(){
+  const t = TERMS.find(x=>x.id===S.cur.term);
+  return h("div",{class:"stage"},
+    h("div",{}, h("span",{class:"chip cat"},t.cat)),
+    h("div",{class:"question title"}, t.q),
+    h("div",{class:"stack"}, statusChips(S.cur.bluffs)),
+    phaseBar("Schreiben beenden", closeWrite, Object.keys(S.cur.bluffs).length > 0)
+  );
+}
+
+// Beim Abstimmen keine Antworttexte am Beamer: nur Farbfelder zum Zeigen („Orange: …“).
+// Tippt die Vorleserin eine Antwort an, leuchtet deren Farbe hier auf.
+function hostVote(){
+  const t = TERMS.find(x=>x.id===S.cur.term), pt = S.cur.point ?? null;
+  return h("div",{class:"stage"},
+    h("div",{class:"title",style:"font-size:clamp(30px,3.2vw,48px)"}, t.q),
+    h("div",{class:"cboard"+(pt!=null?" pointing":"")}, S.cur.options.map(o=>
+      h("div",{class:"ctile"+(pt===o.idx?" on":""),style:`background:${COLORS[o.idx]}`,"aria-label":`${o.key} ${COLOR_NAMES[o.idx]}`},
+        h("div",{class:"l"}, o.key), h("div",{class:"n"}, COLOR_NAMES[o.idx])))),
+    h("div",{class:"stack"}, statusChips(S.cur.votes)),
+    phaseBar("Jetzt auflösen", closeVote, true)
+  );
+}
+
+function hostReveal(){
+  const c = S.cur, t = TERMS.find(x=>x.id===c.term);
+  const correct = c.options.find(o=>o.author===null);
+  const nobody = !Object.values(c.votes).includes(correct.key);
+  const ranked = [...S.players].sort((a,b)=>b.score-a.score);
+  return h("div",{class:"stage"},
+    h("div",{class:"title",style:"font-size:clamp(30px,3.2vw,48px)"}, t.q),
+    h("div",{class:"reveal"},
+      h("div",{class:"stack"},
+        h("div",{class:"solution"}, "Richtig war ", h("span",{style:`color:${COLORS[correct.idx]}`},`${LETTERS[correct.idx]} · ${COLOR_NAMES[correct.idx]}`), nobody && Object.keys(c.votes).length ? ` – niemand hat's gefunden, ${READER_BONUS} Punkte für ${nameOf(c.reader)}!` : ""),
+        h("div",{class:"answers",style:"grid-template-columns:1fr"},
+          c.options.map(o=>{
+            const voters = Object.entries(c.votes).filter(([v,k])=>k===o.key).map(([v])=>nameOf(v));
+            return h("div",{class:"answer"+(o.author===null?" correct":" dim")}, letterBox(o.idx),
+              h("div",{}, o.text,
+                h("div",{class:"meta"},
+                  o.author===null ? h("b",{},"✓ Die Wahrheit") : ["Erfunden von ", h("b",{},nameOf(o.author))],
+                  voters.length ? ` · gewählt von ${voters.join(", ")}` : " · keine Stimmen")));
+          })
+        )
+      ),
+      h("div",{class:"stack"},
+        h("div",{class:"scores"},
+          h("div",{class:"kicker"},"Punktestand"),
+          h("ol",{}, ranked.map(p=>h("li",{}, h("span",{},p.name), h("span",{}, h("b",{},p.score), c.gained[p.id] ? h("span",{class:"plus"},`+${c.gained[p.id]}`) : null)))),
+          h("p",{class:"muted",style:"margin-top:10px;font-size:14px;line-height:1.4"}, POINTS_TEXT)
+        ),
+        h("button",{class:"gold",style:"width:100%;font-size:22px;padding:18px",disabled:onlinePlayers().length<MIN_PLAYERS,onclick:nextRound},"Nächste Runde")
+      )
+    )
+  );
+}
+
+/* =====================================================================
+   DEMO: Laptop-Ansicht plus vier simulierte Handys auf einem Bildschirm
+   ===================================================================== */
+const DEMO_NAMES = ["Anna","Ben","Clara","David"];
+const DEMO_BLUFFS = [
+  "Ein altes Wort für einen Regenschirm aus Wachstuch.",
+  "Ein Gericht aus Ostpreußen mit Graupen und Speck.",
+  "Ein Tanz, der nur auf Dorfhochzeiten getanzt wurde.",
+  "Eine Steuer auf Fensterglas im 18. Jahrhundert.",
+  "Ein Werkzeug, mit dem Glockengießer die Form glätten.",
+  "Ein Spitzname für die Postkutsche zwischen Berlin und Potsdam.",
+  "Eine Krankheit, die Bäcker vom Mehlstaub bekamen.",
+  "Ein Brauch, bei dem man Brot über die Schulter wirft."
+];
+
+function startDemo(){
+  DEMO = true;
+  const aside = h("aside",{class:"demo-side"},
+    h("div",{class:"demo-head"},
+      h("div",{},h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},"Links der Beamer, rechts vier simulierte Handys. Du kannst auf jedem Handy tippen.")),
+      h("div",{class:"row",style:"gap:8px"},
+        h("button",{class:"ghost small",onclick:botBluffs},"Bots: Antworten"),
+        h("button",{class:"ghost small",onclick:botVotes},"Bots: Abstimmen")
+      )
+    ),
+    h("div",{class:"phones",id:"phones"})
+  );
+  hostRoot = h("div",{class:"demo-main"});
+  app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside));
+  hostStart(null);
+  const grid = aside.querySelector("#phones");
+  demoPhones = DEMO_NAMES.map((n,i)=>{
+    const box = h("div",{class:"mini"});
+    grid.append(box);
+    return playerApp(S.code, {root:box, pid:"demo-"+i, name:n, demo:true, transport:demoTransport});
+  });
+}
+
+// Direkte Verbindung im selben Fenster, mit kleiner Verzögerung wie im echten Netz
+function demoTransport(code, pid, onMsg, onStatus){
+  setTimeout(()=>onStatus(true), 50);
+  const reply = m => setTimeout(()=>onMsg(m), 60);
+  return { send: m => setTimeout(()=>onHostMsg(pid, m, reply), 60) };
+}
+
+function botBluffs(){
+  if (!S || S.phase !== "write") return;
+  const pool = shuffle(DEMO_BLUFFS);
+  demoPhones.forEach((ph,i)=>{ if (ph.pid !== S.cur.reader && !S.cur.bluffs[ph.pid]) ph.send({t:"bluff", text:pool[i % pool.length]}); });
+}
+function botVotes(){
+  if (!S || S.phase !== "vote") return;
+  demoPhones.forEach(ph=>{
+    if (ph.pid === S.cur.reader || S.cur.votes[ph.pid]) return;
+    const opts = S.cur.options.filter(o=>o.author !== ph.pid);
+    ph.send({t:"vote", key:opts[Math.floor(Math.random()*opts.length)].key});
+  });
+}
+
+/* =====================================================================
+   SPIELER (Handy)
+   ===================================================================== */
+function playerApp(code, opt={}){
+  const root = opt.root || app;
+  win9x(false);
+  let pid = opt.pid || ps.get("tmb-pid"); if (!pid){ pid = rid(); ps.set("tmb-pid", pid); }
+  let name = opt.name || ps.get("tmb-name") || "";
+  let view = null, lastKey = "", connected = false, client = null, editing = false;
+
+  function shell(...content){
+    return h("div",{class:"phone"},
+      h("div",{class:"top"},
+        brandEl(),
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? `${view.name} · ${view.score} P.` : (connected ? "verbunden" : "verbinde …"))
+      ),
+      h("div",{class:"stack",style:"flex:1"}, ...content)
+    );
+  }
+
+  function askName(){
+    const input = h("input",{id:"nm-"+pid,value:name,maxlength:"24",autocomplete:"given-name",placeholder:"z. B. Tante Ulla"});
+    const go = () => { const n=input.value.trim(); if(!n){ input.focus(); return; } name=n; ps.set("tmb-name", n); start(); };
+    input.addEventListener("keydown", e=>{ if(e.key==="Enter") go(); });
+    root.replaceChildren(shell(
+      h("h1",{class:"title"},"Mitspielen"),
+      h("div",{}, h("label",{for:"nm-"+pid},"Dein Name"), input),
+      h("button",{class:"wide",onclick:go},"Beitreten")
+    ));
+    setTimeout(()=>input.focus(),50);
+  }
+
+  function start(){
+    if (!client){
+      client = (opt.transport || clientTransport)(code, pid, msg => { if (msg.t==="view"){ view = msg.v; render(); } }, ok => { connected = ok; if (ok) hello(); render(true); });
+      setInterval(()=>client.send({t:"ping"}), 3000);
+    } else hello();
+    render(true);
+  }
+  function hello(){ client.send({t:"hello", name}); }
+
+  // Ruhiger, fast schwarzer Wartebildschirm: wer ist dran, was passiert gerade?
+  function waitShell(who, what, sub, ...extra){
+    return h("div",{class:"phone waiting"},
+      h("div",{class:"top"},
+        brandEl(),
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? `${view.name} · ${view.score} P.` : "")
+      ),
+      h("div",{class:"wait",role:"status"},
+        h("div",{class:"who"}, who), what ? h("div",{class:"what"}, what) : null, sub ? h("div",{class:"sub"}, sub) : null, ...extra)
+    );
+  }
+  const ACTIVE = ["reader-write","reader-vote","write","vote"];
+  let lastScreen = "";
+
+  function render(force){
+    const key = JSON.stringify([view, editing]) + (force ? Math.random() : "");
+    if (key === lastKey) return; lastKey = JSON.stringify([view, editing]);
+    if (!view){ root.replaceChildren(shell(h("div",{class:"muted"}, connected ? "Melde dich an …" : "Verbinde mit dem Spiel …"))); return; }
+    const v = view;
+    if (v.screen === "join"){ hello(); return; }
+    if (v.screen !== lastScreen){
+      if (!opt.demo && navigator.vibrate && ACTIVE.includes(v.screen) && !(v.screen === "write" && v.mine)) navigator.vibrate(90);
+      lastScreen = v.screen;
+    }
+    draw(v);
+    if (!opt.demo) document.documentElement.classList.toggle("waiting", !!root.querySelector(".phone.waiting"));
+  }
+
+  function draw(v){
+    const truth = () => h("div",{class:"secret"}, h("div",{class:"kicker",style:"margin-bottom:6px"},"Nur für dich: die Wahrheit"), v.a);
+    if (v.screen === "lobby"){
+      root.replaceChildren(waitShell(`Hallo ${v.name}!`, v.round ? "Kurze Pause" : "Du bist dabei",
+        "Sobald du etwas tun sollst, steht es hier. Lass den Bildschirm an.",
+        opt.demo ? null : h("button",{class:"ghost small",style:"margin-top:18px",onclick:()=>{ ps.del("tmb-name"); location.reload(); }},"Namen ändern")));
+    }
+    else if (v.screen === "reader-write"){
+      // Schritt 1: Vorleserin liest die Frage vor, die anderen schreiben schon (kein Knopf nötig)
+      root.replaceChildren(shell(
+        h("div",{class:"kicker"},"Du bist dran · " + v.cat),
+        h("h1",{class:"title"},"Lies die Frage laut vor"),
+        h("div",{class:"q"}, v.q),
+        h("p",{class:"say"},`Die anderen erfinden jetzt eine Antwort. ${v.done} von ${v.of} fertig.`),
+        h("p",{class:"muted"},"Danach liest du hier alle Antworten vor. Verrat dich nicht!"),
+        truth()
+      ));
+    }
+    else if (v.screen === "write"){
+      if (v.mine && !editing){
+        root.replaceChildren(waitShell("Abgeschickt ✓", "Die anderen schreiben noch",
+          `Danach liest ${v.reader} alle Antworten vor.`,
+          h("div",{class:"secret",style:"border-color:var(--ok)"}, h("div",{class:"kicker",style:"margin-bottom:6px;color:var(--ok)"},"Deine Antwort"), v.mine),
+          h("button",{class:"ghost small",style:"margin-top:8px",onclick:()=>{ editing=true; render(); }},"Antwort ändern")));
+      } else {
+        const draftKey = "tmb-draft-"+pid+"-"+v.round;
+        const ta = h("textarea",{id:"bl-"+pid,maxlength:"240",placeholder:"Klingt glaubwürdig, ist aber erfunden …"});
+        const draft = ps.get(draftKey);   // Entwurf nur für genau diese Frage (nicht aus einem alten Spiel)
+        ta.value = v.mine || (draft && draft.q === v.q ? draft.t : "");
+        ta.addEventListener("input", ()=>ps.set(draftKey, {q:v.q, t:ta.value}));
+        const send = () => { const t=ta.value.trim(); if(!t){ ta.focus(); return; } client.send({t:"bluff", text:t}); editing=false; };
+        root.replaceChildren(shell(
+          h("div",{class:"kicker"},`Jetzt du · ${v.cat}`),
+          h("div",{class:"q"}, v.q),
+          h("div",{}, h("label",{for:"bl-"+pid},"Deine erfundene Antwort"), ta),
+          h("p",{class:"muted",style:"margin-top:8px"},"Klingt sie echt, gibt es +1 für jede Stimme darauf."),
+          h("button",{class:"wide",onclick:send},"Antwort abschicken")
+        ));
+      }
+    }
+    else if (v.screen === "reader-vote"){
+      // Schritt 2: Nur die Vorleserin sieht die Antworttexte. Antippen = Farbe leuchtet am Beamer.
+      const cname = i => `${LETTERS[i]} · ${COLOR_NAMES[i]}`;
+      root.replaceChildren(shell(
+        h("div",{class:"kicker"},"Du bist dran · nur du siehst die Texte"),
+        h("h1",{class:"title"},"Lies alle Antworten vor"),
+        h("p",{class:"say"},`Farbe für Farbe, ganz neutral: „${COLOR_NAMES[v.options[0].idx]}: …“. Antippen lässt die Farbe am Beamer leuchten.`),
+        h("div",{class:"q",style:"font-size:22px"}, v.q),
+        // Die Wahrheit nur dezent markieren (kleines Häkchen), damit sie vom Nachbarplatz aus nicht auffällt
+        h("div",{class:"list"}, v.options.map(o=>h("button",{class:"item"+(v.point===o.idx?" on":""),onclick:()=>client.send({t:"point", idx:o.idx})},
+          letterBox(o.idx),
+          h("div",{}, h("div",{class:"cn"}, cname(o.idx), o.correct ? h("span",{class:"tick"}," ✓ wahr") : null), o.text)))),
+        h("p",{class:"muted"},`${v.done} von ${v.of} haben gewählt. Findet niemand die Wahrheit, bekommst du ${READER_BONUS} Punkte.`)
+      ));
+    }
+    else if (v.screen === "vote"){
+      // Nur Farben und Buchstaben, keine Texte: Schreibstil und Tippfehler verraten sonst den Bluff
+      root.replaceChildren(shell(
+        h("div",{class:"kicker"}, v.mine ? `Gewählt: ${v.mine} · ${COLOR_NAMES[v.options.find(o=>o.key===v.mine).idx]}` : `${v.reader} liest vor · Welche ist die wahre?`),
+        h("div",{class:"q",style:"font-size:22px"}, v.q),
+        h("p",{class:"muted"}, v.mine ? "Ändern geht, bis alle gewählt haben." : "Erst alle anhören, dann die Farbe tippen. Richtig = +1."),
+        h("div",{class:"vote colors"}, v.options.map(o=>h("button",{class:(o.own?"own":"")+(v.mine===o.key?" picked":""),disabled:o.own,"aria-label":`${o.key} ${COLOR_NAMES[o.idx]}`,onclick:()=>client.send({t:"vote",key:o.key})},
+          letterBox(o.idx), h("span",{}, o.own ? "Deine" : COLOR_NAMES[o.idx]))))
+      ));
+    }
+    else if (v.screen === "reveal"){
+      root.replaceChildren(shell(
+        h("div",{class:"kicker"},"Auflösung · das war wahr"),
+        h("div",{class:"row"}, letterBox(v.correctIdx), h("div",{style:"font-size:18px;flex:1"}, v.correctText)),
+        h("div",{class:"big"}, v.gained ? `+${v.gained}` : "+0"),
+        (v.why||[]).length ? h("div",{style:"font-size:18px;line-height:1.4"}, (v.why||[]).map(w=>h("div",{},w))) : null,
+        h("p",{class:"muted"}, "Wer auf wen reingefallen ist, steht am Beamer."),
+        v.nextIsMe ? h("p",{class:"say",style:"color:var(--gold)"},"Nächste Runde liest du vor!")
+          : v.next ? h("p",{class:"muted"},`Nächste Runde liest ${v.next} vor.`) : null
+      ));
+    }
+  }
+
+  if (!name) askName(); else start();
+  return { pid, get view(){ return view; }, send: m => client && client.send(m) };
+}
+
+/* ---------- Start ---------- */
+const joinCode = params.get("join");
+if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4));
+else if (!TERMS.length) app.append(h("div",{class:"hub"},
+  h("p",{class:"title",style:"font-size:32px"},"Die Begriffe konnten nicht geladen werden."),
+  h("p",{class:"muted",style:"margin-top:12px"},"Liegt terms.js im selben Ordner wie index.html?")));
+else hostHome();
+</script>
+</body>
+</html>

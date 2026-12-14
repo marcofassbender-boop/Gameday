@@ -1,0 +1,34 @@
+# Spieleabend 🎄
+
+Web-App für einen Weihnachts-Spieleabend mit sieben Mini-Partyspielen. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Backend, kein Build-Schritt: reines HTML/JS, verbunden per WebRTC (PeerJS).
+
+## Spiele
+| Datei | Spiel |
+|---|---|
+| `index.html` | Startseite + Spiel 1 „Trust Me Baby!“ (Bluffen) |
+| `schiffe-versenken.html` | Schiffe versenken |
+| `farbenrausch.html` | Farbenrausch (Farben raten) |
+| `besserwisser.html` | Besserwisser (Kategorien-Quiz) |
+| `plaetzchenjagd.html` | Plätzchenjagd (Labyrinth, Handy als Joystick) |
+| `blitzrechner.html` | Blitzrechner (Kopfrechnen) |
+| `pixelpuck.html` | Pixelpuck (Paddle-Ball) |
+
+Gemeinsam genutzt: `arcade.css`, `arcade.js`, `terms.js`.
+
+## Lokal starten
+```bash
+python3 -m http.server 8000
+```
+Dann http://localhost:8000 öffnen. Ohne Handys testen: „Demo ohne Handys“ oder `?local=1` (Tab-Testmodus).
+
+## Online stellen (GitHub Pages)
+1. Repository → **Settings** → **Pages**
+2. Source: **Deploy from a branch**, Branch `main`, Ordner `/ (root)` → **Save**
+3. Nach ein bis zwei Minuten läuft die Seite unter `https://<benutzername>.github.io/<repo-name>/`
+
+HTTPS ist nötig, damit die Handys per WebRTC beitreten können. GitHub Pages liefert das automatisch.
+
+## Weitere Infos
+- `docs/` – Spezifikationen zu Trust Me Baby und Pixelpuck
+- `tests/` – End-to-End-Tests (Python)
+- `CLAUDE.md` – Projektregeln und Speicher-Schlüssel
