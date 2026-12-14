@@ -57,6 +57,16 @@ kbd{font-family:var(--sans);font-size:.8em;opacity:.7;margin-left:6px}
 .qr{background:#fff;border-radius:22px;padding:18px;display:block;aspect-ratio:1}
 .qr svg{width:100%;height:100%;display:block}
 .code{font-family:var(--display);font-size:64px;font-weight:800;letter-spacing:.12em;color:var(--gold)}
+.rngbox{display:flex;align-items:center;gap:20px}
+.rngnum{font-family:var(--display);font-size:30px;font-weight:800;color:var(--gold);min-width:6.5ch;text-shadow:0 3px 0 #a3790a,0 0 18px rgba(255,216,74,.4)}
+.rng{-webkit-appearance:none;appearance:none;width:min(380px,40vw);height:44px;background:transparent;cursor:pointer;margin:0;touch-action:pan-y}
+.rng::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--bg2);border:2px solid var(--wall-dk,#8e2f72)}
+.rng::-moz-range-track{height:8px;border-radius:6px;background:var(--bg2);border:2px solid var(--wall-dk,#8e2f72)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:8px;background:var(--gold);border:3px solid #fff3b8;box-shadow:0 4px 0 #9c7a00,0 0 18px rgba(255,216,74,.4)}
+.rng::-moz-range-thumb{width:28px;height:28px;border-radius:8px;background:var(--gold);border:3px solid #fff3b8;box-shadow:0 4px 0 #9c7a00}
+.rng:focus-visible{outline:none}
+.rng:focus-visible::-webkit-slider-thumb{outline:3px solid #fff;outline-offset:3px}
+.rng:focus-visible::-moz-range-thumb{outline:3px solid #fff;outline-offset:3px}
 .seg{display:inline-grid;grid-auto-flow:column;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
 .seg button{background:transparent;color:var(--muted);padding:10px 18px;border-radius:10px}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold)}
@@ -1485,6 +1495,7 @@ window.QUIZ = [
    Kategorien, dann folgen drei Fragen. Jede richtige Antwort = 1 Punkt,
    Tempo zählt nicht. Fragen stehen oben im ersten <script>-Block (window.QUIZ).
    ===================================================================== */
+const ROUNDS_MIN = 3, ROUNDS_MAX = 12, ROUNDS_DEF = 8;   // Runden insgesamt (Regler in der Lobby)
 const PER_CAT = 3;                    // Fragen pro Kategorie
 const OFFER = 3;                      // Kategorien zur Auswahl
 const LETTERS = "ABCD";
@@ -1621,8 +1632,10 @@ function hostHome(){
 }
 
 function hostStart(saved){
-  S = saved || { code:newCode(), players:[], phase:"lobby", laps:1, secs:20, level:"l", order:[], round:0, cur:null, scores:{}, usedCats:[], usedQ:[] };
+  S = saved || { code:newCode(), players:[], phase:"lobby", rounds:8, secs:20, level:"l", order:[], round:0, cur:null, scores:{}, usedCats:[], usedQ:[] };
   if (!S.level) S.level = "l";                    // alte Spielstände ohne Schwierigkeit
+  if (!(S.rounds >= ROUNDS_MIN && S.rounds <= ROUNDS_MAX)) S.rounds = ROUNDS_DEF;   // alte Spielstände hatten laps (Durchgänge)
+  delete S.laps;
   links = {}; seen = {};
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
@@ -1721,7 +1734,7 @@ function pickQuestions(catId){
 function startGame(){
   if (S.players.length < 1) return;
   const ids = shuffle(S.players.map(p=>p.id)), order = [];
-  for (let lap=0; lap<S.laps; lap++) order.push(...ids);
+  for (let k=0; k<S.rounds; k++) order.push(ids[k % ids.length]);   // reihum, bei Bedarf mehrfach
   S.order = order; S.round = 0; S.scores = {}; S.usedCats = []; S.usedQ = []; S.overAt = 0;
   S.players.forEach(p=>S.scores[p.id]=0);
   startRound();
@@ -1821,8 +1834,11 @@ function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)});
 function broadcast(){ for (const pid of Object.keys(links)) sendView(pid); }
 
 /* --- Beamer-Ansicht --- */
+let sliding = false, renderPending = false;     // Regler wird gerade gezogen: Lobby nicht neu aufbauen
 function renderHost(){
   if (!S) return;
+  if (sliding){ renderPending = true; return; }
+  const hadRange = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("rng");
   const header = h("header",{},
     h("div",{class:"brand"},"Besser", h("span",{},"wisser")),
     h("div",{class:"row"},
@@ -1833,7 +1849,9 @@ function renderHost(){
   );
   const body = S.phase === "lobby" ? hostLobby() : S.phase === "over" ? hostOver()
     : S.phase === "choose" ? hostChoose() : S.phase === "summary" ? hostSummary() : hostQuestion();
+  renderPending = false;
   hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, S.phase === "over" ? null : nowLine(), body)));
+  if (hadRange && S.phase === "lobby"){ const r = hostRoot.querySelector(".rng"); if (r) r.focus(); }   // Pfeiltasten weiter möglich
   hostAnnounce();
 }
 
@@ -1907,7 +1925,16 @@ function hostLobby(){
   const offline = S.players.filter(p=>!online(p.id));
   const ready = enough && !offline.length;
   const seg = (opts, cur, set) => h("div",{class:"seg"}, opts.map(([val,label]) => h("button",{class:cur===val?"on":"", "aria-pressed":cur===val?"true":"false", onclick:act(()=>set(val))}, label)));
-  const rounds = n * S.laps;
+  const rulesText = () => `Reihum wählt jemand eine von drei Kategorien, dann kommen ${PER_CAT} Fragen für alle. Wer wählt, wechselt jede Runde. Die Frage steht kurz allein da, dann habt ihr ${S.secs} Sekunden für eine von vier Antworten. Jede richtige Antwort gibt 1 Punkt, Tempo zählt nicht. Das sind ${plural(S.rounds,"Runde","Runden")} mit ${S.rounds*PER_CAT} Fragen.`;
+  const rng = h("input",{type:"range",class:"rng",min:ROUNDS_MIN,max:ROUNDS_MAX,step:1,value:S.rounds,"aria-label":"Anzahl Runden"});
+  const rngNum = h("span",{class:"rngnum"}, plural(S.rounds,"Runde","Runden"));
+  const rules = h("p",{class:"muted rules"}, rulesText());
+  rng.addEventListener("pointerdown", ()=>{ sliding = true; });
+  const endSlide = () => { if (!sliding) return; sliding = false; if (renderPending) renderHost(); };
+  window.addEventListener("pointerup", endSlide, {once:true});
+  rng.addEventListener("pointercancel", endSlide);
+  rng.addEventListener("input", ()=>{ S.rounds = +rng.value; rngNum.textContent = plural(S.rounds,"Runde","Runden"); rules.textContent = rulesText(); });
+  rng.addEventListener("change", ()=>{ S.rounds = +rng.value; save(); broadcast(); if (!sliding) renderHost(); });
   return h("div",{class:"lobby"},
     h("div",{class:"stack"},
       qr,
@@ -1921,13 +1948,12 @@ function hostLobby(){
       h("div",{class:"strip"}),
       netNote(),
       h("div",{class:"row"}, h("span",{class:"kicker"},"Runden"),
-        seg([[1,"Jede:r wählt 1×"],[2,"Jede:r wählt 2×"]], S.laps, v=>S.laps=v)),
+        h("div",{class:"rngbox"}, rng, rngNum)),
       h("div",{class:"row"}, h("span",{class:"kicker"},"Zeit pro Frage"),
         seg([[15,"15 s"],[20,"20 s"],[30,"30 s"]], S.secs, v=>S.secs=v)),
       h("div",{class:"row"}, h("span",{class:"kicker"},"Schwierigkeit"),
         seg(Object.entries(LEVELS), S.level, v=>S.level=v)),
-      h("p",{class:"muted rules"}, `Reihum wählt jede Person eine von drei Kategorien, dann kommen ${PER_CAT} Fragen für alle. Die Frage steht kurz allein da, dann habt ihr ${S.secs} Sekunden für eine von vier Antworten. Jede richtige Antwort gibt 1 Punkt, Tempo zählt nicht.`
-        + (n ? ` Das sind ${plural(rounds,"Runde","Runden")} mit ${rounds*PER_CAT} Fragen.` : "")),
+      rules,
       h("div",{class:"slots"},
         S.players.map(p => h("div",{class:"slot"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name,
           h("button",{class:"x",title:`${p.name} entfernen`,"aria-label":`${p.name} entfernen`,onclick:act(()=>{ S.players = S.players.filter(q=>q.id!==p.id); })},"×"))),

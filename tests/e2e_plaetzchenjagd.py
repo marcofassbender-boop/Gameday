@@ -60,6 +60,44 @@ with sync_playwright() as p:
     pg.keyboard.press("a"); pg.wait_for_timeout(150)
     check(pg.evaluate("G.players['demo-1'].next") == "l", "Taste A steuert Ben nach links")
 
+    # Steuerung verzeihend: Kurven-Toleranz, Vormerken, schräger Stick
+    pg.evaluate("""(()=>{ G.snow.forEach(s=>{ s.mode='house'; s.wait=99; s.p=0; }); for (const r of Object.values(G.players)) r.inv = 99;
+      const open=(x,y)=>passable(G.players['demo-0'],x,y);
+      for (let y=1;y<MH-1;y++) for (let x=2;x<MW-3;x++)
+        if (open(x-1,y)&&open(x,y)&&open(x+1,y)&&open(x,y-1)&&!open(x+1,y-1)){ window.__X={x,y}; return; } })()""")
+    X = pg.evaluate("window.__X")
+    check(bool(X), f"Kreuzung mit Abzweig nach oben gefunden ({X})")
+    late = pg.evaluate("""(()=>{ const r=G.players['demo-0'], {x,y}=window.__X;
+      Object.assign(r,{state:'play', ix:x, iy:y, p:.3, dir:'r', next:'r', moving:true}); const t0=r.turns;
+      setDir('demo-0','u'); return {dir:r.dir, ix:r.ix, iy:r.iy, p:r.p, turned:r.turns-t0}; })()""")
+    check(late["dir"] == "u" and late["ix"] == X["x"] and late["iy"] == X["y"] and abs(late["p"] - .3) < 1e-9 and late["turned"] == 1,
+          f"Kurven-Toleranz: 0.3 Felder hinter der Kreuzung biegt er dort noch ab ({late})")
+    miss = pg.evaluate("""(()=>{ const r=G.players['demo-0'], {x,y}=window.__X;
+      Object.assign(r,{state:'play', ix:x, iy:y, p:.6, dir:'r', next:'r', moving:true});
+      setDir('demo-0','u'); return {dir:r.dir, next:r.next, ix:r.ix}; })()""")
+    check(miss["dir"] == "r" and miss["next"] == "u", f"Zu spät (0.6 Felder): kein Abbiegen, Richtung bleibt vorgemerkt ({miss})")
+    pg.wait_for_timeout(250)
+    check(pg.locator(".mini").nth(0).locator(".arr.u.on.wait").count() == 1, "Handy: vorgemerkter Pfeil leuchtet und blinkt")
+    check(wait(pg, "G.players['demo-0'].dir === 'u' || !G.players['demo-0'].moving", 6000) and pg.evaluate("G.players['demo-0'].dir") == "u"
+          and pg.evaluate("G.players['demo-0'].ix") != X["x"], "Vorgemerkte Abbiegung wird an der nächsten passenden Kreuzung ausgeführt")
+    pg.wait_for_timeout(250)
+    check(pg.locator(".mini").nth(0).locator(".arr.u.on").count() == 1 and pg.locator(".mini").nth(0).locator(".arr.wait").count() == 0,
+          "Handy: nach dem Abbiegen hört der Pfeil auf zu blinken")
+    diag = pg.evaluate("""(()=>{ const r=G.players['demo-0'], {x,y}=window.__X, out=[];
+      Object.assign(r,{ix:x-1, iy:y, p:.7, dir:'r', next:'r', moving:true});
+      setDir('demo-0','r','u'); out.push(r.next); r.next='r'; setDir('demo-0','u','r'); out.push(r.next);
+      r.next='r'; setDir('demo-0','l','u'); out.push(r.dir); return out; })()""")
+    check(diag[:2] == ["u", "u"] and diag[2] == "l", f"Schräger Stick: Abbiegung gewinnt, klar rückwärts kehrt um ({diag})")
+    # Joystick schräg nach rechts oben ziehen, während der Wichtel nach rechts läuft -> oben vorgemerkt
+    pg.evaluate("""(()=>{ const r=G.players['demo-0'], {x,y}=window.__X; Object.assign(r,{ix:x-1, iy:y, p:.7, dir:'r', next:'r', moving:true}); })()""")
+    pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + bb["width"]*.2, cy - bb["height"]*.22, steps=3)
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("G.players['demo-0'].next") == "u", "Joystick schräg rechts-oben bei Lauf nach rechts merkt oben vor")
+    pg.mouse.up(); pg.wait_for_timeout(100)
+    check(pg.evaluate("G.players['demo-0'].next") == "u" or pg.evaluate("G.players['demo-0'].dir") == "u", "Loslassen überschreibt die vorgemerkte Richtung nicht")
+    pg.evaluate("(()=>{ G.snow.forEach(s=>{ s.wait=0; }); for (const r of Object.values(G.players)) r.inv = 0; })()")
+    check(abs(pg.evaluate("lvlSpeed().me") - 5.2) < 1e-9, "Tempo Level 1: 5.2 Felder/s")
+
     # Bots spielen lassen: Punkte steigen, Krümel werden weniger
     before = pg.evaluate("G.crumbs.size")
     pg.get_by_text("Bots: aus").click()

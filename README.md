@@ -1,6 +1,6 @@
 # Spieleabend 🎄
 
-Web-App für einen Weihnachts-Spieleabend mit sieben Mini-Partyspielen. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Build-Schritt: reines HTML/JS. Laptop und Handys sind über einen kleinen eigenen Relay-Server verbunden (Cloudflare Worker, Ordner `relay/`, Anleitung in `docs/relay.md`).
+Web-App für einen Weihnachts-Spieleabend mit acht Mini-Partyspielen. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Build-Schritt: reines HTML/JS. Laptop und Handys sind über einen kleinen eigenen Relay-Server verbunden (Cloudflare Worker, Ordner `relay/`, Anleitung in `docs/relay.md`).
 
 ## Spiele
 | Datei | Spiel |
@@ -12,6 +12,7 @@ Web-App für einen Weihnachts-Spieleabend mit sieben Mini-Partyspielen. Der Lapt
 | `plaetzchenjagd.html` | Plätzchenjagd (Labyrinth, Handy als Joystick) |
 | `blitzrechner.html` | Blitzrechner (Kopfrechnen) |
 | `pixelpuck.html` | Pixelpuck (Paddle-Ball) |
+| `hinweis-ratespiel.html` | Hinweis-Ratespiel (7 Hinweise, mit oder ohne Quizmaster). Braucht `raetsel-katalog.json` und `assets/raetsel/` |
 
 Gemeinsam genutzt: `arcade.css`, `arcade.js`, `terms.js`, `relay.js`.
 
@@ -29,6 +30,6 @@ Dann http://localhost:8000 öffnen. Ohne Handys testen: „Demo ohne Handys“ o
 Der Relay-Server läuft schon bei Cloudflare, seine Adresse steht in `relay.js` (Details in `docs/relay.md`). `relay.js` muss mit veröffentlicht werden.
 
 ## Weitere Infos
-- `docs/` – Spezifikationen zu Trust Me Baby und Pixelpuck
+- `docs/` – Spezifikationen zu Trust Me Baby, Pixelpuck und Hinweis-Ratespiel
 - `tests/` – End-to-End-Tests (Python)
 - `CLAUDE.md` – Projektregeln und Speicher-Schlüssel

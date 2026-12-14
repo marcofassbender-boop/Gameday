@@ -21,6 +21,24 @@ def main():
         pg.click("text=Demo ohne Handys")
         pg.wait_for_timeout(800)
         pg.screenshot(path=str(SHOTS / "qz_1_lobby.png"))
+        # Rundenzahl: Regler 3 bis 12, Standard 8, Zahl und Regeltext live, kein Neuaufbau beim Ziehen
+        rng = pg.locator(".demo-main input.rng")
+        assert rng.get_attribute("min") == "3" and rng.get_attribute("max") == "12"
+        assert pg.evaluate("S.rounds") == 8 and rng.input_value() == "8"
+        assert "8 Runden" in pg.inner_text(".demo-main .rngnum") and "24 Fragen" in pg.inner_text(".demo-main .rules")
+        rng.focus()
+        pg.keyboard.press("ArrowLeft")
+        assert pg.evaluate("S.rounds") == 7
+        assert pg.evaluate("document.activeElement.classList.contains('rng')"), "Regler behält Fokus für Pfeiltasten"
+        pg.evaluate("document.querySelector('.demo-main input.rng').dataset.keep = '1'; sliding = true")
+        pg.evaluate("const r = document.querySelector('.demo-main input.rng'); r.value = 5; r.dispatchEvent(new Event('input',{bubbles:true}))")
+        pg.evaluate("renderHost()")        # z. B. Online-Status-Timer mitten im Ziehen
+        assert pg.evaluate("document.querySelector('.demo-main input.rng').dataset.keep") == "1", "Regler darf beim Ziehen nicht ersetzt werden"
+        assert "5 Runden" in pg.inner_text(".demo-main .rngnum") and "15 Fragen" in pg.inner_text(".demo-main .rules")
+        pg.evaluate("sliding = false; renderHost()")
+        rng.fill("3")
+        assert pg.evaluate("S.rounds") == 3 and "3 Runden" in pg.inner_text(".demo-main .rngnum")
+        assert pg.evaluate("JSON.parse(localStorage.getItem('qz-host-v1-demo')).rounds") == 3
         pg.click('.demo-main .seg button:has-text("Schwer")')
         assert pg.evaluate("S.level") == "s"
         pg.click(".demo-main button[data-enter]")
@@ -80,6 +98,8 @@ def main():
             pg.click(".demo-main button[data-enter]")
             pg.wait_for_timeout(300)
         assert len(cats) == 2, cats
+        assert pg.evaluate("S.order.length") == 3 and len(set(pg.evaluate("S.order"))) == 3, "3 Runden, 3 verschiedene Wählende"
+        assert pg.evaluate("roundKicker()") == "Runde 3 von 3"
         total = pg.evaluate("Object.values(S.scores).reduce((a,b)=>a+b,0)")
         right = pg.evaluate("S.usedQ.length")
         assert right == 6, right
@@ -110,6 +130,16 @@ def main():
         pg.wait_for_function("document.querySelector('.demo-side').innerText.includes('Du hast gewonnen')", timeout=8000)
         assert "Platz 2" in pg.inner_text(".demo-side")
         pg.screenshot(path=str(SHOTS / "qz_9_ende.png"))
+        # Reihenfolge: zyklisch, 3 Personen und 8 Runden = 3/3/2; Migration alter Stände (laps)
+        pg.evaluate("S = {...S, players: S.players.slice(0,3), rounds: 8, phase: 'lobby'}; startGame()")
+        order = pg.evaluate("S.order")
+        assert len(order) == 8 and order[:3] == order[3:6] and len(set(order[:3])) == 3, order
+        assert sorted(order.count(x) for x in set(order)) == [2, 3, 3]
+        pg.evaluate("""localStorage.setItem('qz-host-v1-demo', JSON.stringify({code:'ABCD', players:[], phase:'lobby', laps:2, secs:20, level:'l', order:[], round:0, cur:null, scores:{}, usedCats:[], usedQ:[]}))""")
+        pg.reload()
+        pg.click("text=Demo ohne Handys")
+        pg.wait_for_selector(".demo-main input.rng")
+        assert pg.evaluate("S.rounds") == 8 and pg.evaluate("'laps' in S") is False
         b.close()
     assert not errors, errors
     print("ok, Kategorien:", cats, "Punkte gesamt:", total)

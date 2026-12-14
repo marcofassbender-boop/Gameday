@@ -107,6 +107,10 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .stick .arr.on{opacity:1;filter:drop-shadow(0 0 8px var(--gold)) brightness(1.4)}
 .stick .arr.u.on{border-bottom-color:var(--gold)} .stick .arr.d.on{border-top-color:var(--gold)}
 .stick .arr.l.on{border-right-color:var(--gold)} .stick .arr.r.on{border-left-color:var(--gold)}
+/* vorgemerkte Abbiegung: blinkt, bis der Wichtel an der nächsten Kreuzung abbiegt */
+.stick .arr.on.wait{animation:arrwait .44s steps(2,jump-none) infinite}
+@keyframes arrwait{0%{opacity:1}100%{opacity:.35;filter:none}}
+@media (prefers-reduced-motion: reduce){ .stick .arr.on.wait{animation:none;filter:drop-shadow(0 0 14px var(--gold)) brightness(1.7)} }
 .knob{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--kc,#ff4fa8) 30%,color-mix(in srgb,var(--kc,#ff4fa8) 55%,#000) 100%);
   box-shadow:0 6px 0 rgba(0,0,0,.35),0 0 24px color-mix(in srgb,var(--kc,#ff4fa8) 70%,transparent);transition:transform .12s ease-out}
@@ -305,9 +309,10 @@ function newGame(){
 }
 function freshRunner(p, k){
   return { id:p.id, k, snow:false, ix:SPAWN.x, iy:SPAWN.y, p:0, dir:k%2?"r":"l", next:null, moving:false,
-           score:0, lives:LIVES, state:"play", t:0, inv:0, chain:0, caught:0, eatenSnow:0 };
+           score:0, lives:LIVES, state:"play", t:0, inv:0, chain:0, caught:0, eatenSnow:0, turns:0 };
 }
-function lvlSpeed(){ const L = Math.min(G.level, 6); return { me: 6.2 + .2*L, snow: 5.1 + .35*L, fright: 3.4, home: 12 }; }
+// Tempo in Feldern/s. Level 1: Wichtel 5.2, Schneemann 4.4 (vorher 6.4 / 5.45); Verhältnis bleibt etwa gleich.
+function lvlSpeed(){ const L = Math.min(G.level, 6); return { me: 5.0 + .2*L, snow: 4.1 + .3*L, fright: 2.8, home: 12 }; }
 function resetActors(){
   for (const r of Object.values(G.players)){
     if (r.state === "out") continue;
@@ -349,7 +354,10 @@ function snowChoose(s){
   s.dir = pick;
 }
 function runnerChoose(r){
-  if (r.next && passable(r, r.ix+DX[r.next], r.iy+DY[r.next])) r.dir = r.next;
+  if (r.next && r.next !== r.dir && passable(r, r.ix+DX[r.next], r.iy+DY[r.next])){
+    if (r.dir) r.turns++;          // fürs Handy: kurz vibrieren, wenn wirklich abgebogen wird
+    r.dir = r.next;
+  }
   eatAt(r, r.ix, r.iy);
 }
 function eatAt(r, x, y){
@@ -365,12 +373,23 @@ function eatAt(r, x, y){
 }
 function pop(text, x, y, color){ G.pops.push({text, x, y, color, t:1.2}); }
 
-function setDir(pid, d){
+/* Kurven-Toleranz: Kommt eine Abbiegung bis CORNER Felder NACH der Kreuzungsmitte an (Relay-Latenz,
+   knapp verpasst), biegt der Wichtel trotzdem dort ab. Der schon gelaufene Rest wird in die neue
+   Richtung mitgenommen (kein Rückruck, keine geschenkte Strecke). */
+const CORNER = .4;
+/* d = Hauptrichtung des Sticks. alt = zweite Richtung, wenn der Stick schräg steht: Dann gewinnt die,
+   die NICHT die aktuelle Laufrichtung ist, also die Abbiegung. So kann man eine Kurve „vorhalten“.
+   late = false für Bots (die planen ein Feld voraus und sollen nicht nachträglich abbiegen). */
+function setDir(pid, d, alt, late = true){
   if (!G || !DX.hasOwnProperty(d)) return;
   const r = G.players[pid]; if (!r || r.state === "out") return;
+  if (alt && DX.hasOwnProperty(alt) && DX[alt]*DX[d] + DY[alt]*DY[d] === 0 && r.dir && d === r.dir) d = alt;
   r.next = d;
-  if (r.state === "play" && r.moving && r.p > 0 && d === OPP[r.dir]){   // sofort umkehren, auch mitten im Gang
+  if (r.state !== "play" || !r.moving || r.p <= 0 || !r.dir || d === r.dir) return;
+  if (d === OPP[r.dir]){   // sofort umkehren, auch mitten im Gang
     r.ix = wrapX(r.ix + DX[r.dir]); r.iy += DY[r.dir]; r.p = 1 - r.p; r.dir = d;
+  } else if (late && r.p <= CORNER && passable(r, r.ix+DX[d], r.iy+DY[d])){
+    r.dir = d; r.turns++;  // ix/iy bleiben die Kreuzung (auch im Tunnel schon gewrappt), p läuft in der neuen Richtung weiter
   }
 }
 
@@ -507,6 +526,18 @@ function drawElf(c, x, y, k, dir, t, ghost){
   c.fillStyle = "#ff8a8a"; c.beginPath(); c.arc(cx + ex*.6, cy + r*.38 + ey*.5, r*.1, 0, 7); c.fill();  // Nase
   c.restore();
 }
+// Kleiner Pfeil in Spielerfarbe: diese Abbiegung ist vorgemerkt und kommt an der nächsten passenden Kreuzung
+function drawTurnMark(c, r, t){
+  const dx = DX[r.next], dy = DY[r.next], o = r.next === "u" ? 1 : .78;   // nach oben über der Mütze
+  const cx = (posX(r)+.5)*T + dx*T*o, cy = (posY(r)+.5)*T + dy*T*o;
+  const s = T*.2, px = -dy, py = dx;            // px/py: quer zur Pfeilrichtung
+  c.save();
+  c.globalAlpha = .65 + .35*Math.sin(t*14);
+  c.fillStyle = PCOL[r.k]; c.strokeStyle = "#0f050d"; c.lineWidth = Math.max(1.5, T*.06); c.lineJoin = "round";
+  c.beginPath(); c.moveTo(cx + dx*s, cy + dy*s); c.lineTo(cx - dx*s*.6 + px*s, cy - dy*s*.6 + py*s); c.lineTo(cx - dx*s*.6 - px*s, cy - dy*s*.6 - py*s); c.closePath();
+  c.stroke(); c.fill();
+  c.restore();
+}
 function drawSnowman(c, s, t){
   const x = posX(s), y = posY(s) + (s.mode === "house" ? Math.sin(s.bob*4)*.12 : 0);
   const cx = (x+.5)*T, cy = (y+.5)*T;
@@ -573,13 +604,15 @@ function draw(t){
       continue;
     }
     drawElf(c, posX(r), posY(r), r.k, r.dir, r.moving ? t : 0, blink);
+    if (r.next && r.dir && r.next !== r.dir) drawTurnMark(c, r, t);
   }
   // Namen über den Wichteln
   c.font = `700 ${Math.max(10, T*.48)}px "DM Sans",sans-serif`; c.textAlign = "center"; c.textBaseline = "bottom";
   for (const r of Object.values(G.players)){
     if (r.state === "out") continue;
     const p = player(r.id); if (!p) continue;
-    const x = (posX(r)+.5)*T, y = posY(r)*T - T*.25;
+    const lift = r.state === "play" && r.next === "u" && r.dir && r.dir !== "u" ? T*.6 : 0;   // Platz für den Abbiege-Pfeil nach oben
+    const x = (posX(r)+.5)*T, y = posY(r)*T - T*.25 - lift;
     c.lineWidth = 3; c.strokeStyle = "#0f050d"; c.strokeText(p.name.slice(0,12), x, y);
     c.fillStyle = PCOL[r.k]; c.fillText(p.name.slice(0,12), x, y);
   }
@@ -685,7 +718,7 @@ function onHostMsg(pid, msg, reply){
     } else if (p && p.name !== name){ p.name = name; save(); if (S.phase === "lobby") renderHost(); }
     delete sentView[pid]; pushViews();
   }
-  else if (msg.t === "dir") setDir(pid, msg.d);
+  else if (msg.t === "dir") setDir(pid, msg.d, msg.alt);
 }
 
 /* Handy-Ansicht: nur das Nötigste, nur bei Änderung senden */
@@ -701,7 +734,8 @@ function viewFor(pid){
   if (!r) return { ...base, screen:"late" };
   const rank = ranking().findIndex(x=>x.id===pid) + 1;
   if (G.phase === "over") return { ...base, screen:"over", score:r.score, rank, of:ranking().length, best:(G.bestPos||{})[pid] || 0 };
-  return { ...base, screen:"play", score:r.score, lives:r.lives, state:r.state, phase:G.phase, level:G.level, fright:G.fright > 0, caught:r.caught };
+  return { ...base, screen:"play", score:r.score, lives:r.lives, state:r.state, phase:G.phase, level:G.level, fright:G.fright > 0, caught:r.caught,
+           dir:r.dir, nx:r.next, turns:r.turns };
 }
 function pushViews(){
   if (!S) return;
@@ -885,14 +919,14 @@ function botSteer(r){
       let cur = i, first = null; while (prev.get(cur) !== start && prev.get(cur) != null) cur = prev.get(cur);
       first = cur; const fx = first % MW, fy = (first / MW) | 0;
       const d = DIRS.find(d => wrapX(ax+DX[d]) === fx && ay+DY[d] === fy);
-      if (d && d !== r.next) setDir(r.id, d);
+      if (d && d !== r.next) setDir(r.id, d, null, false);
       return;
     }
     for (const d of DIRS){ const nx = wrapX(x+DX[d]), ny = y+DY[d], ni = ny*MW + nx;
       if (prev.has(ni) || !passable(r, nx, ny) || (danger.has(ni) && i === start)) continue; prev.set(ni, i); q.push([nx, ny]); }
   }
   const ok = DIRS.filter(d=>passable(r, ax+DX[d], ay+DY[d]));
-  if (ok.length) setDir(r.id, ok[Math.floor(Math.random()*ok.length)]);
+  if (ok.length) setDir(r.id, ok[Math.floor(Math.random()*ok.length)], null, false);
 }
 
 /* =====================================================================
@@ -903,6 +937,7 @@ function playerApp(code, opt={}){
   let pid = opt.pid || ps.get("pj-pid"); if (!pid){ pid = rid(); ps.set("pj-pid", pid); }
   let name = opt.name || ps.get("pj-name") || "";
   let view = null, connected = false, client = null, scr = "", pad = null, dir = null, lastCaught = null, wake = null;
+  let lastTurns = null, guess = null, guessUntil = 0;   // Anzeige der vorgemerkten Abbiegung
 
   function shell(...content){
     return h("div",{class:"phone"},
@@ -933,11 +968,19 @@ function playerApp(code, opt={}){
     render();
   }
   function hello(){ client.send({t:"hello", name}); }
-  function steer(d){
-    if (d === dir) return;
-    dir = d; client.send({t:"dir", d});
-    if (pad) pad.querySelectorAll(".arr").forEach(a=>a.classList.toggle("on", a.dataset.d === d));
-    if (navigator.vibrate && !opt.demo) navigator.vibrate(12);
+  // d = Hauptrichtung, alt = zweite Richtung bei schrägem Stick (der Laptop nimmt davon die Abbiegung).
+  // Nur bei echter Änderung senden; schräg zählt als Paar, damit Wackeln um 45° nichts überschreibt.
+  function steer(d, alt){
+    const key = alt ? [d, alt].sort().join("") : d;
+    if (key === dir) return;
+    dir = key; client.send(alt ? {t:"dir", d, alt} : {t:"dir", d});
+    // Sofort zeigen, was der Laptop daraus macht (gleiche Regel wie setDir), bis seine Antwort da ist
+    const cur = view && view.dir;
+    guess = alt && cur === d ? alt : d; guessUntil = Date.now() + 600;
+    showArrows(guess, guess !== cur);
+  }
+  function showArrows(nx, wait){
+    if (pad) pad.querySelectorAll(".arr").forEach(a=>{ const on = a.dataset.d === nx; a.classList.toggle("on", on); a.classList.toggle("wait", on && !!wait); });
   }
 
   function render(){
@@ -965,7 +1008,7 @@ function playerApp(code, opt={}){
   }
 
   function buildPad(){
-    dir = null; lastCaught = view.caught;
+    dir = null; lastCaught = view.caught; lastTurns = view.turns; guess = null;
     const knob = h("div",{class:"knob",style:`--kc:${PCOL[view.k]}`});
     const stick = h("div",{class:"stick",role:"application","aria-label":"Joystick: ziehen oder auf einen Pfeil tippen"},
       ["u","d","l","r"].map(d=>h("i",{class:"arr "+d,"data-d":d})), knob);
@@ -976,16 +1019,21 @@ function playerApp(code, opt={}){
       h("div",{class:"pad"}, stick, h("div",{class:"info"}, f.who, f.pts, f.lives, f.st, tools), h("div",{class:"turnhint"},"↻ Handy quer halten")));
     pad._f = f;
     // Joystick: Richtung aus dem Winkel zur Mitte, Totzone in der Mitte
-    let active = null;
+    // Schräg (ca. 27° bis 63°, mit Hysterese gegen Flattern) werden beide Richtungen geschickt.
+    let active = null, diag = false;
     const move = e => {
       const b = stick.getBoundingClientRect(), R = b.width/2;
       let dx = e.clientX - (b.left + R), dy = e.clientY - (b.top + R);
       const len = Math.hypot(dx, dy), max = R*.5;
       if (len > max){ dx *= max/len; dy *= max/len; }
       knob.style.transform = `translate(${dx}px,${dy}px)`;
-      if (len > R*.16) steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u"));
+      if (len <= R*.16) return;
+      const ax = Math.abs(dx), ay = Math.abs(dy), hz = dx > 0 ? "r" : "l", vt = dy > 0 ? "d" : "u";
+      const ratio = Math.min(ax, ay) / Math.max(ax, ay);
+      diag = diag ? ratio > .36 : ratio > .5;
+      steer(ax > ay ? hz : vt, diag ? (ax > ay ? vt : hz) : null);
     };
-    stick.addEventListener("pointerdown", e => { active = e.pointerId; try{ stick.setPointerCapture(e.pointerId); }catch(_){} knob.classList.add("drag"); move(e); keepAwake(); e.preventDefault(); });
+    stick.addEventListener("pointerdown", e => { active = e.pointerId; diag = false; try{ stick.setPointerCapture(e.pointerId); }catch(_){} knob.classList.add("drag"); move(e); keepAwake(); e.preventDefault(); });
     stick.addEventListener("pointermove", e => { if (e.pointerId === active) move(e); });
     const end = e => { if (e.pointerId !== active) return; active = null; knob.classList.remove("drag"); knob.style.transform = ""; };
     stick.addEventListener("pointerup", end); stick.addEventListener("pointercancel", end);
@@ -1011,6 +1059,11 @@ function playerApp(code, opt={}){
       if (navigator.vibrate && !opt.demo) navigator.vibrate([90,50,160]);
     }
     lastCaught = v.caught;
+    // vorgemerkte Abbiegung: Pfeil leuchtet, blinkt bis zur Kreuzung; beim echten Abbiegen kurz vibrieren
+    if (guess && (v.nx === guess || Date.now() >= guessUntil)) guess = null;   // Laptop hat's bestätigt (oder Antwort bleibt aus)
+    if (!guess) showArrows(v.nx, v.nx && v.dir && v.nx !== v.dir);
+    if (lastTurns != null && v.turns > lastTurns && navigator.vibrate && !opt.demo) navigator.vibrate(18);
+    lastTurns = v.turns;
   }
   function goFull(){
     const el = document.documentElement;

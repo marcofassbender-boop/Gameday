@@ -76,6 +76,16 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .m-quiz i b{font:800 24px/1 var(--display)}
 .m-quiz i.ok{outline:4px solid var(--ink);outline-offset:3px}
 .m-quiz i.dark{color:#1b1407}
+.m-hint{background:#2443e8;background-image:radial-gradient(circle at 100% 0,#ffcc1f 0 22%,transparent 22.5%),radial-gradient(circle at 0 100%,#ff3d2e 0 18%,#ff8a1c 18% 26%,transparent 26.5%);grid-template-columns:1fr auto;gap:8px;padding:18px max(18px,calc(50% - 190px));align-content:center}
+.m-hint i{font-style:normal;border:3px solid #141c6e;background:#fff1d6;color:#141c6e;border-radius:10px}
+.m-hint .bar{grid-column:1/-1;display:flex;align-items:center;gap:5px;background:#38b8ff;font:700 12px "Space Mono",ui-monospace,monospace;padding:4px 8px;text-transform:uppercase}
+.m-hint .bar b{width:10px;height:10px;border:2px solid #141c6e;border-radius:50%;background:#ff3d2e}
+.m-hint .bar b+b{background:#ffcc1f}
+.m-hint .steps{grid-column:1/-1;display:flex;gap:4px;border:0;background:transparent}
+.m-hint .steps b{width:22px;height:22px;display:grid;place-items:center;border:2px solid #141c6e;border-radius:50%;background:#fffaf0;color:#141c6e;font:700 11px "Space Mono",ui-monospace,monospace}
+.m-hint .steps b.d{background:#1d2aa8;color:#fff}.m-hint .steps b.n{background:#ffcc1f}
+.m-hint .txt{background:#fffaf0;font:800 18px/1.2 "DM Sans",system-ui,sans-serif;padding:12px;box-shadow:5px 5px 0 #141c6e;border-left:10px solid #38b8ff}
+.m-hint .pts{align-self:start;background:#ff3d2e;color:#fff;font:700 13px "Space Mono",ui-monospace,monospace;padding:8px;border-radius:999px;box-shadow:4px 4px 0 #141c6e;transform:rotate(-3deg)}
 .m-calc{background:#14060f;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;padding:14px max(14px,calc(50% - 150px))}
 .m-calc i{display:grid;place-items:center;font:400 15px/1 "Press Start 2P",ui-monospace,monospace;font-style:normal;color:var(--ink);background:#2a1024;border-radius:4px}
 .m-calc i.scr{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;padding:0 12px;background:#050104;color:var(--muted);font-size:16px}
@@ -533,7 +543,9 @@ function hostHome(){
             hubTile("calc", "Blitzrechner", "Kopfrechnen · ab 1 Person.", " Fünf Level von 7 × 6 bis zu Rätseln mit x, y und z. Wer zuerst die richtige Zahl ins Handy tippt, holt die Punkte.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"blitzrechner.html"},"Spiel öffnen"))),
             hubTile("pp", "Pixelpuck", "Paddle-Duell · ab 1 Person.", " 1 gegen 1, 2 gegen 2 oder vier Tore, Bots füllen Lücken. Das Handy ist der Schieber, wer gewinnt, bleibt an der Platte.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"pixelpuck.html"},"Spiel öffnen")))
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"pixelpuck.html"},"Spiel öffnen"))),
+            hubTile("hint", "Hinweis-Ratespiel", "Raten · ab 2 Personen.", " Sieben Hinweise, vom schwersten zum leichtesten. Wer früh richtig tippt oder buzzert, holt mehr Punkte. Auch mit Quizmaster.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"hinweis-ratespiel.html"},"Spiel öffnen")))
           )
         )
       )
@@ -576,6 +588,12 @@ function hubMotif(kind){
   else if (kind === "pp"){       // Oszilloskop-Feld: Mittellinie, zwei Schläger, Puck
     const rows = ["...............","...............","l.............r","l.............r","l...........p.r","...............","..............."];
     rows.forEach(r=>[...r].forEach(c=>cells.push(h("i",{class:c==="l"||c==="r"?"pad":c==="p"?"puck":""}))));
+  }
+  else if (kind === "hint"){     // Spielfenster auf dem blauen Schreibtisch: Hinweis 3 von 7
+    cells.push(h("i",{class:"bar"}, h("b"), h("b"), "hinweis_3.txt"));
+    cells.push(h("i",{class:"steps"}, [1,2,3,4,5,6,7].map(k => h("b",{class:k<3?"d":k===3?"n":""}, k))));
+    cells.push(h("i",{class:"txt"}, "Hat einen Bassisten namens Floh"));
+    cells.push(h("i",{class:"pts"}, "5 Punkte"));
   }
   else if (kind === "calc"){     // Aufgabe plus Zahlenfeld wie auf dem Handy
     cells.push(h("i",{class:"scr"}, "7 × 6 = ", h("b",{},"42")));
