@@ -15,14 +15,14 @@ Entscheidungen von Marco (11.12.2026):
 | Datei | Wer | Inhalt |
 |---|---|---|
 | `<script id="engine">` in `pixelpuck.html` | Engine-Agent | Simulation, Bots, Zeichnen aufs Canvas. Kein DOM außer dem übergebenen Canvas-Kontext, kein Netz, kein Storage. Setzt `window.PPEngine`. Liegt eingebettet in `pixelpuck.html` (früher eigene Datei `pixelpuck-engine.js`, entfernt); Änderungen an der Engine direkt dort machen. |
-| `pixelpuck.html` | Shell-Agent | Startbildschirm, Lobby, König der Platte, Netz (PeerJS/BroadcastChannel), Handy-Schieber, Demo-Modus, Look der Seite. Enthält die Engine inline. |
+| `pixelpuck.html` | Shell-Agent | Startbildschirm, Lobby, König der Platte, Netz (Relay-Server/BroadcastChannel), Handy-Schieber, Demo-Modus, Look der Seite. Enthält die Engine inline. |
 | Integration | Integrations-Agent | Engine in `pixelpuck.html` einbetten (`<script id="engine">`, erledigt), damit nichts fehlen kann; Kachel in `index.html`, Test `tests/e2e_pixelpuck.py`, `CLAUDE.md` ergänzen. |
 
 Recherche mit Zahlen: `/private/tmp/claude-501/s/489795316890/scratchpad/pixelpuck-research.md` (wenn vorhanden lesen; diese Spezifikation geht vor).
 
 ## Gemeinsame Projektregeln (aus CLAUDE.md)
-- Vanilla JS, kein Build, kein Backend. PeerJS 1.5.4 + qrcode-generator 1.4.4 per CDN wie in `plaetzchenjagd.html`.
-- Namensräume: localStorage `pp-…` (`pp-host-v1`, `pp-host-v1-demo`, `pp-pid`, `pp-name`, `pp-stats` = Siege/Serien der Abend-Tabelle), BroadcastChannel `pp-…`, PeerJS-Präfix `pixelpuck-xmas-`.
+- Vanilla JS, kein Build. Verbindung über `relay.js` (Relay-Server, `docs/relay.md`) + qrcode-generator 1.4.4 per CDN wie in `plaetzchenjagd.html`.
+- Namensräume: localStorage `pp-…` (`pp-host-v1`, `pp-host-v1-demo`, `pp-pid`, `pp-name`, `pp-stats` = Siege/Serien der Abend-Tabelle), BroadcastChannel `pp-…`, Raum-Präfix `pixelpuck-xmas-`.
 - Demo-Modus („Demo ohne Handys“) und Tab-Testmodus (`?local=1`) müssen funktionieren.
 - Link zurück zur Startseite (`index.html`). Werte von Spielenden nie als HTML einsetzen (`textContent` / `h()`-Helfer).
 - Oberfläche auf Deutsch.

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="relay.js"></script>
 <style>
 :root{
   --bg:#1a0b17; --bg2:#241020; --card:#220d1d; --line:#5a2a4e;
@@ -397,7 +397,7 @@ function taskEl(t, solved){
 }
 
 /* =====================================================================
-   Verbindung: PeerJS (echte Handys) oder BroadcastChannel (Testmodus)
+   Verbindung: eigener Relay-Server (relay.js, echte Handys) oder BroadcastChannel (Testmodus)
    ===================================================================== */
 function hostTransport(code, onMsg, onStatus){
   if (LOCAL){
@@ -406,15 +406,8 @@ function hostTransport(code, onMsg, onStatus){
     setTimeout(()=>onStatus("ready"),0);
     return { close(){ ch.close(); } };
   }
-  if (!window.Peer){ onStatus("nolib"); return {close(){}}; }
-  const peer = new Peer(PREFIX+code, {debug:0});
-  peer.on("open", ()=>onStatus("ready"));
-  peer.on("disconnected", ()=>{ onStatus("reconnecting"); setTimeout(()=>{ try{peer.reconnect();}catch(e){} },1500); });
-  peer.on("error", e => onStatus(e.type==="unavailable-id" ? "taken" : "error:"+e.type));
-  peer.on("connection", conn => {
-    conn.on("data", d => { if(d && d.from) onMsg(d.from, d.msg, m => { try{ if(conn.open) conn.send(m); }catch(e){} }); });
-  });
-  return { close(){ try{peer.destroy();}catch(e){} } };
+  if (!window.RelayNet){ onStatus("nolib"); return {close(){}}; }
+  return RelayNet.host(PREFIX+code, onMsg, onStatus);
 }
 function clientTransport(code, pid, onMsg, onStatus){
   if (LOCAL){
@@ -423,29 +416,8 @@ function clientTransport(code, pid, onMsg, onStatus){
     setTimeout(()=>onStatus(true),0);
     return { send: m => ch.postMessage({dir:"up",from:pid,msg:m}) };
   }
-  let peer=null, conn=null, retry=null;
-  function connect(){
-    clearTimeout(retry);
-    if (!window.Peer){ onStatus(false); return; }
-    const old = peer; peer = null; conn = null;         // Ereignisse alter Verbindungen ab hier ignorieren
-    try{ if(old) old.destroy(); }catch(e){}
-    const p = new Peer({debug:0}); peer = p;
-    const again = ms => { if (peer !== p) return; clearTimeout(retry); retry = setTimeout(connect, ms); };
-    p.on("open", () => {
-      if (peer !== p) return;
-      const c = p.connect(PREFIX+code, {reliable:true}); conn = c;
-      c.on("open", () => { if (conn === c) onStatus(true); });
-      c.on("data", d => { if (conn === c) onMsg(d); });
-      c.on("close", () => { if (conn !== c) return; onStatus(false); again(2000); });
-    });
-    // Fehler des Vermittlungsservers stören eine offene Verbindung zum Laptop nicht
-    p.on("error", () => { if (peer !== p || alive()) return; onStatus(false); again(2500); });
-  }
-  // Verbindung zum Laptop steht wirklich (nicht nur „open“, während das Netz schon weg ist, z. B. WLAN ↔ Mobilfunk)
-  const alive = () => !!(conn && conn.open && !["disconnected","failed","closed"].includes(conn.peerConnection && conn.peerConnection.iceConnectionState));
-  connect();
-  document.addEventListener("visibilitychange", () => { if(!document.hidden && !alive()) connect(); });
-  return { send: m => { if(conn && conn.open) conn.send({from:pid,msg:m}); } };
+  if (!window.RelayNet){ setTimeout(()=>onStatus(false),0); return {send(){}}; }
+  return RelayNet.client(PREFIX+code, pid, onMsg, onStatus);
 }
 
 /* =====================================================================

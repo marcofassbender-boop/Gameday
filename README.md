@@ -1,6 +1,6 @@
 # Spieleabend 🎄
 
-Web-App für einen Weihnachts-Spieleabend mit sieben Mini-Partyspielen. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Backend, kein Build-Schritt: reines HTML/JS, verbunden per WebRTC (PeerJS).
+Web-App für einen Weihnachts-Spieleabend mit sieben Mini-Partyspielen. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Build-Schritt: reines HTML/JS. Laptop und Handys sind über einen kleinen eigenen Relay-Server verbunden (Cloudflare Worker, Ordner `relay/`, Anleitung in `docs/relay.md`).
 
 ## Spiele
 | Datei | Spiel |
@@ -13,7 +13,7 @@ Web-App für einen Weihnachts-Spieleabend mit sieben Mini-Partyspielen. Der Lapt
 | `blitzrechner.html` | Blitzrechner (Kopfrechnen) |
 | `pixelpuck.html` | Pixelpuck (Paddle-Ball) |
 
-Gemeinsam genutzt: `arcade.css`, `arcade.js`, `terms.js`.
+Gemeinsam genutzt: `arcade.css`, `arcade.js`, `terms.js`, `relay.js`.
 
 ## Lokal starten
 ```bash
@@ -26,7 +26,7 @@ Dann http://localhost:8000 öffnen. Ohne Handys testen: „Demo ohne Handys“ o
 2. Source: **Deploy from a branch**, Branch `main`, Ordner `/ (root)` → **Save**
 3. Nach ein bis zwei Minuten läuft die Seite unter `https://<benutzername>.github.io/<repo-name>/`
 
-HTTPS ist nötig, damit die Handys per WebRTC beitreten können. GitHub Pages liefert das automatisch.
+Der Relay-Server läuft schon bei Cloudflare, seine Adresse steht in `relay.js` (Details in `docs/relay.md`). `relay.js` muss mit veröffentlicht werden.
 
 ## Weitere Infos
 - `docs/` – Spezifikationen zu Trust Me Baby und Pixelpuck

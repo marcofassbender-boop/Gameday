@@ -7,7 +7,7 @@ Web-App für Marcos Weihnachts-Spieleabend. Laptop am Beamer = Host und Spielzen
 
 ## Stack
 - `index.html` (App) + `terms.js` (Begriffe als `window.TERMS`), Vanilla JS, kein Build-Schritt, kein Framework.
-- PeerJS 1.5.4 (WebRTC, öffentlicher Broker) und qrcode-generator 1.4.4 per CDN.
+- Verbindung über `relay.js` und den eigenen Relay-Server (siehe `docs/relay.md`, ersetzt PeerJS), qrcode-generator 1.4.4 per CDN.
 - Kein Backend. Der Laptop ist autoritativ und speichert den Spielstand in localStorage.
 
 ## Spielregeln (nicht ohne Rücksprache ändern)
@@ -40,7 +40,7 @@ Web-App für Marcos Weihnachts-Spieleabend. Laptop am Beamer = Host und Spielzen
 - Schnell: `index.html` öffnen → „Demo ohne Handys“.
 - Begriffe: `python3 tests/check_terms.py`
 - Automatisch: `python3 tests/e2e_demo.py` und `python3 tests/e2e_tabs.py` (Playwright).
-- Offen: echter Test mit Handys über PeerJS.
+- Offen: echter Test mit Handys über den Relay-Server.
 
 ## Deploy
 Statisch über HTTPS (Netlify, GitHub Pages, Vercel, Cloudflare Pages). `index.html` und `terms.js` immer zusammen hochladen.

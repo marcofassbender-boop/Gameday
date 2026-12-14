@@ -128,18 +128,18 @@ Die Liste in Etappen erstellen (z. B. 50 pro Durchgang) und jede Etappe faktisch
 │ entscheidet alles        │        ┌───────────────┐
 │ speichert in localStorage│◄──────►│ Handy Ben     │
 └──────────────────────────┘        └───────────────┘
-        ▲ WebRTC-Datenkanäle (PeerJS)   …bis 10 Handys
+        ▲ WebSocket über den Relay-Server   …bis 10 Handys
 ```
 
 - **Kein eigener Server.** Der Laptop ist die einzige Instanz mit Spiellogik („autoritativer Host“).
-- **Verbindung über PeerJS** (WebRTC). PeerJS nutzt seinen kostenlosen öffentlichen Vermittlungsserver (`0.peerjs.com`), um die Geräte einander bekannt zu machen. Danach laufen die Daten direkt zwischen Laptop und Handys.
+- **Verbindung über den eigenen Relay-Server** (`relay.js`, Cloudflare Worker in `relay/`, siehe `docs/relay.md`). Früher PeerJS/WebRTC; das scheiterte, weil der PeerJS-TURN-Server abgeschaltet ist und die Direktverbindung oft blockiert wird.
 - Die Handys sind „dumm“: Sie schicken nur Eingaben (Name, Bluff, Stimme) und zeigen an, was der Laptop ihnen schickt.
 
 ### Externe Bibliotheken (per CDN)
 
 | Bibliothek | Version | URL |
 |---|---|---|
-| PeerJS | 1.5.4 | `https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js` |
+| Relay | – | `relay.js` (lokal) + Worker aus `relay/` |
 | qrcode-generator | 1.4.4 | `https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js` |
 | Schriften | – | Google Fonts: Fraunces (Titel), DM Sans (Text) |
 
@@ -149,7 +149,7 @@ Die Liste in Etappen erstellen (z. B. 50 pro Durchgang) und jede Etappe faktisch
 |---|---|
 | `index.html` | Startseite „Spieleabend“ → Laptop wird Host. |
 | `index.html?join=ABCD` | Handy-Ansicht, tritt dem Spiel mit Code `ABCD` bei. Das steckt im QR-Code. |
-| `index.html?local=1` | **Tab-Testmodus**: statt PeerJS läuft die Verbindung über `BroadcastChannel` zwischen Tabs im selben Browser. In der Lobby gibt es den Link „Testspieler in neuem Tab öffnen“. Funktioniert nur über http(s), nicht per Doppelklick auf die Datei. |
+| `index.html?local=1` | **Tab-Testmodus**: statt des Relay-Servers läuft die Verbindung über `BroadcastChannel` zwischen Tabs im selben Browser. In der Lobby gibt es den Link „Testspieler in neuem Tab öffnen“. Funktioniert nur über http(s), nicht per Doppelklick auf die Datei. |
 | Button „Demo ohne Handys“ | **Demo-Modus**: Beamer links, vier simulierte Handys (Anna, Ben, Clara, David) rechts im selben Fenster, verbunden über Funktionsaufrufe. Buttons „Bots: Antworten“ und „Bots: Abstimmen“ füllen die übrigen Handys aus. Funktioniert auch per Doppelklick auf die Datei. Eigener Speicherplatz, überschreibt kein echtes Spiel. |
 
 ### Code-Aufbau in `index.html`
@@ -158,7 +158,7 @@ Die Liste in Etappen erstellen (z. B. 50 pro Durchgang) und jede Etappe faktisch
 |---|---|
 | Daten & Konstanten | `TERMS` (aus `terms.js`), `COLORS`, `LETTERS`, `PREFIX`, `STORE`, `READER_BONUS`, `MIN_PLAYERS` |
 | Helfer | `h()` baut DOM-Elemente (setzt Text immer als Text, nie als HTML), `shuffle`, `snippet`, `ls` (localStorage), `ps` (Spieler-Speicher: im Tab-Testmodus sessionStorage) |
-| Verbindung | `hostTransport()`, `clientTransport()` (PeerJS oder BroadcastChannel), `demoTransport()` |
+| Verbindung | `hostTransport()`, `clientTransport()` (Relay-Server oder BroadcastChannel), `demoTransport()` |
 | Host-Logik | `hostHome`, `hostStart`, `onHostMsg`, `startRound`, `closeWrite`, `closeVote`, `nextRound`, `autoAdvance`, `startTimer`, `timerTick`, `presenceTick` |
 | Handy-Ansichten | `viewFor(pid)` berechnet, was ein bestimmtes Handy sehen soll; `sendView`, `broadcast` |
 | Beamer-Ansichten | `renderHost`, `hostLobby`, `hostWrite`, `hostVote`, `hostReveal` |
@@ -169,7 +169,7 @@ Die Liste in Etappen erstellen (z. B. 50 pro Durchgang) und jede Etappe faktisch
 
 ```js
 {
-  code: "HXTL",               // Raumcode, steckt im QR-Code und in der PeerJS-ID
+  code: "HXTL",               // Raumcode, steckt im QR-Code und im Relay-Raum
   players: [{ id, name, score }],  // Reihenfolge = Beitrittsreihenfolge = Vorlese-Reihenfolge
   round: 3,
   turnIdx: 1,                 // Index in players: wer liest als Nächstes
@@ -191,7 +191,7 @@ Auf dem Handy liegen nur `tmb-pid` (zufällige Spieler-ID) und `tmb-name`. Darü
 
 ### Nachrichten
 
-Handy → Laptop (über PeerJS als `{from: pid, msg}`):
+Handy → Laptop (über den Relay-Server als `{from: pid, msg}`):
 
 | `t` | Inhalt | Wann |
 |---|---|---|
@@ -240,7 +240,7 @@ Beide Skripte spielen mindestens eine komplette Runde durch, prüfen Punkteverga
 
 ### Mit echten Geräten (noch offen!)
 
-Die echte Verbindung über PeerJS zwischen Laptop und Handys ist **noch nicht auf echten Geräten getestet**. Siehe Abschnitt 8.
+Die Verbindung über den Relay-Server ist automatisch getestet (`tests/e2e_relay.py`), aber **noch nicht auf echten Handys**. Siehe Abschnitt 8.
 
 ---
 
@@ -264,9 +264,9 @@ Die Datei muss `index.html` heißen bleiben oder der QR-Link muss passen. `joinU
 
 | Thema | Beschreibung | Vorschlag |
 |---|---|---|
-| **PeerJS ungetestet** | Echte Verbindung Laptop ↔ Handys noch nicht ausprobiert. | Als Erstes mit 2–3 echten Handys testen. |
-| Öffentlicher PeerJS-Server | Kostenlos, ohne Garantie. Kann ausfallen oder überlastet sein. | Für Weihnachten vermutlich ok. Absicherung: eigener PeerJS-Server oder Umstieg auf Firebase Realtime Database / Supabase Realtime. |
-| Netzwerke ohne Direktverbindung | WebRTC braucht teils einen TURN-Server, wenn Geräte in verschiedenen oder strengen Netzen sind (z. B. Handy im Mobilfunknetz). PeerJS liefert nur STUN mit. | Alle ins gleiche WLAN. Falls Probleme: TURN-Server (z. B. Metered, Twilio) in die Peer-Optionen eintragen, oder Backend-Lösung wie oben. |
+| **Echte Handys ungetestet** | Verbindung über den Relay-Server noch nicht mit echten Geräten ausprobiert. | Als Erstes mit 2–3 echten Handys testen. |
+| Relay-Server bei Cloudflare | Gratis-Tarif, eigener Worker. | Erledigt: ersetzt PeerJS, siehe `docs/relay.md`. |
+| Netzwerke ohne Direktverbindung | Kein Thema mehr: alles läuft über den Relay-Server, auch im Mobilfunk. | – |
 | Laptop ist alleiniger Speicher | Spielstand liegt nur im Browser des Laptops (localStorage). Anderer Browser oder gelöschte Daten = Spielstand weg. | Optional Export/Import als JSON-Datei. |
 | Handy im Standby | iOS trennt die Verbindung, wenn das Handy gesperrt wird. Die App verbindet sich beim Entsperren neu, die Person ist nach 9 s ohne Ping „offline“. | Testen, ggf. Hinweis „Bildschirm anlassen“ in der Lobby. |
 | Nur 21 Begriffe | Für einen Abend zu wenig. | 500 Begriffe erstellen (Abschnitt 4). |
