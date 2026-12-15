@@ -8,7 +8,7 @@
  */
 (function(){
   // Nach dem Deploy hier die Adresse des Workers eintragen (siehe docs/relay.md)
-  const RELAY_URL = "wss://spieleabend-relay.spieleabend-relay.workers.dev";
+  const RELAY_URL = "wss://spieleabend-relay.marco-labs.workers.dev";
 
   const base = () => String(window.RELAY_URL || RELAY_URL).replace(/\/+$/, "");
   const configured = () => !/DEIN-NAME/.test(base());

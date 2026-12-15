@@ -10,3 +10,8 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# Web-Adressen, von denen die Spiele den Server nutzen dürfen (Komma-getrennt, * = beliebiger Teil).
+# Eigene Adresse bekannt? Dann am besten genau die eintragen, z. B. "https://NAME.github.io".
+[vars]
+ALLOWED_ORIGINS = "http://localhost:*,http://127.0.0.1:*,https://*.github.io,https://*.netlify.app"

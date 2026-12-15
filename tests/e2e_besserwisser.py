@@ -83,11 +83,23 @@ def main():
                 pg.click("text=Bots: antworten")
                 pg.wait_for_selector(".demo-main .ans.right")
                 assert "Auflösung" in pg.inner_text(".demo-main .now")
-                pg.wait_for_selector('.mini button:has-text("Nächste Frage"), .mini button:has-text("Zum Zwischenstand")')
+                if q < 2:
+                    # innerhalb der Kategorie geht es nach der Auflösung von selbst weiter
+                    pg.wait_for_function("document.querySelectorAll('.mini .phone').length === 4 && [...document.querySelectorAll('.mini')].every(m => m.innerText.includes('Gleich kommt die nächste Frage'))")
+                    assert not pg.query_selector_all('.mini button:has-text("Nächste Frage")')
+                    assert pg.query_selector(".demo-main .bar.read")
+                    assert "automatisch" in pg.inner_text(".demo-main .now")
+                else:
+                    pg.wait_for_selector('.mini button:has-text("Zum Zwischenstand")')
+                    assert not pg.query_selector(".demo-main .bar.read")
                 assert "[object" not in pg.inner_text("body"), "Array als Text gerendert"
                 if rnd == 0 and q == 0:
                     pg.screenshot(path=str(SHOTS / "qz_5_reveal.png"))
-                pg.click(".demo-main button[data-enter]")
+                if q < 2 and rnd == 0:
+                    qi = pg.evaluate("S.cur.qi")
+                    pg.wait_for_function(f"S.phase === 'read' && S.cur.qi === {qi + 1}", timeout=9000)   # ohne Klick
+                else:
+                    pg.click(".demo-main button[data-enter]")
             pg.wait_for_selector("text=Zwischenstand")
             if rnd == 0:
                 assert "Dann wählt" in pg.inner_text(".demo-main .now")

@@ -1606,6 +1606,8 @@ function nameOf(pid){ const p=player(pid); return p ? p.name : "?"; }
 function joinUrl(){ return location.origin + location.pathname + "?join=" + S.code + (LOCAL ? "&local=1" : ""); }
 const curQ = () => S.cur && S.cur.qs[S.cur.qi];
 // Frage steht kurz allein da (ohne Vorlesen), dann kommen die Antworten. Bilder brauchen etwas länger.
+const REVEAL_MS = 6000;                // so lange steht die Auflösung, dann kommt automatisch die nächste Frage der Kategorie
+const autoNext = () => S && S.cur && S.phase === "reveal" && S.cur.qi + 1 < S.cur.qs.length;
 const readMs = q => Math.max(3000, Math.min(7000, 1500 + q.text.length*40)) + (q.img ? 2500 : 0);
 
 function hostHome(){
@@ -1773,7 +1775,7 @@ function reveal(){
   const q = curQ();
   for (const p of S.players) if (q.ans[p.id] === q.correct) S.scores[p.id] = (S.scores[p.id]||0) + 1;
   markSeen(q.id);
-  S.phase = "reveal"; arm();
+  S.phase = "reveal"; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + REVEAL_MS; arm();
 }
 function next(){
   if (S.phase === "reveal"){
@@ -1788,10 +1790,10 @@ function next(){
 /* Zeitsteuerung: ein Timer, der zur aktuellen Phase passt (auch nach Neuladen) */
 function arm(){
   clearTimeout(timer); timer = null;
-  if (!S || !S.cur || !["read","answer"].includes(S.phase)) return;
+  if (!S || !S.cur || !(["read","answer"].includes(S.phase) || autoNext())) return;
   const wait = S.cur.t1 - Date.now();
   timer = setTimeout(() => {
-    if (S.phase === "read") startAnswer(); else if (S.phase === "answer") reveal();
+    if (S.phase === "read") startAnswer(); else if (S.phase === "answer") reveal(); else if (autoNext()) next();
     save(); renderHost(); broadcast();
   }, Math.max(0, wait));
 }
@@ -1824,7 +1826,7 @@ function viewFor(pid){
     v.got = c.qs.filter(q=>q.ans[pid]===q.correct).length; v.qn = c.qs.length; return v; }
   const q = curQ();
   Object.assign(v, {qi:c.qi+1, qn:c.qs.length, question:q.text, img:q.img, alt:q.alt});
-  if (S.phase === "read" || S.phase === "answer"){ v.left = Math.max(0, c.t1 - Date.now()); v.total = c.t1 - c.t0; }
+  if (S.phase === "read" || S.phase === "answer" || autoNext()){ v.left = Math.max(0, c.t1 - Date.now()); v.total = c.t1 - c.t0; }
   if (S.phase === "answer" || S.phase === "reveal"){ v.answers = q.answers; v.mine = q.ans[pid] ?? null; }
   if (S.phase === "answer") v.waiting = S.players.filter(p => q.ans[p.id] == null && online(p.id) && p.id !== pid).map(p=>p.name);
   if (S.phase === "reveal"){ v.correct = q.correct; v.lastQ = c.qi + 1 >= c.qs.length; }
@@ -1880,7 +1882,8 @@ function nowInfo(){
     return {k:rk, what:"Alle antworten jetzt auf dem Handy",
       then:`${done} von ${S.players.length} haben geantwortet. Tempo zählt nicht, jede richtige Antwort gibt 1 Punkt.`};
   }
-  const lastQ = c.qi + 1 >= c.qs.length, label = lastQ ? "Zum Zwischenstand" : "Nächste Frage";
+  if (autoNext()) return {k:rk, what:"Auflösung", then:"Gleich kommt automatisch die nächste Frage."};
+  const label = "Zum Zwischenstand";
   return {k:rk, what:"Auflösung",
     then: on ? [B(who), ` tippt auf „${label}“.`] : `Weiter mit „${label}“ hier auf dem Laptop.`};
 }
@@ -2014,6 +2017,7 @@ function hostQuestion(){
   } else {
     const right = S.players.filter(p=>q.ans[p.id]===q.correct), wrong = S.players.filter(p=>q.ans[p.id]!==q.correct);
     const lastQ = c.qi + 1 >= c.qs.length;
+    if (!lastQ) parts.push(h("div",{class:"bar read","data-end":c.t1,"data-total":total}, h("i")));
     parts.push(h("div",{class:"question"}, q.text),
       answerTiles(q, "reveal"),
       h("div",{class:"panel",style:"margin-top:20px"},
@@ -2025,7 +2029,7 @@ function hostQuestion(){
         h("button",{class:"gold","data-enter":"",onclick:act(next),style:"font-size:20px;padding:16px 28px"}, lastQ ? "Zum Zwischenstand" : "Nächste Frage", h("kbd",{},"⏎"))));
   }
   if (q.img){                                     // Bildfrage: Bild links, Frage und Antworten rechts
-    const top = parts.slice(0, S.phase === "reveal" ? 1 : 2), rest = parts.slice(top.length);
+    const top = parts.slice(0, S.phase === "reveal" && c.qi + 1 >= c.qs.length ? 1 : 2), rest = parts.slice(top.length);
     parts.length = 0;
     parts.push(...top, h("div",{class:"withimg"}, qImg(q.img, q.alt, "himg"), h("div",{}, rest)));
   }
@@ -2312,11 +2316,13 @@ function playerApp(code, opt={}){
     else if (v.phase === "reveal"){
       const ok = v.mine === v.correct, label = v.lastQ ? "Zum Zwischenstand" : "Nächste Frage";
       parts.push(
+        !v.lastQ && v.total ? h("div",{class:"bar read","data-end":endLocal,"data-total":v.total}, h("i")) : null,
         h("div",{class:"big-res "+(v.mine == null ? "none" : ok ? "ok" : "no")}, v.mine == null ? "Keine Antwort" : ok ? "Richtig! +1" : "Leider falsch"),
         h("div",{class:"question title",style:"font-size:18px"}, v.question),
         h("div",{class:"pans"}, h("div",{class:`ans a${v.correct}`}, h("span",{class:"lt"},LETTERS[v.correct]), h("span",{}, v.answers[v.correct]))),
         v.mine != null && !ok ? h("p",{class:"muted"}, `Du hattest ${LETTERS[v.mine]}: ${v.answers[v.mine]}`) : null,
-        ...(v.isChooser ? [h("p",{class:"say"},"Wenn alle geschaut haben:"),
+        ...(!v.lastQ ? [h("p",{class:"muted"},"Gleich kommt die nächste Frage.")]
+          : v.isChooser ? [h("p",{class:"say"},"Wenn alle geschaut haben:"),
                            h("button",{class:"wide gold",disabled:sent,onclick:once({t:"next"})}, label)]
           : [h("p",{class:"muted"}, v.chooserOn ? `${v.chooser} tippt gleich auf „${label}“.` : "Gleich geht's am Laptop weiter.")]));
     }

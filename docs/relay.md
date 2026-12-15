@@ -18,7 +18,7 @@ Handy ──WebSocket──► Cloudflare Worker (ein Raum je Spiel+Code) ──
 | `tests/e2e_relay.py` | Echter Verbindungstest für alle 7 Spiele |
 
 ## Aktueller Stand
-Hochgeladen am 14.12.2026 als `spieleabend-relay` (Cloudflare-Konto von Marco). Adresse: `wss://spieleabend-relay.spieleabend-relay.workers.dev`, schon in `relay.js` eingetragen.
+Hochgeladen am 14.12.2026 als `spieleabend-relay` (Cloudflare-Konto von Marco). Adresse: `wss://spieleabend-relay.marco-labs.workers.dev`, schon in `relay.js` eingetragen.
 Nach Änderungen an `relay/worker.js`: `cd relay && npx wrangler deploy`.
 
 ## Einmalig einrichten (ca. 10 Minuten)
@@ -49,6 +49,14 @@ Demo-Modus und Tab-Testmodus (`?local=1`) brauchen den Server nicht.
 - Handy: `wss://…/r/<raum>?role=client`. Bekommt `{t:"host",up}`; kommt der Laptop zurück, meldet sich das Handy neu (`hello`).
 - Nutzdaten wie bisher: Handy schickt `{from:pid, msg}`, Laptop antwortet je Verbindung.
 - Herzschlag: `ping`/`pong` alle 5 s, nach 13 s Stille wird neu verbunden (WLAN ↔ Mobilfunk).
+
+## Schutz vor Fremdnutzung
+Der Server nimmt nur an, was nach den eigenen Spielen aussieht:
+- **Raumnamen:** nur `<präfix>-xmas-<code>` mit den acht Spiel-Präfixen aus CLAUDE.md (`PREFIXES` in `worker.js`). Neues Spiel → Präfix dort ergänzen und neu deployen.
+- **Herkunft (Origin):** nur Seiten von den Adressen in `wrangler.toml` → `[vars] ALLOWED_ORIGINS` (Standard: `localhost`, `127.0.0.1`, `*.github.io`, `*.netlify.app`). Läuft die Seite woanders, die Adresse dort ergänzen. Ist die eigene Adresse bekannt, besser genau die eintragen, z. B. `https://NAME.github.io`. Verbindungen ohne passende Herkunft bekommen 403.
+- **Höchstens 30 Handys pro Raum** (`MAX_CLIENTS`), das 31. wird mit Code 4029 abgewiesen.
+
+Programme außerhalb des Browsers können die Herkunft fälschen, ein vollständiger Schutz ist das also nicht. Es hält aber Gelegenheitsmissbrauch ab. Nach dem Spieleabend kann der Server mit `cd relay && npx wrangler delete` ganz entfernt und beim nächsten Mal mit `npx wrangler deploy` wieder hochgeladen werden.
 
 ## Grenzen des Gratis-Tarifs
 Durable Objects im Free-Plan: 100 000 Anfragen pro Tag, eingehende WebSocket-Nachrichten zählen 20:1.

@@ -13,10 +13,30 @@
  * "ping" → "pong" beantwortet Cloudflare selbst (Herzschlag, weckt den Raum nicht).
  *
  * Der Server speichert nichts dauerhaft und schaut nicht in die Nachrichten.
+ * Er nimmt nur Räume der eigenen Spiele an (PREFIXES), nur Verbindungen von den erlaubten
+ * Web-Adressen (ALLOWED_ORIGINS) und höchstens MAX_CLIENTS Handys pro Raum.
  */
 
-const ROOM_RE = /^[a-z0-9-]{3,60}$/i;
+// Nur Räume der eigenen Spiele: Präfix aus CLAUDE.md + Code (4 Zeichen, etwas Spielraum).
+const PREFIXES = ["trustmebaby", "schiffe", "farbenrausch", "plaetzchenjagd", "blitzrechner", "pixelpuck", "hinweisraten", "besserwisser"];
+const ROOM_RE = new RegExp("^(" + PREFIXES.join("|") + ")-xmas-[a-z0-9]{3,8}$", "i");
 const MAX_MSG = 64 * 1024;
+const MAX_CLIENTS = 30;   // Handys pro Raum
+
+// Erlaubte Web-Adressen der Spiele (Origin), aus wrangler.toml [vars] ALLOWED_ORIGINS, durch Komma getrennt.
+// "*" steht für einen beliebigen Teil ohne "/", z. B. https://*.github.io oder http://localhost:*
+const DEFAULT_ORIGINS = "http://localhost:*,http://127.0.0.1:*,https://*.github.io,https://*.netlify.app";
+let originCache = null;
+function originAllowed(origin, env) {
+  if (!origin) return false;
+  const list = (env.ALLOWED_ORIGINS || DEFAULT_ORIGINS);
+  if (!originCache || originCache.list !== list) {
+    const res = list.split(",").map(x => x.trim()).filter(Boolean).map(x =>
+      new RegExp("^" + x.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*") + "$", "i"));
+    originCache = { list, res };
+  }
+  return originCache.res.some(r => r.test(origin));
+}
 
 export default {
   async fetch(req, env) {
@@ -27,6 +47,7 @@ export default {
     const m = url.pathname.match(/^\/r\/([^/]+)$/);
     if (!m || !ROOM_RE.test(m[1])) return new Response("Nicht gefunden", { status: 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("WebSocket erwartet", { status: 426 });
+    if (!originAllowed(req.headers.get("Origin"), env)) return new Response("Nicht erlaubt", { status: 403 });
     const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1].toLowerCase()));
     return stub.fetch(req);
   },
@@ -65,6 +86,11 @@ export class Room {
       ws.send(JSON.stringify({ t: "ready" }));
       this.tellClients(true);
     } else {
+      if (this.clients().length >= MAX_CLIENTS) {
+        this.ctx.acceptWebSocket(ws, ["rejected"]);
+        ws.close(4029, "full");
+        return new Response(null, { status: 101, webSocket: peer });
+      }
       const cid = crypto.randomUUID().slice(0, 8);
       this.ctx.acceptWebSocket(ws, ["client", "c-" + cid]);
       ws.serializeAttachment({ role: "client", cid });
