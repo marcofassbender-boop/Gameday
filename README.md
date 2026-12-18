@@ -5,7 +5,8 @@ Web-App für einen Weihnachts-Spieleabend mit acht Partyspielen plus der Arena (
 ## Spiele
 | Datei | Spiel |
 |---|---|
-| `index.html` | Startseite + Spiel 1 „Trust Me Baby!“ (Bluffen) |
+| `index.html` | Startseite mit Session (einmal anmelden, Lobby: Turnier / Einzelspiele) + Spiel 1 „Trust Me Baby!“ (Bluffen) |
+| `session.js` | Session für den Abend: Handys folgen dem Laptop von Spiel zu Spiel (`docs/session.md`) |
 | `schiffe-versenken.html` | Schiffe versenken |
 | `farbenrausch.html` | Farbenrausch (Farben raten) |
 | `besserwisser.html` | Besserwisser (Kategorien-Quiz) |

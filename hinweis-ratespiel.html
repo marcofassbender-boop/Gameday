@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,800&family=Shrikhand&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="session.js"></script><!-- Session: einmal anmelden, Handys folgen dem Laptop von Spiel zu Spiel -->
 <script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
 <style>
 /* =====================================================================
@@ -1334,6 +1335,7 @@ function playerApp(code, opt={}){
   const root = opt.root || app;
   let pid = opt.pid || ps.get("hr-pid"); if (!pid){ pid = rid(); ps.set("hr-pid", pid); }
   let name = opt.name || ps.get("hr-name") || "";
+  if (!opt.demo && !opt.name && window.Session && Session.phoneName()) name = Session.phoneName();   // Session: schon angemeldet
   let view = null, connected = false, client = null, endLocal = 0;
   let pl = null, scrKey = "", lastNear = 0, fastMsg = false, sending = false, flipped = false, lastState = "", lastKwCount = 0;
   let lastMinus = 0, minusMsg = false, showUntil = 0, overFx = false;
@@ -1552,7 +1554,9 @@ function playerApp(code, opt={}){
 
 /* ---------- Start ---------- */
 const joinCode = params.get("join");
-if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4));
+if (joinCode){ playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)); if (window.Session) Session.followPhone(); }
+// Aus der Session-Lobby geöffnet: gleich ein Spiel aufmachen, Handys kommen von selbst
+else if (window.Session && Session.isHostGame()){ loadCatalog().then(() => { hostStart(Session.resume(ls.get(STORE))); Session.attachHost("hinweis-ratespiel.html", () => S && S.code); }); }
 else { hostHome(); loadCatalog().then(hostHome); }
 </script>
 </body>

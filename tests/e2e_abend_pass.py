@@ -38,7 +38,7 @@ def R(*names):
 
 
 def api(b, errors):
-    pg = new_page(b, errors, "index.html")
+    pg = new_page(b, errors, "index.html?hub=1")
     pg.evaluate("localStorage.removeItem('sa-abend'); localStorage.removeItem('sa-abend-demo')")
     pg.reload()
     # leere Tabelle: Hinweis, kein Champion-Knopf, Arena-Kachel breit und ganz vorne
@@ -189,7 +189,7 @@ def demo_games(b, errors):
 
 
 def home(b, errors):
-    pg = new_page(b, errors, "index.html", 1600, 1000)
+    pg = new_page(b, errors, "index.html?hub=1", 1600, 1000)
     pg.wait_for_selector(".abend .ab-row")
     rows = pg.query_selector_all(".ab-row")
     assert len(rows) == 4, len(rows)
@@ -200,10 +200,10 @@ def home(b, errors):
     pg.screenshot(path=str(SHOTS / "ap_1_home.png"), full_page=True)
     pg.locator(".abend").screenshot(path=str(SHOTS / "ap_1b_tabelle.png"))
     # Demo-Tabelle getrennt einsehbar
-    pg.goto(f"{BASE}/index.html?abend=demo")
+    pg.goto(f"{BASE}/index.html?hub=1&abend=demo")
     pg.wait_for_selector(".abend")
     assert "demo-tabelle" in pg.inner_text(".abend").lower() and "Xaver" in pg.inner_text(".abend")
-    pg.goto(f"{BASE}/index.html")
+    pg.goto(f"{BASE}/index.html?hub=1")
     pg.wait_for_selector(".ab-champ")
     # Champion-Show
     pg.click(".ab-champ")

@@ -18,7 +18,7 @@
  */
 
 // Nur Räume der eigenen Spiele: Präfix aus CLAUDE.md + Code (4 Zeichen, etwas Spielraum).
-const PREFIXES = ["trustmebaby", "schiffe", "farbenrausch", "plaetzchenjagd", "blitzrechner", "pixelpuck", "hinweisraten", "besserwisser", "arena"];
+const PREFIXES = ["trustmebaby", "schiffe", "farbenrausch", "plaetzchenjagd", "blitzrechner", "pixelpuck", "hinweisraten", "besserwisser", "arena", "session"];
 const ROOM_RE = new RegExp("^(" + PREFIXES.join("|") + ")-xmas-[a-z0-9]{3,8}$", "i");
 const MAX_MSG = 64 * 1024;
 const MAX_CLIENTS = 30;   // Handys pro Raum

@@ -71,7 +71,7 @@ def main():
         route_offline(ctx)
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        pg.goto((ROOT / "index.html").as_uri())
+        pg.goto((ROOT / "index.html").as_uri() + "?hub=1")   # alte Übersicht (ohne Session)
 
         pg.click("text=Demo ohne Handys")
         pg.wait_for_selector("text=4 von 4 verbunden")

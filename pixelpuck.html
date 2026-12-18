@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="session.js"></script><!-- Session: einmal anmelden, Handys folgen dem Laptop von Spiel zu Spiel -->
 <script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
 <style>
 /* ---------- Grundgerüst (Aufbau). Farben und Look stehen in <style id="vektor"> weiter unten. ---------- */
@@ -2716,6 +2717,7 @@ function playerApp(code, opt={}){
   const root = opt.root || app;
   let pid = opt.pid || ps.get("pp-pid"); if (!pid){ pid = rid(); ps.set("pp-pid", pid); }
   let name = opt.name || ps.get("pp-name") || "";
+  if (!opt.demo && !opt.name && window.Session && Session.phoneName()) name = Session.phoneName();   // Session: schon angemeldet
   let view = null, connected = false, client = null, scr = "", pad = null, padKey = "", wake = null;
   let pos = .5, lastSent = 0, pending = null, note = null, noteT = null;
 
@@ -2900,7 +2902,9 @@ function playerApp(code, opt={}){
 
 /* ---------- Start ---------- */
 const joinCode = params.get("join");
-if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4));
+if (joinCode){ playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)); if (window.Session) Session.followPhone(); }
+// Aus der Session-Lobby geöffnet: gleich ein Spiel aufmachen, Handys kommen von selbst
+else if (window.Session && Session.isHostGame()){ hostStart(Session.resume(ls.get(STORE))); Session.attachHost("pixelpuck.html", () => S && S.code); }
 else hostHome();
 </script>
 </body>

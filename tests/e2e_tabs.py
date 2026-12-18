@@ -47,7 +47,7 @@ def main():
                 x.goto(url)
                 return x
 
-            host = page(BASE + "?local=1")
+            host = page(BASE + "?hub=1&local=1")
             host.click('.tile button:has-text("Spiel öffnen")')
             code = host.inner_text(".code").strip()
 
@@ -112,7 +112,7 @@ def main():
                 x.goto(url)
                 return x
 
-            host = page2(BASE + "?local=1")
+            host = page2(BASE + "?hub=1&local=1")
             host.click('.tile button:has-text("Spiel öffnen")')
             code = host.inner_text(".code").strip()
             duo = []

@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="session.js"></script><!-- Session: einmal anmelden, Handys folgen dem Laptop von Spiel zu Spiel -->
 <script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
 <script src="party-fx.js"></script><!-- gemeinsame Töne/Effekte, optional: fehlt die Datei, bleibt es still -->
 <style>
@@ -1373,6 +1374,7 @@ function playerApp(code, opt={}){
   const root = opt.root || app;
   let pid = opt.pid || ps.get("pj-pid"); if (!pid){ pid = rid(); ps.set("pj-pid", pid); }
   let name = opt.name || ps.get("pj-name") || "";
+  if (!opt.demo && !opt.name && window.Session && Session.phoneName()) name = Session.phoneName();   // Session: schon angemeldet
   let view = null, connected = false, client = null, scr = "", pad = null, dir = null, lastCaught = null, wake = null;
   let lastTurns = null, guess = null, guessUntil = 0;   // Anzeige der vorgemerkten Abbiegung
   let endBuzzed = false, lastPower = null;
@@ -1555,7 +1557,9 @@ function playerApp(code, opt={}){
 
 /* ---------- Start ---------- */
 const joinCode = params.get("join");
-if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4));
+if (joinCode){ playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)); if (window.Session) Session.followPhone(); }
+// Aus der Session-Lobby geöffnet: gleich ein Spiel aufmachen, Handys kommen von selbst
+else if (window.Session && Session.isHostGame()){ hostStart(Session.resume(ls.get(STORE))); Session.attachHost("plaetzchenjagd.html", () => S && S.code); }
 else hostHome();
 </script>
 </body>

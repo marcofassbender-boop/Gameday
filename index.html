@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="session.js"></script><!-- Session: einmal anmelden, Handys folgen dem Laptop von Spiel zu Spiel -->
 <script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
 <style>
 :root{
@@ -584,6 +585,41 @@ button.small{padding:8px 12px;font-size:13px;border-radius:10px}
 @media (min-width:901px) and (max-height:920px) and (prefers-reduced-motion:reduce){ .w9 .host .final .fin-prog{display:none} }
 @media (max-width:900px){ .w9 .host{margin:0 0 44px;min-height:calc(100vh - 44px)} .w9 .host main{padding:16px} .w9-menu{display:none} }
 </style>
+<style id="session-ui">
+/* Session: Startseite, Anmeldung, Lobby (Arcade-Look) */
+.ses-host{justify-content:center}
+.ses-hero{align-items:center;justify-content:center;text-align:center;gap:28px}
+.ses-title{font-size:clamp(56px,9vw,150px);line-height:.95;max-width:12ch;text-shadow:5px 5px 0 var(--wall-dk),0 0 40px rgba(255,122,217,.35)}
+button.ses-cta{font-size:clamp(20px,1.8vw,28px);padding:22px 44px;margin-top:8px}
+.ses-alt{color:var(--muted);font-size:15px;margin-top:6px}
+.ses-reg{flex-direction:row!important;align-items:center;justify-content:center;gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;width:100%}
+.ses-reg-l{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ses-qrbig{width:min(420px,58vh);aspect-ratio:1;background:#fff;padding:18px;border-radius:6px;box-shadow:var(--maze),var(--glow)}
+.ses-qrbig svg{width:100%;height:100%;display:block}
+.ses-url{font-size:14px;color:var(--muted);word-break:break-all;max-width:420px;text-align:center}
+.ses-reg-r{flex:1;min-width:300px;max-width:620px;display:flex;flex-direction:column;gap:16px}
+.ses-h1{font-size:clamp(44px,5.5vw,84px)}
+.ses-lead{font-size:clamp(18px,1.5vw,22px);line-height:1.45;color:var(--muted)}
+.ses-code{font-size:18px;color:var(--muted)}
+.ses-code b{font-family:var(--pixel);color:var(--gold);letter-spacing:.12em;font-size:22px;margin:0 4px}
+.ses-pl{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.ses-pl li{font-family:var(--sans);text-transform:none;letter-spacing:normal;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(255,233,247,.07);color:var(--muted);font-weight:600;font-size:16px}
+.ses-pl li.on{color:var(--ink);background:rgba(92,242,166,.12)}
+.ses-pl li i{width:9px;height:9px;border-radius:50%;background:#7a6170}.ses-pl li.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.ses-pl li.none{font-style:italic;font-weight:400}
+.ses-pl.big{min-height:60px}.ses-pl.big li{font-size:20px;padding:10px 16px}
+button.ses-next{align-self:flex-start;font-size:20px;padding:18px 34px;margin-top:6px}
+.ses-lobby-head{align-items:flex-end}
+.ses-lobby-head .ses-pl{max-width:60%;justify-content:flex-end;padding-bottom:.6em}
+.ses-tabs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:clamp(22px,4vh,40px)}
+.ses-tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:18px 24px}
+.ses-tabs button b{font-size:clamp(22px,2.2vw,32px)}
+.ses-tabs button small{font-family:var(--sans);text-transform:none;letter-spacing:normal;font-weight:500;font-size:15px;opacity:.85}
+.ses-tabs button.on{background:var(--red);color:#1a0b17}
+.ses-tiles{flex:none;margin-top:22px}
+@media (max-width:900px){ .ses-reg{flex-direction:column!important} .ses-lobby-head .ses-pl{max-width:100%;justify-content:flex-start} }
+@media (max-height:800px){ .ses-qrbig{width:min(360px,54vh)} }
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -708,6 +744,27 @@ function nameOf(pid){ const p=player(pid); return p ? p.name : "?"; }
 function onlinePlayers(){ return S.players.filter(p=>online(p.id)); }
 function joinUrl(){ return location.origin + location.pathname + "?join=" + S.code + (LOCAL ? "&local=1" : ""); }
 
+/* ---------- Spiel-Kacheln (Übersicht ?hub=1 und Session-Lobby) ---------- */
+const TILES = [
+  {kind:"arena", file:"arena.html", title:"Arena", lead:"Battle Royale · 2–8 Personen.", text:" Kurze Mini-Spiele am Stück, jede Runde kostet die/den Letzten ein Herz. Wer alle Herzen verliert, spukt als Geist weiter. Am Ende: Finale 1 gegen 1."},
+  {kind:"tmb", file:"index.html?tmb=1", title:"Trust Me Baby!", lead:"Bluffen · 2–10 Personen (zu zweit als Duell).", text:" Eine Person kennt die wahre Erklärung, alle anderen erfinden eine. Wer fällt auf wen rein?"},
+  {kind:"sea", file:"schiffe-versenken.html", title:"Schiffe versenken", lead:"Duell · 2 Personen, alle schauen zu.", text:" Flotte geheim auf dem Handy platzieren, geschossen wird am Beamer. Blitz 10×10 bis Episch 20×20, Best of 3, Radar für jedes versenkte Schiff."},
+  {kind:"hue", file:"farbenrausch.html", title:"Farbenrausch", lead:"Farben raten · ab 2 Personen.", text:" Ein Begriff, 540 Farbtöne: Wer trifft die Farbe am besten? Jeder für sich, in Zweierteams (ab 4) oder zu zweit als Farbgedächtnis-Duell. Bullseye, Serien, Finale ×2."},
+  {kind:"quiz", file:"besserwisser.html", title:"Besserwisser", lead:"Quiz · ab 1 Person.", text:" Reihum eine Kategorie wählen, dann drei Fragen mit vier Antworten. Tempo-Bonus, Serien-Multiplikator, Finale „Alles oder nichts“. Zu zweit als K.O.-Duell mit Lebensbalken."},
+  {kind:"pj", file:"plaetzchenjagd.html", title:"Plätzchenjagd", lead:"Labyrinth · 1–4 Personen, Versus ab 2.", text:" Krümel sammeln, Schneemännern ausweichen, im Versus Rivalen rempeln und Punkte klauen. Fünf Labyrinthe, Power-ups, das Handy ist der Joystick."},
+  {kind:"calc", file:"blitzrechner.html", title:"Blitzrechner", lead:"Kopfrechnen · ab 1 Person.", text:" Fünf Level von 7 × 6 bis zu Rätseln mit x, y und z. Wer zuerst richtig tippt, holt die Punkte, drei in Folge heißt ON FIRE. Zu zweit als Tauziehen."},
+  {kind:"pp", file:"pixelpuck.html", title:"Pixelpuck", lead:"Paddle-Duell · ab 1 Person.", text:" 1 gegen 1, 2 gegen 2 oder vier Tore, Bots füllen Lücken. Das Handy ist der Schieber, wer gewinnt, bleibt an der Platte."},
+  {kind:"hint", file:"hinweis-ratespiel.html", title:"Hinweis-Ratespiel", lead:"Raten · ab 2 Personen.", text:" Sieben Hinweise, vom schwersten zum leichtesten, 250 Rätsel. Wer früh richtig tippt, holt mehr Punkte, Genie-Bonus und Serien. Zu zweit „Duell bis 30“, ab 3 auch mit Quizmaster."},
+];
+function tmbActions(saved){
+  return h("div",{class:"actions"},
+    saved && saved.players && saved.players.length
+      ? [h("button",{onclick:()=>hostStart(saved)},saved.round ? `Weiterspielen · nach Runde ${saved.round}` : "Weiterspielen"),
+         h("button",{class:"ghost",onclick:()=>{ if(confirm("Neues Spiel starten? Punkte und gespielte Begriffe werden gelöscht.")) hostStart(null); }},"Neues Spiel")]
+      : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
+    h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys"));
+}
+
 function hostHome(){
   const saved = ls.get(STORE);
   if (transport){ transport.close(); transport=null; }
@@ -721,30 +778,8 @@ function hostHome(){
           ),
           abendPanel(),
           h("div",{class:"tiles"},
-            hubTile("arena", "Arena", "Battle Royale · 2–8 Personen.", " Kurze Mini-Spiele am Stück, jede Runde kostet die/den Letzten ein Herz. Wer alle Herzen verliert, spukt als Geist weiter. Am Ende: Finale 1 gegen 1.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"arena.html"},"Spiel öffnen")), "wide"),
-            hubTile("tmb", "Trust Me Baby!", "Bluffen · 2–10 Personen (zu zweit als Duell).", " Eine Person kennt die wahre Erklärung, alle anderen erfinden eine. Wer fällt auf wen rein?",
-              h("div",{class:"actions"},
-                saved && saved.players && saved.players.length
-                  ? [h("button",{onclick:()=>hostStart(saved)},saved.round ? `Weiterspielen · nach Runde ${saved.round}` : "Weiterspielen"),
-                     h("button",{class:"ghost",onclick:()=>{ if(confirm("Neues Spiel starten? Punkte und gespielte Begriffe werden gelöscht.")) hostStart(null); }},"Neues Spiel")]
-                  : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
-                h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys")
-              )),
-            hubTile("sea", "Schiffe versenken", "Duell · 2 Personen, alle schauen zu.", " Flotte geheim auf dem Handy platzieren, geschossen wird am Beamer. Blitz 10×10 bis Episch 20×20, Best of 3, Radar für jedes versenkte Schiff.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"schiffe-versenken.html"},"Spiel öffnen"))),
-            hubTile("hue", "Farbenrausch", "Farben raten · ab 2 Personen.", " Ein Begriff, 540 Farbtöne: Wer trifft die Farbe am besten? Jeder für sich, in Zweierteams (ab 4) oder zu zweit als Farbgedächtnis-Duell. Bullseye, Serien, Finale ×2.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"farbenrausch.html"},"Spiel öffnen"))),
-            hubTile("quiz", "Besserwisser", "Quiz · ab 1 Person.", " Reihum eine Kategorie wählen, dann drei Fragen mit vier Antworten. Tempo-Bonus, Serien-Multiplikator, Finale „Alles oder nichts“. Zu zweit als K.O.-Duell mit Lebensbalken.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"besserwisser.html"},"Spiel öffnen"))),
-            hubTile("pj", "Plätzchenjagd", "Labyrinth · 1–4 Personen, Versus ab 2.", " Krümel sammeln, Schneemännern ausweichen, im Versus Rivalen rempeln und Punkte klauen. Fünf Labyrinthe, Power-ups, das Handy ist der Joystick.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"plaetzchenjagd.html"},"Spiel öffnen"))),
-            hubTile("calc", "Blitzrechner", "Kopfrechnen · ab 1 Person.", " Fünf Level von 7 × 6 bis zu Rätseln mit x, y und z. Wer zuerst richtig tippt, holt die Punkte, drei in Folge heißt ON FIRE. Zu zweit als Tauziehen.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"blitzrechner.html"},"Spiel öffnen"))),
-            hubTile("pp", "Pixelpuck", "Paddle-Duell · ab 1 Person.", " 1 gegen 1, 2 gegen 2 oder vier Tore, Bots füllen Lücken. Das Handy ist der Schieber, wer gewinnt, bleibt an der Platte.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"pixelpuck.html"},"Spiel öffnen"))),
-            hubTile("hint", "Hinweis-Ratespiel", "Raten · ab 2 Personen.", " Sieben Hinweise, vom schwersten zum leichtesten, 250 Rätsel. Wer früh richtig tippt, holt mehr Punkte, Genie-Bonus und Serien. Zu zweit „Duell bis 30“, ab 3 auch mit Quizmaster.",
-              h("div",{class:"actions"}, h("a",{class:"btn",href:"hinweis-ratespiel.html"},"Spiel öffnen")))
+            TILES.map(t => hubTile(t.kind, t.title, t.lead, t.text, t.kind === "tmb" ? tmbActions(saved)
+              : h("div",{class:"actions"}, h("a",{class:"btn",href:t.file},"Spiel öffnen")), t.kind === "arena" ? "wide" : null))
           ),
           miniGames()
         )
@@ -765,7 +800,7 @@ const MINI_GAMES = [
                  ["revier","🗺️","Revier","Felder erobern, Zusammenstöße sperren."]]],
   ["Arcade", [["puck","🏒","Puck-Duell","Paddle-Duell 1 gegen 1, bei mehr Leuten reihum."]]],
 ];
-function miniGames(){
+function miniGames(session){
   return h("section",{class:"minis", id:"mini", "aria-labelledby":"mini-h"},
     h("div",{class:"mini-head"},
       h("h2",{id:"mini-h"},"Mini-Games"),
@@ -773,7 +808,7 @@ function miniGames(){
     h("div",{class:"mini-cats"}, MINI_GAMES.map(([cat, list]) => h("div",{class:"mini-cat"},
       h("div",{class:"mini-k"}, cat),
       h("div",{class:"mini-list"}, list.map(([id, icon, title, line]) =>
-        h("a",{class:"mini-g", href:"arena.html?mini=" + id},
+        h("a",{class:"mini-g", href:"arena.html?mini=" + id + (session ? "&session=1" : "")},
           h("span",{class:"mi", "aria-hidden":"true"}, icon),
           h("span",{}, h("b",{}, title), h("small",{}, line)))))))));
 }
@@ -852,9 +887,9 @@ function abendPanel(){
       list.length ? h("button",{class:"gold ab-champ",onclick:()=>abendCeremony(list)},"👑 Abend-Champion küren") : null,
       list.length ? h("button",{class:"ghost small ab-new",onclick:()=>{
         if (!confirm("Neuen Abend starten? Abend-Tabelle, Abend-Punkte und Abzeichen werden gelöscht.")) return;
-        AbendPass.reset({demo:ABEND_DEMO}); hostHome(); }},"Neuer Abend") : null,
-      ABEND_DEMO ? h("a",{class:"ab-link",href:location.pathname},"Zur echten Tabelle")
-        : demoHas ? h("a",{class:"ab-link",href:"?abend=demo"},"Demo-Tabelle ansehen") : null));
+        AbendPass.reset({demo:ABEND_DEMO}); if (!params.has("hub") && window.Session && Session.get()) sesLobby(); else hostHome(); }},"Neuer Abend") : null,
+      ABEND_DEMO ? h("a",{class:"ab-link",href:location.pathname + (params.has("hub") ? "?hub=1" : "")},"Zur echten Tabelle")
+        : demoHas ? h("a",{class:"ab-link",href:"?" + (params.has("hub") ? "hub=1&" : "") + "abend=demo"},"Demo-Tabelle ansehen") : null));
   if (!list.length) return h("section",{class:"abend empty","aria-label":"Abend-Tabelle"}, head);
   const rows = list.map(p => {
     const nextXp = p.next, prevXp = AbendPass.LEVELS[p.level-1].xp;
@@ -1271,7 +1306,7 @@ function pauseGame(){
   else { S.round = Math.max(S.startRound||0, (S.round||1) - 1); }   // abgebrochene Runde zählt nicht fürs Spielende
   S.phase = "lobby"; save(); renderHost(); broadcast();
 }
-function goHome(){ location.href = location.pathname + (LOCAL ? "?local=1" : ""); }
+function goHome(){ const hub = !(window.Session && Session.get()); location.href = location.pathname + (hub ? "?hub=1" + (LOCAL ? "&local=1" : "") : (LOCAL ? "?local=1" : "")); }   // Session: zurück in die Lobby, sonst Übersicht
 
 /* --- Beamer-Ansicht --- */
 function renderHost(){
@@ -1631,6 +1666,7 @@ function playerApp(code, opt={}){
   win9x(false);
   let pid = opt.pid || ps.get("tmb-pid"); if (!pid){ pid = rid(); ps.set("tmb-pid", pid); }
   let name = opt.name || ps.get("tmb-name") || "";
+  if (!opt.demo && !opt.name && window.Session && Session.phoneName()) name = Session.phoneName();   // Session: schon angemeldet
   let view = null, lastKey = "", connected = false, client = null, editing = false;
 
   function shell(...content){
@@ -1841,13 +1877,90 @@ function playerApp(code, opt={}){
   return { pid, get view(){ return view; }, send: m => client && client.send(m) };
 }
 
+/* =====================================================================
+   SESSION (session.js): Startseite „Let the Games begin“ → Spieler registrieren (QR) → Lobby
+   Lobby: Turnier (Arena) oder Einzelspiele (alle Spiele + Mini-Games). Spiele werden mit ?session=1 geöffnet,
+   die Handys folgen automatisch. Ohne Session: alte Übersicht unter ?hub=1 (Demos, Weiterspielen).
+   ===================================================================== */
+const lq = (sep) => LOCAL ? sep + "local=1" : "";
+function sesStart(){
+  document.title = "Spieleabend";
+  app.replaceChildren(h("div",{class:"host ses-host"}, h("main",{class:"ses-hero"},
+    h("div",{class:"kicker"},"Spieleabend · Weihnachten 2026"),
+    h("h1",{class:"title ses-title"},"Let the Games begin"),
+    h("button",{class:"gold ses-cta",onclick:()=>{ Session.start(); sesRoute(); }},"Session starten"),
+    h("a",{class:"ses-alt",href:"?hub=1" + lq("&")},"Ohne Session: alle Spiele und Demos"))));
+}
+function sesPlayers(cls){
+  const H = Session.get(); if (!H) return h("ul");
+  return h("ul",{class:"ses-pl " + (cls||"")}, H.players.length
+    ? H.players.map(p => h("li",{class:Session.online(p.id) ? "on" : ""}, h("i",{"aria-hidden":"true"}), p.name))
+    : h("li",{class:"none"},"Noch niemand da. QR-Code scannen!"));
+}
+let sesTab = (() => { try{ return sessionStorage.getItem("sa-lobby-tab") || "turnier"; }catch(e){ return "turnier"; } })();
+function sesRoute(){
+  const H = Session.get();
+  if (!H){ sesStart(); return; }
+  Session.connect(sesRefresh);
+  Session.clearGame();                       // zurück aus einem Spiel: Handys springen in die Lobby
+  Session.corner({lobby:true});
+  if (H.stage === "register") sesRegister(); else sesLobby();
+}
+function sesRefresh(){                       // Spielerliste live tauschen, Rest bleibt stehen
+  const H = Session.get(); if (!H){ return; }
+  document.querySelectorAll(".ses-pl").forEach(ul => ul.replaceWith(sesPlayers(ul.classList.contains("big") ? "big" : "")));
+  const n = document.querySelector(".ses-n"); if (n) n.textContent = H.players.length;
+  const go = document.querySelector(".ses-next"); if (go) go.disabled = !H.players.length;
+}
+function sesRegister(){
+  const H = Session.get(), url = Session.joinUrl();
+  const qr = h("div",{class:"ses-qrbig",role:"img","aria-label":"QR-Code zum Beitreten"}); qr.innerHTML = Session.qrSvg(url);
+  app.replaceChildren(h("div",{class:"host ses-host"}, h("main",{class:"ses-reg"},
+    h("div",{class:"ses-reg-l"}, qr, h("div",{class:"ses-url"}, url)),
+    h("div",{class:"ses-reg-r"},
+      h("div",{class:"kicker"},"Schritt 1 · Spieler registrieren"),
+      h("h1",{class:"title ses-h1"},"Wer spielt mit?"),
+      h("p",{class:"ses-lead"},"Handy-Kamera auf den QR-Code, Namen eintippen. Einmal anmelden reicht für den ganzen Abend."),
+      h("div",{class:"ses-code"},"Code ", h("b",{}, H.code), " · ", h("span",{class:"ses-n"}, H.players.length), " angemeldet"),
+      sesPlayers("big"),
+      h("button",{class:"gold ses-next",disabled:!H.players.length,onclick:()=>{ Session.setStage("lobby"); sesLobby(); }},"Weiter zur Lobby")))));
+}
+function sesLobby(){
+  const H = Session.get();
+  const pick = t => { sesTab = t; try{ sessionStorage.setItem("sa-lobby-tab", t); }catch(e){} sesLobby(); };
+  const href = t => t.file + (t.file.includes("?") ? "&" : "?") + "session=1" + lq("&");
+  const tile = t => hubTile(t.kind, t.title, t.lead, t.text,
+    h("div",{class:"actions"}, h("a",{class:"btn",href:href(t)}, t.kind === "arena" ? "Turnier starten" : "Spielen")), t.kind === "arena" ? "wide" : null);
+  const body = sesTab === "turnier"
+    ? h("div",{class:"tiles ses-tiles"}, tile(TILES[0]))
+    : [h("div",{class:"tiles ses-tiles"}, TILES.slice(1).map(tile)), miniGames(true)];
+  app.replaceChildren(h("div",{class:"host"}, h("main",{}, h("div",{class:"hub"},
+    h("div",{class:"hub-head ses-lobby-head"},
+      h("div",{},
+        h("div",{class:"kicker"},`Session ${H.code} · `, h("span",{class:"ses-n"}, H.players.length), " Spieler"),
+        h("h1",{class:"title"},"Lobby")),
+      sesPlayers("")),
+    h("div",{class:"ses-tabs",role:"tablist","aria-label":"Spielart"},
+      h("button",{role:"tab","aria-selected":String(sesTab==="turnier"),class:sesTab==="turnier"?"on":"ghost",onclick:()=>pick("turnier")},
+        h("b",{},"Turnier"), h("small",{},"Arena: Mini-Spiele am Stück, Herzen, Finale")),
+      h("button",{role:"tab","aria-selected":String(sesTab==="einzel"),class:sesTab==="einzel"?"on":"ghost",onclick:()=>pick("einzel")},
+        h("b",{},"Einzelspiele"), h("small",{},"Ein Spiel aussuchen, auch die Mini-Games"))),
+    body,
+    abendPanel()))));
+}
+
 /* ---------- Start ---------- */
 const joinCode = params.get("join");
-if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4));
+const sesCode = params.get("s");
+if (joinCode){ playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)); if (window.Session) Session.followPhone(); }
+else if (sesCode && window.Session) Session.phoneApp(sesCode, app);          // Handy: einmal anmelden, dann warten
 else if (!TERMS.length) app.append(h("div",{class:"hub"},
   h("p",{class:"title",style:"font-size:32px"},"Die Begriffe konnten nicht geladen werden."),
   h("p",{class:"muted",style:"margin-top:12px"},"Liegt terms.js im selben Ordner wie index.html?")));
 else if (params.has("demo")) startDemo(Number(params.get("demo")));   // ?demo=2: Duell-Demo mit zwei Handys
+else if (params.has("tmb") && window.Session && Session.isHostGame()){ hostStart(Session.resume(ls.get(STORE))); Session.attachHost("index.html", () => S && S.code); }
+else if (params.has("tmb")) hostHome();
+else if (!params.has("hub") && window.Session){ sesRoute(); if (location.hash === "#mini" && Session.get()){ sesTab = "einzel"; sesLobby(); const m = document.getElementById("mini"); if (m) m.scrollIntoView(); } }
 else { hostHome(); if (location.hash === "#mini"){ const m = document.getElementById("mini"); if (m) m.scrollIntoView(); } }
 </script>
 </body>
