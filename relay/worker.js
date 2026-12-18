@@ -18,10 +18,11 @@
  */
 
 // Nur Räume der eigenen Spiele: Präfix aus CLAUDE.md + Code (4 Zeichen, etwas Spielraum).
-const PREFIXES = ["trustmebaby", "schiffe", "farbenrausch", "plaetzchenjagd", "blitzrechner", "pixelpuck", "hinweisraten", "besserwisser"];
+const PREFIXES = ["trustmebaby", "schiffe", "farbenrausch", "plaetzchenjagd", "blitzrechner", "pixelpuck", "hinweisraten", "besserwisser", "arena"];
 const ROOM_RE = new RegExp("^(" + PREFIXES.join("|") + ")-xmas-[a-z0-9]{3,8}$", "i");
 const MAX_MSG = 64 * 1024;
 const MAX_CLIENTS = 30;   // Handys pro Raum
+const HOST_SILENT_MS = 20000;   // Laptop schickt alle 5 s "ping": so lange still = Verbindung tot (z. B. WLAN weg ohne sauberes Schließen)
 
 // Erlaubte Web-Adressen der Spiele (Origin), aus wrangler.toml [vars] ALLOWED_ORIGINS, durch Komma getrennt.
 // "*" steht für einen beliebigen Teil ohne "/", z. B. https://*.github.io oder http://localhost:*
@@ -62,6 +63,11 @@ export class Room {
   // abgelöste Host-Verbindungen tragen noch das Etikett "host", bis sie ganz zu sind
   hosts() { return this.ctx.getWebSockets("host").filter(w => (w.deserializeAttachment() || {}).role === "host"); }
   clients() { return this.ctx.getWebSockets("client"); }
+  // Lebt die Laptop-Verbindung noch? Letzter "ping" (Auto-Antwort) oder Verbindungsaufbau liegt weniger als HOST_SILENT_MS zurück.
+  alive(ws) {
+    const a = ws.deserializeAttachment() || {}, t = this.ctx.getWebSocketAutoResponseTimestamp(ws);
+    return Date.now() - Math.max(a.at || 0, t ? t.getTime() : 0) < HOST_SILENT_MS;
+  }
 
   async fetch(req) {
     const url = new URL(req.url);
@@ -74,7 +80,8 @@ export class Room {
       const old = this.hosts();
       // Gleicher Laptop (gleicher Schlüssel, z. B. nach Neuladen): alte Verbindung ablösen.
       // Fremder Laptop mit demselben Code: abweisen, damit niemand ein laufendes Spiel übernimmt.
-      if (old.some(o => (o.deserializeAttachment() || {}).key !== key)) {
+      // Ausnahme: die alte Verbindung ist seit HOST_SILENT_MS stumm (tot, z. B. neuer Tab nach WLAN-Abbruch), dann ablösen.
+      if (old.some(o => (o.deserializeAttachment() || {}).key !== key && this.alive(o))) {
         this.ctx.acceptWebSocket(ws, ["rejected"]);
         ws.send(JSON.stringify({ t: "taken" }));
         ws.close(4009, "taken");
@@ -82,7 +89,7 @@ export class Room {
       }
       for (const o of old) { try { o.serializeAttachment({ role: "old" }); o.close(4000, "replaced"); } catch (e) {} }
       this.ctx.acceptWebSocket(ws, ["host"]);
-      ws.serializeAttachment({ role: "host", key });
+      ws.serializeAttachment({ role: "host", key, at: Date.now() });
       ws.send(JSON.stringify({ t: "ready" }));
       this.tellClients(true);
     } else {

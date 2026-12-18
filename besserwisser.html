@@ -8,6 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
+<script src="party-fx.js"></script>
 <style>
 :root{
   --bg:#0d211b; --bg2:#132e26; --card:#18382f; --line:#2a4d42;
@@ -237,6 +239,42 @@ html.waiting,html.waiting body{background:#050b09}
 .mini .wait .who{font-size:26px}
 .mini .wait .what{font-size:16px}
 .mini .wait .sub,.mini .phone .say{font-size:13px}
+/* ---------- Tempo, Serien, Finale, Duell ---------- */
+.right-list .chip small{opacity:.8;font-size:.78em;margin-left:4px}
+.score .pfx-flame{margin-left:6px;font-size:.85em}
+.fx-layer{position:fixed;left:0;top:0;bottom:0;right:620px;pointer-events:none;z-index:60}
+.finaltag{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:2px 10px;margin-left:8px;letter-spacing:.08em}
+.now.final{border-left-color:var(--red)}
+.pbreak{text-align:center;font-weight:700;color:var(--muted);font-size:15px;line-height:1.4}
+.stage.duel{grid-template-columns:minmax(0,1fr)}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:22px;align-items:center;margin-bottom:18px;padding:14px 18px;border-radius:18px;background:var(--card);border:2px solid var(--line)}
+.hud .vs{font-family:var(--display);font-size:clamp(30px,3vw,54px);color:var(--red);text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.hud .side{position:relative;min-width:0}
+.hud .pfx-hp{font-size:clamp(22px,2vw,34px);--pfx-hp-h:30px}
+.hud .meta{display:flex;gap:10px;align-items:center;margin-top:6px;min-height:26px;font-size:18px;color:var(--muted)}
+.hud .side.flip .meta{justify-content:flex-end}
+.hud .dmg{position:absolute;top:-6px;font-family:var(--display);font-size:clamp(40px,4vw,70px);color:var(--bad);text-shadow:0 3px 0 rgba(0,0,0,.5);pointer-events:none;animation:dmg-up 1.6s ease-out both}
+.hud .side .dmg{right:30%}.hud .side.flip .dmg{left:30%;right:auto}
+.hud .dmg.self{color:#ff9b3d}
+@keyframes dmg-up{0%{opacity:0;transform:translateY(20px) scale(.5)}15%{opacity:1;transform:translateY(0) scale(1.2)}70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+.phud{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.phud .pfx-hp{font-size:14px;--pfx-hp-h:14px}
+.duelres{font-family:var(--display);text-align:center;font-size:clamp(22px,2vw,34px);margin-top:14px}
+.duelres b{color:var(--gold)}
+.ko{text-align:center;margin-top:2vh}
+.ko .big{font-family:var(--display);font-size:clamp(90px,14vw,240px);line-height:.9;color:var(--bad);text-shadow:0 8px 0 rgba(0,0,0,.45),0 0 60px rgba(255,79,109,.5)}
+.ko .wn{font-family:var(--display);font-size:clamp(46px,6vw,110px);color:var(--gold);margin-top:10px;overflow-wrap:anywhere}
+.ko .ls{font-size:clamp(20px,2vw,32px);color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.ko .bars{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:1000px;margin:26px auto 0}
+.ko .bars .pfx-hp{font-size:24px;--pfx-hp-h:26px}
+.ko .bars .lost{filter:grayscale(1);opacity:.6}
+@media (prefers-reduced-motion:no-preference){.ko .big{animation:pfx-pop .7s cubic-bezier(.2,1.6,.4,1) both}}
+.mini .phud .pfx-hp{font-size:11px;--pfx-hp-h:10px}
+.mini .pfx-result{padding:14px 8px}
+.mini .pfx-result .pfx-r-t{font-size:34px}
+.mini .pfx-result .pfx-r-l{font-size:13px}
+.mini .pbreak{font-size:12px}
+@media (max-width:1400px){ .fx-layer{right:0} }
 @media (max-width:1400px){ .demo{grid-template-columns:1fr} .demo-side{height:auto;position:static;border-left:0;border-top:1px solid var(--line)} .mini{height:560px} .ansage.in-demo{right:0} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important} .ansage{animation:ans-fade 1.9s ease forwards!important}}
 </style>
@@ -247,7 +285,7 @@ html.waiting,html.waiting body{background:#050b09}
 <link href="https://fonts.googleapis.com/css2?family=Jersey+25&display=swap" rel="stylesheet">
 <style id="lesbar">
 :root{--display:"Jersey 25","Pixelify Sans",ui-monospace,monospace;--pixel:"Jersey 25","Pixelify Sans",ui-monospace,monospace}
-.title,.brand,h1,h2,.question,.ans,.ans .lt,.cat .nm,.now .what,.ansage .t,.wait .who,.big-res,.code,.cd,.slot,.score,.kicker,button,.podest .nm,.podest .pt,.podest .pl{
+.title,.brand,h1,h2,.question,.ans,.ans .lt,.cat .nm,.now .what,.ansage .t,.wait .who,.big-res,.code,.cd,.slot,.score,.kicker,button,.podest .nm,.podest .pt,.podest .pl,.pfx-r-t,.pfx-r-p,.pfx-b-t,.hud .vs,.ko .big,.ko .wn,.dmg,.duelres{
   font-family:var(--display)!important;font-weight:400!important;font-synthesis:none;-webkit-font-smoothing:antialiased}
 .kicker{font-size:19px;letter-spacing:.08em;line-height:1.3;text-transform:uppercase}
 .question{font-size:clamp(38px,4.2vw,76px);line-height:1.1;letter-spacing:.01em}
@@ -351,6 +389,8 @@ window.QUIZ = [
   ["Aus welcher Region stammt der Flammkuchen?", "Elsass", "Normandie", "Bretagne", "Burgund"],
   ["Was ist ein Bellini?", "Prosecco mit Pfirsichpüree", "Prosecco mit Aperol", "Campari mit Orangensaft", "Wermut mit Gin"],
   ["Worin wird Laugengebäck vor dem Backen getaucht?", "Natronlauge", "Salzwasser", "Zuckersirup", "Essigwasser"],
+  ["Wie heißt ein Espresso mit nur einem Klecks Milchschaum?", "Espresso macchiato", "Ristretto", "Lungo", "Affogato"],
+  ["Aus welchem Land stammt der Schaumwein Cava?", "Spanien", "Portugal", "Italien", "Frankreich"],
 ], s:[
   ["Wofür ist die französische Region Bresse kulinarisch bekannt?", "Geflügel", "Austern", "Trüffel", "Lammfleisch"],
   ["Was ist ein Pichelsteiner?", "Ein Fleisch-Gemüse-Eintopf", "Ein Kräuterlikör", "Ein Bergkäse", "Ein Hefegebäck"],
@@ -364,6 +404,7 @@ window.QUIZ = [
   ["Was ist Wiener Tafelspitz?", "Gekochtes Rindfleisch", "Geschmortes Schweinefleisch", "Gebratenes Kalbfleisch", "Gegrilltes Lammfleisch"],
   ["Aus welcher Region Italiens stammt das Pesto alla genovese?", "Ligurien", "Toskana", "Kampanien", "Piemont"],
   ["Aus welchem Flusstal stammt der Portwein?", "Douro", "Tajo", "Ebro", "Guadalquivir"],
+  ["Welche zwei Käse gehören ins Fondue „moitié-moitié“?", "Gruyère und Vacherin", "Emmentaler und Appenzeller", "Raclette und Tilsiter", "Comté und Beaufort"],
 ]},
 { id:"sport", name:"Sport & Freizeit", icon:"⚽", q:[
   ["Wie viele Spieler einer Fußballmannschaft stehen gleichzeitig auf dem Feld?", "11", "10", "12", "9"],
@@ -406,6 +447,7 @@ window.QUIZ = [
   ["Wie lange dauert die reguläre Spielzeit im Eishockey?", "60 Minuten", "90 Minuten", "48 Minuten", "80 Minuten"],
   ["Wie lang ist ein olympisches Schwimmbecken?", "50 m", "25 m", "33 m", "100 m"],
   ["In welcher Stadt steht das Fußballstadion Camp Nou?", "Barcelona", "Madrid", "Lissabon", "Mailand"],
+  ["In welcher Disziplin wurde der „Fosbury-Flop“ berühmt?", "Hochsprung", "Stabhochsprung", "Weitsprung", "Turmspringen"],
 ], s:[
   ["Wie viele Spieler einer Rugby-Union-Mannschaft stehen auf dem Feld?", "15", "11", "13", "9"],
   ["Wie viele dreieckige Felder (Zungen) hat ein Backgammon-Brett?", "24", "20", "30", "36"],
@@ -416,6 +458,7 @@ window.QUIZ = [
   ["Wer gewann bis 2024 die meisten Grand-Slam-Einzeltitel im Damentennis?", "Margaret Court", "Serena Williams", "Steffi Graf", "Martina Navratilova"],
   ["Welches Spiel wurde 1979 als erstes „Spiel des Jahres“ ausgezeichnet?", "Hase und Igel", "Scotland Yard", "Sagaland", "Rummikub"],
   ["Wie oft wurde Deutschland bis 2024 Fußball-Europameister der Männer?", "3-mal", "2-mal", "4-mal", "1-mal"],
+  ["Wie viele Punkte bringt die schwarze Kugel beim Snooker?", "7", "5", "6", "10"],
 ]},
 { id:"technik", name:"Wunder der Technik", icon:"⚙️", q:[
   ["Wofür steht die Abkürzung USB?", "Universal Serial Bus", "United System Board", "Universal Speed Band", "Unified Serial Bridge"],
@@ -468,6 +511,7 @@ window.QUIZ = [
   ["Was erfand Karl Drais 1817?", "Die Laufmaschine", "Die Nähmaschine", "Die Schreibmaschine", "Den Dampfwagen"],
   ["Was misst man in der Einheit Tesla?", "Magnetische Flussdichte", "Elektrische Ladung", "Lichtstärke", "Strahlendosis"],
   ["In welchem Jahrzehnt wurde die erste SMS verschickt?", "1990er", "1970er", "1980er", "2000er"],
+  ["Welche Programmiersprache entwickelte Guido van Rossum?", "Python", "Java", "Ruby", "Perl"],
 ]},
 { id:"kunst", name:"Kunst & Kultur", icon:"🎨", q:[
   ["Wer malte die Mona Lisa?", "Leonardo da Vinci", "Michelangelo", "Raffael", "Botticelli"],
@@ -570,6 +614,11 @@ window.QUIZ = [
   ["Wer führte Regie bei „Der Pate“ (1972)?", "Francis Ford Coppola", "Martin Scorsese", "Sergio Leone", "Brian De Palma"],
   ["Aus welchem Land stammt die Serie „Haus des Geldes“?", "Spanien", "Mexiko", "Argentinien", "Italien"],
   ["In welchem Film steuert der Bordcomputer HAL 9000 ein Raumschiff?", "2001: Odyssee im Weltraum", "Lautlos im Weltraum", "Planet der Affen", "Krieg der Sterne"],
+  ["Wer spielte Hannibal Lecter in „Das Schweigen der Lämmer“?", "Anthony Hopkins", "Jack Nicholson", "Gene Hackman", "Robert De Niro"],
+  ["Wer komponierte die Filmmusik zu „Star Wars“?", "John Williams", "Hans Zimmer", "Howard Shore", "Ennio Morricone"],
+  ["Wer spielte in „Das Boot“ (1981) den Kapitänleutnant?", "Jürgen Prochnow", "Herbert Grönemeyer", "Klaus Wennemann", "Heinz Hoenig"],
+  ["Wer führte Regie bei „Titanic“ (1997)?", "James Cameron", "Ridley Scott", "Steven Spielberg", "Ron Howard"],
+  ["Wer spielte James Bond im ersten offiziellen Bond-Kinofilm?", "Sean Connery", "Roger Moore", "George Lazenby", "Pierce Brosnan"],
 ], s:[
   ["Welche Schauspielerin gewann vier Oscars als beste Hauptdarstellerin?", "Katharine Hepburn", "Meryl Streep", "Bette Davis", "Ingrid Bergman"],
   ["Wie viele Oscars gewann „Der Herr der Ringe: Die Rückkehr des Königs“?", "11", "7", "9", "14"],
@@ -580,6 +629,9 @@ window.QUIZ = [
   ["Wer drehte 1998 den Film „Lola rennt“?", "Tom Tykwer", "Wolfgang Becker", "Fatih Akin", "Andreas Dresen"],
   ["Welche Helmut-Dietl-Serie erzählt vom Leben eines Münchner Klatschreporters?", "Kir Royal", "Monaco Franze", "Münchner Geschichten", "Irgendwie und Sowieso"],
   ["Für welchen Film gewann Christoph Waltz seinen ersten Oscar?", "Inglourious Basterds", "Django Unchained", "Der Gott des Gemetzels", "Spectre"],
+  ["Welcher Film gewann 1929 den ersten Oscar als bester Film?", "Wings", "Metropolis", "Ben Hur", "Casablanca"],
+  ["In welchem Jahr kam der frühe Tonfilm „Der Jazzsänger“ ins Kino?", "1927", "1921", "1931", "1935"],
+  ["Wer drehte 1982 den Film „Fitzcarraldo“?", "Werner Herzog", "Wim Wenders", "Volker Schlöndorff", "R. W. Fassbinder"],
 ]},
 { id:"musik", name:"Musik & Hits", icon:"🎵", q:[
   ["Aus welcher Stadt kamen die Beatles?", "Liverpool", "London", "Manchester", "Birmingham"],
@@ -632,6 +684,7 @@ window.QUIZ = [
   ["Welcher Weltstar gab 1988 ein legendäres Konzert in Ost-Berlin?", "Bruce Springsteen", "Michael Jackson", "David Bowie", "Madonna"],
   ["Wer sang die berühmte Ukulele-Version von „Over the Rainbow“?", "Israel Kamakawiwoʻole", "Jack Johnson", "Eddie Vedder", "Jason Mraz"],
   ["Wer komponierte „Peter und der Wolf“?", "Sergei Prokofjew", "Peter Tschaikowsky", "Igor Strawinsky", "Sergei Rachmaninow"],
+  ["Wer komponierte die Oper „Der Freischütz“?", "Carl Maria von Weber", "Richard Wagner", "Albert Lortzing", "Felix Mendelssohn"],
 ]},
 { id:"buecher", name:"Bücher & Wörter", icon:"📚", q:[
   ["Wer schrieb „Faust“?", "Johann Wolfgang von Goethe", "Friedrich Schiller", "Gotthold Ephraim Lessing", "Heinrich von Kleist"],
@@ -684,6 +737,7 @@ window.QUIZ = [
   ["Wie viele Stichwörter hatte der Rechtschreib-Duden 2020 ungefähr?", "150.000", "50.000", "500.000", "1 Million"],
   ["Wer begann das „Deutsche Wörterbuch“, das erst 1961 fertig wurde?", "Die Brüder Grimm", "Konrad Duden", "Martin Luther", "Johann Christoph Adelung"],
   ["Was ist ein „Kotau“?", "Eine unterwürfige Verbeugung", "Eine höfliche Absage", "Ein heimlicher Rückzug", "Eine laute Beschimpfung"],
+  ["In welcher Stadt spielt Thomas Manns Roman „Buddenbrooks“?", "Lübeck", "Hamburg", "Bremen", "Rostock"],
 ]},
 { id:"geo", name:"Geografie", icon:"🌍", q:[
   ["Was ist die Hauptstadt von Australien?", "Canberra", "Sydney", "Melbourne", "Perth"],
@@ -726,6 +780,7 @@ window.QUIZ = [
   ["Was ist die Hauptstadt von Marokko?", "Rabat", "Casablanca", "Marrakesch", "Fès"],
   ["Welcher US-Bundesstaat ist flächenmäßig der größte?", "Alaska", "Texas", "Kalifornien", "Montana"],
   ["Welcher ist der tiefste See der Erde?", "Baikalsee", "Tanganjikasee", "Kaspisches Meer", "Lago Maggiore"],
+  ["Welches Land teilt sich den Titicacasee mit Peru?", "Bolivien", "Chile", "Ecuador", "Kolumbien"],
 ], s:[
   ["Durch wie viele Hauptstädte fließt die Donau?", "4", "2", "3", "6"],
   ["In welchem Land liegt die Wüstenstadt Timbuktu?", "Mali", "Niger", "Tschad", "Mauretanien"],
@@ -778,6 +833,7 @@ window.QUIZ = [
   ["Wer versprach 1940 „Blut, Mühsal, Tränen und Schweiß“?", "Winston Churchill", "Franklin D. Roosevelt", "Neville Chamberlain", "Charles de Gaulle"],
   ["Wer rief 1987 in Berlin „Tear down this wall!“?", "Ronald Reagan", "John F. Kennedy", "George Bush", "Jimmy Carter"],
   ["Wer versprach 1990 den neuen Bundesländern „blühende Landschaften“?", "Helmut Kohl", "Lothar de Maizière", "Hans-Dietrich Genscher", "Willy Brandt"],
+  ["In welchem Jahr begann der Dreißigjährige Krieg?", "1618", "1517", "1648", "1555"],
 ], s:[
   ["Wem wird der Satz „Der Staat bin ich“ zugeschrieben?", "Ludwig XIV.", "Napoleon I.", "Friedrich der Große", "Ludwig XVI."],
   ["Welcher Krieg endete 1648 mit dem Westfälischen Frieden?", "Dreißigjähriger Krieg", "Siebenjähriger Krieg", "Hundertjähriger Krieg", "Spanischer Erbfolgekrieg"],
@@ -788,6 +844,7 @@ window.QUIZ = [
   ["Was regelte die „Goldene Bulle“ von 1356?", "Die Wahl des Königs", "Einen Kreuzzug", "Den Handel der Hanse", "Den Frieden mit Frankreich"],
   ["Wer war vor Hindenburg Reichspräsident der Weimarer Republik?", "Friedrich Ebert", "Gustav Stresemann", "Philipp Scheidemann", "Walther Rathenau"],
   ["Wie hieß die Hauptstadt des Aztekenreichs?", "Tenochtitlan", "Cusco", "Teotihuacán", "Chichén Itzá"],
+  ["Wer war der letzte Kaiser des Heiligen Römischen Reiches?", "Franz II.", "Karl VI.", "Joseph II.", "Leopold II."],
 ]},
 { id:"koerper", name:"Körper & Geist", icon:"🧠", q:[
   ["Wie viele Knochen hat ein erwachsener Mensch ungefähr?", "206", "186", "226", "256"],
@@ -830,6 +887,7 @@ window.QUIZ = [
   ["Was zeichnet ein EEG auf?", "Hirnströme", "Herzströme", "Muskelströme", "Lungenvolumen"],
   ["Wofür steht REM in „REM-Schlaf“?", "Schnelle Augenbewegungen", "Ruhige Erholungsphase", "Rhythmische Muskelzuckungen", "Regelmäßige Atmung"],
   ["Womit wurde der Forscher Iwan Pawlow berühmt?", "Versuchen mit Hunden", "Versuchen mit Ratten", "Versuchen mit Tauben", "Versuchen mit Affen"],
+  ["Wie heißt der kleinste Knochen des Menschen?", "Steigbügel", "Hammer", "Amboss", "Kahnbein"],
 ], s:[
   ["Wie heißt die Unfähigkeit, Gesichter wiederzuerkennen?", "Prosopagnosie", "Dyslexie", "Aphasie", "Amnesie"],
   ["Welcher Schweizer Psychiater erfand einen Test mit Tintenklecksen?", "Hermann Rorschach", "Carl Gustav Jung", "Eugen Bleuler", "Jean Piaget"],
@@ -882,6 +940,7 @@ window.QUIZ = [
   ["Welche Farbe hat die Haut unter dem Fell eines Eisbären?", "Schwarz", "Weiß", "Rosa", "Gelblich"],
   ["Von welchem Kontinent stammt die Kartoffel ursprünglich?", "Südamerika", "Nordamerika", "Asien", "Afrika"],
   ["Welches dieser Tiere ist ein Beuteltier?", "Wombat", "Faultier", "Gürteltier", "Ameisenbär"],
+  ["Wie nennt man ein Känguru-Junges?", "Joey", "Kitz", "Welpe", "Frischling"],
 ], s:[
   ["Zu welcher Pflanzenfamilie gehört die Vanille?", "Orchideen", "Lilien", "Rosengewächse", "Hülsenfrüchtler"],
   ["Wie viele Halswirbel hat eine Giraffe?", "7", "12", "18", "24"],
@@ -933,6 +992,12 @@ window.QUIZ = [
   ["Wie heißt der hellste Fixstern am Nachthimmel?", "Sirius", "Polarstern", "Wega", "Beteigeuze"],
   ["Was gibt ein Lichtjahr an?", "Eine Entfernung", "Eine Zeitspanne", "Eine Helligkeit", "Eine Geschwindigkeit"],
   ["Woraus besteht ein Diamant chemisch?", "Kohlenstoff", "Silizium", "Stickstoff", "Bor"],
+  ["Für welches Element steht das chemische Symbol Ag?", "Silber", "Gold", "Argon", "Aluminium"],
+  ["In welcher Einheit misst man die elektrische Stromstärke?", "Ampere", "Volt", "Ohm", "Watt"],
+  ["Bei wie viel Grad Fahrenheit gefriert Wasser?", "32 °F", "0 °F", "100 °F", "212 °F"],
+  ["Wer formulierte die Gesetze der Planetenbewegung?", "Johannes Kepler", "Galileo Galilei", "Nikolaus Kopernikus", "Tycho Brahe"],
+  ["Wie heißt das ungeladene Teilchen im Atomkern?", "Neutron", "Proton", "Elektron", "Positron"],
+  ["In welcher Einheit misst man eine Kraft?", "Newton", "Joule", "Pascal", "Watt"],
 ], s:[
   ["Welcher Planet rotiert fast „liegend“, mit stark gekippter Achse?", "Uranus", "Neptun", "Saturn", "Mars"],
   ["Welches Element ist in der Erdkruste am häufigsten?", "Sauerstoff", "Silizium", "Eisen", "Aluminium"],
@@ -943,6 +1008,9 @@ window.QUIZ = [
   ["Welche Forscherin lieferte mit Röntgenbildern den Schlüssel zur DNA-Doppelhelix?", "Rosalind Franklin", "Lise Meitner", "Marie Curie", "Dorothy Hodgkin"],
   ["Was misst man in der Einheit Becquerel?", "Radioaktivität", "Lichtstärke", "Magnetfeldstärke", "Schalldruck"],
   ["Welches Element färbt Feuerwerk grün?", "Barium", "Strontium", "Natrium", "Kalium"],
+  ["Welches Nichtmetall ist bei Raumtemperatur flüssig?", "Brom", "Chlor", "Jod", "Schwefel"],
+  ["Wie heißt der größte Mond des Neptun?", "Triton", "Titan", "Oberon", "Phobos"],
+  ["Welches Element hat die Ordnungszahl 79?", "Gold", "Silber", "Platin", "Quecksilber"],
 ]},
 { id:"games", name:"Computerspiele", icon:"🎮", q:[
   ["Wie heißt Marios Bruder?", "Luigi", "Wario", "Toad", "Yoshi"],
@@ -995,6 +1063,7 @@ window.QUIZ = [
   ["Welche Konsole war bis 2024 die meistverkaufte aller Zeiten?", "PlayStation 2", "Nintendo DS", "Game Boy", "PlayStation 4"],
   ["Mit welchem Arcade-Spiel landete Taito 1978 einen Welterfolg?", "Space Invaders", "Pac-Man", "Galaxian", "Asteroids"],
   ["Wer programmierte die erste Version von „Minecraft“?", "Markus Persson", "Gabe Newell", "John Romero", "Toby Fox"],
+  ["Wer erfand das Spiel „Tetris“?", "Alexei Paschitnow", "Shigeru Miyamoto", "Hideo Kojima", "Will Wright"],
 ]},
 { id:"mythen", name:"Mythen & Sagen", icon:"⚡", q:[
   ["Wer ist der Göttervater der griechischen Mythologie?", "Zeus", "Poseidon", "Hades", "Apollon"],
@@ -1047,6 +1116,7 @@ window.QUIZ = [
   ["Was ist „Ambrosia“ in der griechischen Mythologie?", "Die Speise der Götter", "Der Fluss des Vergessens", "Der Blitz des Zeus", "Der Berg der Musen"],
   ["Wie viele Musen kennt die griechische Mythologie?", "9", "3", "7", "12"],
   ["In welches Tier verwandelte Artemis den Jäger Aktaion?", "Hirsch", "Bär", "Eber", "Wolf"],
+  ["Wie heißt die griechische Göttin der Morgenröte?", "Eos", "Selene", "Nyx", "Hemera"],
 ]},
 { id:"kinder", name:"Kinderzeit", icon:"🧸", q:[
   ["Wie heißt die kleine Biene aus der Zeichentrickserie?", "Maja", "Puck", "Lisa", "Flip"],
@@ -1088,6 +1158,11 @@ window.QUIZ = [
   ["Welches Buch von Otfried Preußler handelt von einem Müllerlehrling?", "Krabat", "Die kleine Hexe", "Das kleine Gespenst", "Der kleine Wassermann"],
   ["Welche Spielfiguren kamen 1974 aus dem fränkischen Zirndorf?", "Playmobil", "LEGO", "Schleich", "Fischertechnik"],
   ["Welche Farbe hat der kleine Elefant in der „Sendung mit der Maus“?", "Blau", "Grau", "Rosa", "Grün"],
+  ["Wer schrieb und zeichnete „Die kleine Raupe Nimmersatt“?", "Eric Carle", "Janosch", "Leo Lionni", "Maurice Sendak"],
+  ["Welcher Autor erfand die Tigerente?", "Janosch", "Paul Maar", "Helme Heine", "Michael Ende"],
+  ["An welchem Wochentag taucht das Sams bei Herrn Taschenbier auf?", "Samstag", "Sonntag", "Freitag", "Montag"],
+  ["Wer schrieb die Geschichte vom „Grüffelo“?", "Julia Donaldson", "Cornelia Funke", "Kirsten Boie", "Astrid Lindgren"],
+  ["In welchem Ort ermitteln „Die drei ???“?", "Rocky Beach", "Sunnydale", "Springfield", "Hill Valley"],
 ], s:[
   ["Was ist Herr Tur Tur bei „Jim Knopf“?", "Ein Scheinriese", "Ein Halbdrache", "Ein Lokführer", "Ein Kaiser"],
   ["Wie heißt die kleine Schwester von Michel aus Lönneberga?", "Klein-Ida", "Lotta", "Madita", "Annika"],
@@ -1098,6 +1173,9 @@ window.QUIZ = [
   ["Wer schrieb „Der Struwwelpeter“?", "Heinrich Hoffmann", "Wilhelm Busch", "Wilhelm Hauff", "Ludwig Bechstein"],
   ["Wie heißt der böse Zauberer im „Räuber Hotzenplotz“?", "Petrosilius Zwackelmann", "Rübezahl", "Zacharias Zorn", "Merlin"],
   ["Wie heißt der Glücksdrache in „Die unendliche Geschichte“?", "Fuchur", "Grisu", "Smaug", "Elliot"],
+  ["Wie heißt die Schildkröte in Michael Endes „Momo“?", "Kassiopeia", "Morla", "Hora", "Beppo"],
+  ["Auf welcher Insel lebt „Das Urmel aus dem Eis“?", "Titiwu", "Lummerland", "Taka-Tuka-Land", "Saltkrokan"],
+  ["Wie heißt die Insel von König Alfons dem Viertel-vor-Zwölften?", "Lummerland", "Kummerland", "Titiwu", "Phantásien"],
 ]},
 { id:"mode", name:"Mode & Design", icon:"👗", q:[
   ["Welche Modedesignerin erfand das „kleine Schwarze“ und gründete ein berühmtes Pariser Modehaus?", "Coco Chanel", "Vivienne Westwood", "Jil Sander", "Donatella Versace"],
@@ -1150,6 +1228,7 @@ window.QUIZ = [
   ["In welcher Stadt hat Hugo Boss seinen Sitz?", "Metzingen", "Herzogenaurach", "Bielefeld", "Reutlingen"],
   ["Wer entwarf die Zitronenpresse „Juicy Salif“?", "Philippe Starck", "Dieter Rams", "Ettore Sottsass", "Luigi Colani"],
   ["Aus welchem Land stammt das Designlabel Marimekko?", "Finnland", "Schweden", "Norwegen", "Dänemark"],
+  ["In welcher Stadt wurde Karl Lagerfeld geboren?", "Hamburg", "Berlin", "Paris", "Düsseldorf"],
 ]},
 { id:"marken", name:"Werbung & Marken", icon:"🏷️", q:[
   ["Welche Farbe hat die Kuh aus der Milka-Werbung?", "Lila", "Braun", "Blau", "Rosa"],
@@ -1191,6 +1270,10 @@ window.QUIZ = [
   ["Welche Landmaschinen-Marke hat einen springenden Hirsch im Logo?", "John Deere", "Fendt", "Claas", "Deutz-Fahr"],
   ["Wofür steht der Name Aldi?", "Albrecht Diskont", "Allgemeiner Discount", "Aldenhoven Discount", "Albers Diskont"],
   ["Für welches Auto hieß es „Er läuft und läuft und läuft“?", "VW Käfer", "Opel Kadett", "Ford Taunus", "Mercedes 190"],
+  ["Welche Marke warb mit „Die zarteste Versuchung, seit es Schokolade gibt“?", "Milka", "Lindt", "Ritter Sport", "Sarotti"],
+  ["Welcher Elektronikhändler warb mit „Geiz ist geil“?", "Saturn", "Media Markt", "Conrad", "Expert"],
+  ["In welcher Stadt hat Beiersdorf, der Nivea-Hersteller, seinen Sitz?", "Hamburg", "Berlin", "Düsseldorf", "Köln"],
+  ["Wofür steht der Name „Hanuta“?", "Haselnusstafel", "Hansa-Nuss-Tafel", "Handliche Nusstüte", "Hanseatische Nuss"],
 ], s:[
   ["Womit begann die Firma Nokia im 19. Jahrhundert?", "Papier", "Gummistiefel", "Telegrafen", "Glühbirnen"],
   ["Womit begann Nintendo im Jahr 1889?", "Spielkarten", "Brettspiele", "Spielzeugautos", "Puppen"],
@@ -1201,6 +1284,9 @@ window.QUIZ = [
   ["Was bedeutet der Markenname Volvo auf Latein?", "Ich rolle", "Ich fahre", "Ich fliege", "Ich siege"],
   ["Welche Automarke warb mit „Nur Fliegen ist schöner“?", "Opel", "Porsche", "BMW", "Ford"],
   ["Worauf geht der Name „4711“ zurück?", "Eine Kölner Hausnummer", "Das Gründungsjahr", "Eine Rezeptnummer", "Eine Telefonnummer"],
+  ["Wofür steht „HB“ bei der Zigarettenmarke?", "Haus Bergmann", "Hamburger Blend", "Hans Böckler", "Herzog Brand"],
+  ["Unter welchem Namen startete Google 1996?", "BackRub", "Googol", "Lycos", "AltaVista"],
+  ["In welchem Jahr kam Nutella unter diesem Namen auf den Markt?", "1964", "1946", "1952", "1978"],
 ]},
 { id:"weihnachten", name:"Weihnachten", icon:"🎄", q:[
   ["Wer gilt als Erfinder des Adventskranzes?", "Johann Hinrich Wichern", "Martin Luther", "Bonifatius", "Nikolaus von Myra"],
@@ -1253,6 +1339,7 @@ window.QUIZ = [
   ["Wer sang 1970 den Weihnachtshit „Feliz Navidad“?", "José Feliciano", "Julio Iglesias", "Ricky Martin", "Enrique Iglesias"],
   ["Welche Form hat der französische Weihnachtskuchen „Bûche de Noël“?", "Holzscheit", "Stern", "Krone", "Tannenbaum"],
   ["Was bedeutet das Wort „Weihnachten“ ursprünglich?", "Geweihte Nächte", "Weiße Nächte", "Weite Nächte", "Heilige Kerzen"],
+  ["In welchem Ort wurde „Stille Nacht“ 1818 zum ersten Mal gesungen?", "Oberndorf bei Salzburg", "Hallein", "Mariapfarr", "Arnsdorf"],
 ]},
 { id:"retro", name:"Die 80er & 90er", icon:"📼", q:[
   ["Wie hieß Sonys tragbarer Kassettenspieler?", "Walkman", "Discman", "iPod", "Ghettoblaster"],
@@ -1359,6 +1446,7 @@ window.QUIZ = [
   ["Für welche Zeitung arbeitet Clark Kent?", "Daily Planet", "Daily Bugle", "Gotham Gazette", "New York Times"],
   ["Wie heißt der whiskyliebende Seebär bei „Tim und Struppi“?", "Kapitän Haddock", "Kapitän Blaubär", "Kapitän Nemo", "Käpt'n Iglo"],
   ["Nach wem sind die Teenage Mutant Ninja Turtles benannt?", "Renaissance-Künstlern", "Römischen Kaisern", "Griechischen Göttern", "Berühmten Erfindern"],
+  ["Wie heißt der Hund in den „Garfield“-Comics?", "Odie", "Snoopy", "Pluto", "Idefix"],
 ], s:[
   ["Welcher belgische Zeichner erfand die Schlümpfe?", "Peyo", "Hergé", "Morris", "Jean Roba"],
   ["Wer erfand das Marsupilami?", "André Franquin", "Albert Uderzo", "Morris", "Peyo"],
@@ -1396,6 +1484,7 @@ window.QUIZ = [
   ["Welcher Reporter deckte mit Carl Bernstein die Watergate-Affäre auf?", "Bob Woodward", "Seymour Hersh", "Walter Cronkite", "Tom Wolfe"],
   ["Wofür wurde der Journalist Günter Wallraff bekannt?", "Undercover-Reportagen", "Kriegsfotografie", "Politische Satire", "Literaturkritik"],
   ["Welchen Beinamen trägt der Prager Reporter Egon Erwin Kisch?", "Der rasende Reporter", "Der stille Reporter", "Der fliegende Reporter", "Der eiserne Reporter"],
+  ["Von wem stammt der Satz „Ich denke, also bin ich“?", "René Descartes", "Immanuel Kant", "Blaise Pascal", "Baruch Spinoza"],
 ], s:[
   ["Aus welchem Roman stammt „Alle glücklichen Familien gleichen einander“?", "Anna Karenina", "Krieg und Frieden", "Schuld und Sühne", "Die Brüder Karamasow"],
   ["Wer schrieb „Man muss sich Sisyphos als einen glücklichen Menschen vorstellen“?", "Albert Camus", "Jean-Paul Sartre", "Franz Kafka", "Friedrich Nietzsche"],
@@ -1435,6 +1524,10 @@ window.QUIZ = [
   ["Welche Band ging 2000 aus der ersten „Popstars“-Staffel hervor?", "No Angels", "Bro'Sis", "Monrose", "Preluders"],
   ["Welches Lied steckt hinter dem Internet-Streich „Rickrolling“?", "Never Gonna Give You Up", "Take On Me", "Careless Whisper", "Don't You Want Me"],
   ["Mit welcher Reality-Show wurde Paris Hilton ab 2003 berühmt?", "The Simple Life", "The Osbournes", "Jersey Shore", "The Hills"],
+  ["Mit welchem Lied gewann Conchita Wurst 2014 den ESC?", "Rise Like a Phoenix", "Satellite", "Euphoria", "Heroes"],
+  ["Wer spielte Iron Man im Marvel-Kinouniversum?", "Robert Downey Jr.", "Chris Evans", "Chris Hemsworth", "Mark Ruffalo"],
+  ["Wer gewann 2003 die erste Staffel von „Deutschland sucht den Superstar“?", "Alexander Klaws", "Daniel Küblböck", "Juliette Schoppmann", "Mark Medlock"],
+  ["Wie heißt die Ehefrau von Prinz William?", "Catherine", "Meghan", "Diana", "Camilla"],
 ], s:[
   ["Welchen Beruf hatte Eckhard Freise, 2000 erster Millionengewinner bei „Wer wird Millionär?“?", "Geschichtsprofessor", "Zahnarzt", "Pfarrer", "Taxifahrer"],
   ["Wer gewann 2000 die erste deutsche „Big Brother“-Staffel?", "John Milz", "Zlatko Trpkovski", "Jürgen Milski", "Alex Jolig"],
@@ -1448,6 +1541,9 @@ window.QUIZ = [
   ["Wer gewann 2006 die erste Staffel von „Germany's Next Topmodel“?", "Lena Gercke", "Barbara Meier", "Sara Nuru", "Jennifer Hof"],
   ["Aus welchem Land stammt das TV-Format „Big Brother“?", "Niederlande", "USA", "Großbritannien", "Schweden"],
   ["Welches Video knackte 2012 als erstes eine Milliarde Aufrufe auf YouTube?", "Gangnam Style", "Baby", "Charlie Bit My Finger", "Despacito"],
+  ["Mit wem war Verona Feldbusch 1996 kurz verheiratet?", "Dieter Bohlen", "Franjo Pooth", "Thomas Anders", "Stefan Raab"],
+  ["Wie heißt das erste Video, das 2005 auf YouTube hochgeladen wurde?", "Me at the zoo", "Charlie bit my finger", "Evolution of Dance", "Gangnam Style"],
+  ["Mit welchem Lied trat Guildo Horn 1998 beim ESC an?", "Guildo hat euch lieb!", "Wadde hadde dudde da?", "Dschinghis Khan", "Lass die Sonne rein"],
 ]},
 { id:"medien", name:"Medien & Presse", icon:"📰", q:[
   ["Wie heißt die Nachrichtensendung, die um 20 Uhr im Ersten läuft?", "Tagesschau", "Tagesthemen", "heute", "RTL Aktuell"],
@@ -1471,6 +1567,12 @@ window.QUIZ = [
   ["Welcher „Tagesthemen“-Moderator wünschte stets eine „geruhsame Nacht“?", "Ulrich Wickert", "Tom Buhrow", "Ingo Zamperoni", "Caren Miosga"],
   ["Welche gefälschten Dokumente veröffentlichte der „Stern“ 1983?", "Die Hitler-Tagebücher", "Die Kennedy-Briefe", "Die Mondlandungs-Akten", "Die Elvis-Tagebücher"],
   ["Welcher Sender hatte 2024 den höchsten Marktanteil im deutschen Fernsehen?", "ZDF", "RTL", "Sat.1", "ProSieben"],
+  ["Wie heißt die Nachrichtensendung des ZDF um 19 Uhr?", "heute", "heute journal", "Tagesschau", "RTL Aktuell"],
+  ["Welche ZDF-Satiresendung startete 2009 mit Oliver Welke?", "heute-show", "extra 3", "Die Anstalt", "ZDF Magazin Royale"],
+  ["Welche Zeitung warb mit „Dahinter steckt immer ein kluger Kopf“?", "FAZ", "Süddeutsche Zeitung", "Die Welt", "Die Zeit"],
+  ["Wofür steht die Abkürzung dpa?", "Deutsche Presse-Agentur", "Deutsche Post AG", "Deutscher Presse-Anzeiger", "Dienst Presse Aktuell"],
+  ["In welcher Stadt erscheint die „Süddeutsche Zeitung“?", "München", "Stuttgart", "Nürnberg", "Augsburg"],
+  ["Welchen Sender betreiben ZDF, ARD, ORF und SRG gemeinsam?", "3sat", "arte", "Phoenix", "KiKA"],
 ], s:[
   ["Wer gründete 1948 die Illustrierte „Stern“?", "Henri Nannen", "Rudolf Augstein", "Axel Springer", "Hubert Burda"],
   ["In welchem Jahr ging das ZDF auf Sendung?", "1963", "1952", "1972", "1984"],
@@ -1484,6 +1586,9 @@ window.QUIZ = [
   ["Wie viele Menschen in Deutschland nutzten 2024 ungefähr täglich das Internet?", "60 Millionen", "15 Millionen", "30 Millionen", "80 Millionen"],
   ["Wie viele sahen 2023 im Schnitt ungefähr die 20-Uhr-„Tagesschau“ (alle Sender)?", "10 Millionen", "1 Million", "3 Millionen", "30 Millionen"],
   ["Wie viele „Bild“-Exemplare wurden 2024 täglich ungefähr verkauft? (IVW)", "1 Million", "100.000", "4 Millionen", "10 Millionen"],
+  ["Wie hieß die Hauptnachrichtensendung des DDR-Fernsehens?", "Aktuelle Kamera", "Prisma", "Objektiv", "Elf 99"],
+  ["Welcher heutige Sender ging 1984 als PKS auf Sendung?", "Sat.1", "RTL", "ProSieben", "Tele 5"],
+  ["Wer moderierte im DDR-Fernsehen „Der schwarze Kanal“?", "Karl-Eduard von Schnitzler", "Heinz Florian Oertel", "Wolfgang Lippert", "Hanns Dieter Hüsch"],
 ]},
 ];
 
@@ -1492,8 +1597,11 @@ window.QUIZ = [
 /* =====================================================================
    Besserwisser – Kategorien-Quiz. Laptop am Beamer ist Host, alle
    antworten gleichzeitig am Handy. Reihum wählt eine Person aus drei
-   Kategorien, dann folgen drei Fragen. Jede richtige Antwort = 1 Punkt,
-   Tempo zählt nicht. Fragen stehen oben im ersten <script>-Block (window.QUIZ).
+   Kategorien, dann folgen drei Fragen. Richtig = 10 Punkte + Tempo-Bonus
+   (bis 5), Serien ab 3 richtigen ×2, ab 5 ×3. Optional „Alles oder nichts“-
+   Finale (doppelte Punkte, falsch = −10). Modus „Duell“: zwei Personen mit
+   je 100 HP, richtig und schneller = Treffer, falsch = Schaden an sich selbst.
+   Fragen stehen oben im ersten <script>-Block (window.QUIZ).
    ===================================================================== */
 const ROUNDS_MIN = 3, ROUNDS_MAX = 12, ROUNDS_DEF = 8;   // Runden insgesamt (Regler in der Lobby)
 const PER_CAT = 3;                    // Fragen pro Kategorie
@@ -1504,6 +1612,11 @@ const STORE = "qz-host-v1";
 const SEEN = "qz-seen";
 const OVER_SHOW = 9000;               // so lange läuft die Podest-Show, erst danach zeigen die Handys das Ergebnis               // schon gespielte Fragen (über Partien hinweg)
 const CATS = window.QUIZ || [];
+/* Punkte und Duell */
+const PTS_RIGHT = 10, SPEED_MAX = 5, FINAL_LOSS = 10;
+const streakMult = st => st >= 5 ? 3 : st >= 3 ? 2 : 1;
+const speedBonus = (ms, dur, max) => ms == null ? 0 : Math.round(max * Math.max(0, Math.min(1, 1 - ms/dur)));
+const DUEL_HP = 100, HIT_BASE = 20, HIT_SPEED = 10, SELF_DMG = 10, KO_MS = 2600, DUEL_REVEAL_MS = 4500, DUEL_HOLD = 2600;
 /* Schwierigkeit: l = Leicht (Liste q), m = Mittel (Liste m), s = Schwer (Liste s).
    IDs: Leicht „kat-3“ (wie bisher, damit qz-seen gültig bleibt), Mittel „kat-m-3“, Schwer „kat-s-3“.
    Reicht eine Stufe in einer Kategorie nicht, wird mit der nächstliegenden aufgefüllt. */
@@ -1551,7 +1664,7 @@ function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math
 const plural = (n, one, many) => `${n} ${n===1?one:many}`;
 function scoreList(scores, meName){
   return h("div",{}, scores.map((s,k)=>h("div",{class:"score"+(meName && s.name===meName ? " me" : "")},
-    h("span",{}, `${s.rank}. ${s.name}`), h("b",{}, s.pts))));
+    h("span",{}, `${s.rank}. ${s.name}`, PartyFX.flame(s.streak)), h("b",{}, s.pts))));
 }
 function catCard(id, o={}){
   const c = CAT[id];
@@ -1565,7 +1678,11 @@ setInterval(() => {
   document.querySelectorAll("[data-end]").forEach(el => {
     const end = +el.dataset.end, total = +el.dataset.total || 1, left = Math.max(0, end - now);
     if (el.classList.contains("bar")) { const i = el.firstChild; if (i) i.style.width = (100*left/total).toFixed(1) + "%"; }
-    else { el.textContent = Math.ceil(left/1000); el.classList.toggle("low", left <= 5000 && !el.dataset.quiet); }
+    else {
+      const sec = Math.ceil(left/1000);
+      if (el.dataset.sfx && el.textContent !== String(sec) && sec > 0 && sec <= 5) PartyFX.play("tick");   // letzte 5 Sekunden ticken (nur Beamer)
+      el.textContent = sec; el.classList.toggle("low", left <= 5000 && !el.dataset.quiet);
+    }
   });
 }, 150);
 
@@ -1607,7 +1724,7 @@ function joinUrl(){ return location.origin + location.pathname + "?join=" + S.co
 const curQ = () => S.cur && S.cur.qs[S.cur.qi];
 // Frage steht kurz allein da (ohne Vorlesen), dann kommen die Antworten. Bilder brauchen etwas länger.
 const REVEAL_MS = 6000;                // so lange steht die Auflösung, dann kommt automatisch die nächste Frage der Kategorie
-const autoNext = () => S && S.cur && S.phase === "reveal" && S.cur.qi + 1 < S.cur.qs.length;
+const autoNext = () => S && S.cur && S.phase === "reveal" && (S.cur.qi + 1 < S.cur.qs.length || S.mode === "duel");
 const readMs = q => Math.max(3000, Math.min(7000, 1500 + q.text.length*40)) + (q.img ? 2500 : 0);
 
 function hostHome(){
@@ -1627,7 +1744,8 @@ function hostHome(){
             ? [h("button",{onclick:()=>hostStart(saved)},"Weiterspielen"),
                h("button",{class:"ghost",onclick:()=>{ if(confirm("Neues Spiel starten? Der alte Spielstand wird gelöscht.")) hostStart(null); }},"Neues Spiel")]
             : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
-          h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys"))
+          h("button",{class:"ghost",onclick:()=>startDemo(4)},"Demo ohne Handys"),
+          h("button",{class:"ghost",onclick:()=>startDemo(2)},"Demo zu zweit"))
       )
     )
   ))));
@@ -1636,13 +1754,16 @@ function hostHome(){
 function hostStart(saved){
   S = saved || { code:newCode(), players:[], phase:"lobby", rounds:8, secs:20, level:"l", order:[], round:0, cur:null, scores:{}, usedCats:[], usedQ:[] };
   if (!S.level) S.level = "l";                    // alte Spielstände ohne Schwierigkeit
+  if (!S.mode) S.mode = "classic";                // ältere Stände: klassisch, kein Finale
+  if (S.final == null) S.final = false;
+  if (!S.streak) S.streak = {};
   if (!(S.rounds >= ROUNDS_MIN && S.rounds <= ROUNDS_MAX)) S.rounds = ROUNDS_DEF;   // alte Spielstände hatten laps (Durchgänge)
   delete S.laps;
   links = {}; seen = {};
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
   if (!ticking){ ticking = true; setInterval(presenceTick, 2000); }
-  arm(); save(); renderHost();
+  arm(); save(); lastFx = fxKey(); renderHost();
 }
 let takenTries = 0, graced = false;
 function openTransport(){
@@ -1693,7 +1814,10 @@ function onHostMsg(pid, msg, reply){
   }
   else if (msg.t === "ans" && S.phase === "answer"){
     const q = curQ(), k = msg.k|0;
-    if (q.ans[pid] == null && k >= 0 && k < 4){ q.ans[pid] = k; changed = true; all = true; maybeReveal(); }
+    if (q.ans[pid] == null && k >= 0 && k < 4 && fighter(pid)){
+      q.ans[pid] = k; (q.at = q.at || {})[pid] = Date.now() - S.cur.t0;
+      changed = true; all = true; maybeReveal();
+    }
   }
   else if (msg.t === "next" && (S.phase === "reveal" || S.phase === "summary") && S.cur.chooser === pid){ next(); changed = true; all = true; }
   if (changed){ save(); renderHost(); }
@@ -1734,11 +1858,20 @@ function pickQuestions(catId){
 
 /* --- Spielablauf --- */
 function startGame(){
-  if (S.players.length < 1) return;
+  if (S.players.length < (S.mode === "duel" ? 2 : 1)) return;
   const ids = shuffle(S.players.map(p=>p.id)), order = [];
   for (let k=0; k<S.rounds; k++) order.push(ids[k % ids.length]);   // reihum, bei Bedarf mehrfach
   S.order = order; S.round = 0; S.scores = {}; S.usedCats = []; S.usedQ = []; S.overAt = 0;
+  S.streak = {}; S.ko = null; S.duel = null; S.hp = {};
   S.players.forEach(p=>S.scores[p.id]=0);
+  if (S.mode === "duel"){
+    if (S.players.length < 2) return;
+    // Duell: die ersten beiden der Liste kämpfen, alle anderen schauen zu. Wählen abwechselnd.
+    S.duel = S.players.slice(0,2).map(p=>p.id);
+    S.duel.forEach(id => S.hp[id] = DUEL_HP);
+    const first = Math.random() < .5 ? 0 : 1;
+    S.order = Array.from({length:S.rounds}, (_,k) => S.duel[(k + first) % 2]);
+  }
   startRound();
   save(); renderHost(); broadcast();
 }
@@ -1761,6 +1894,11 @@ function chooseCat(id){
   S.cur.qs.forEach(q => { S.usedQ.push(q.id); if (q.img) new Image().src = imgUrl(q.img); });   // Bilder vorladen
   S.cur.qi = 0; startRead();
 }
+const isDuel = () => S.mode === "duel" && Array.isArray(S.duel);
+const fighter = pid => !isDuel() || S.duel.includes(pid);
+const fighters = () => isDuel() ? S.players.filter(p => S.duel.includes(p.id)) : S.players;
+const isFinal = () => !isDuel() && S.final && S.order.length > 1 && S.round === S.order.length - 1;
+const opp = pid => S.duel[0] === pid ? S.duel[1] : S.duel[0];
 function startRead(){
   const q = curQ(); S.phase = "read"; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + readMs(q); arm();
 }
@@ -1769,17 +1907,78 @@ function startAnswer(){
 }
 function maybeReveal(){
   const q = curQ();
-  if (S.players.every(p => q.ans[p.id] != null || !online(p.id)) && S.players.some(p => q.ans[p.id] != null)) reveal();
+  const f = fighters();
+  if (f.every(p => q.ans[p.id] != null || !online(p.id)) && f.some(p => q.ans[p.id] != null)) reveal();
 }
 function reveal(){
-  const q = curQ();
-  for (const p of S.players) if (q.ans[p.id] === q.correct) S.scores[p.id] = (S.scores[p.id]||0) + 1;
+  const q = curQ(), dur = S.secs*1000;
+  q.res = {};
+  if (isDuel()) revealDuel(q);
+  else {
+    const fin = isFinal();
+    for (const p of S.players){
+      const a = q.ans[p.id];
+      if (a === q.correct){
+        const st = (S.streak[p.id]||0) + 1, bonus = speedBonus(q.at && q.at[p.id], dur, SPEED_MAX), mult = streakMult(st);
+        const pts = (PTS_RIGHT + bonus) * mult * (fin ? 2 : 1);
+        S.streak[p.id] = st; S.scores[p.id] = (S.scores[p.id]||0) + pts;
+        q.res[p.id] = {ok:true, pts, bonus, mult, fin, streak:st};
+      } else {
+        S.streak[p.id] = 0;
+        // Finale „Alles oder nichts“: falsche Antwort kostet Punkte, wer nicht antwortet, riskiert nichts
+        const pts = fin && a != null ? -Math.min(FINAL_LOSS, S.scores[p.id]||0) : 0;
+        S.scores[p.id] = (S.scores[p.id]||0) + pts;
+        q.res[p.id] = {ok:false, pts, none:a == null, fin};
+      }
+    }
+  }
   markSeen(q.id);
-  S.phase = "reveal"; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + REVEAL_MS; arm();
+  S.phase = "reveal"; S.cur.t0 = Date.now();
+  S.cur.t1 = S.cur.t0 + (S.ko ? KO_MS : isDuel() ? DUEL_REVEAL_MS : REVEAL_MS); arm();
 }
+/* Duell: richtig und schneller = Treffer beim Gegner (20 + bis 10 Tempo, ab 3er-Serie ×1,5).
+   Beide richtig: nur die schnellere Antwort trifft, die andere blockt. Falsch oder keine Antwort: 10 Schaden an sich selbst. */
+function revealDuel(q){
+  const [a, b] = S.duel, dur = S.secs*1000, ok = id => q.ans[id] === q.correct;
+  const t = id => (q.at && q.at[id] != null) ? q.at[id] : Infinity;
+  const dmg = {[a]:0, [b]:0};
+  q.prevHp = {...S.hp};
+  for (const me of [a, b]){
+    const op = opp(me), r = {ok:ok(me), none:q.ans[me] == null, hit:0, self:0};
+    if (r.ok){
+      const st = r.streak = S.streak[me] = (S.streak[me]||0) + 1;
+      S.scores[me] = (S.scores[me]||0) + 1;
+      if (ok(op) && t(op) < t(me)) r.blocked = true;          // Gegner war schneller
+      else {
+        let hit = HIT_BASE + speedBonus(q.at && q.at[me], dur, HIT_SPEED);
+        if (st >= 3){ hit = Math.round(hit * 1.5); r.combo = true; }
+        r.hit = hit; r.first = ok(op); dmg[op] += hit;
+      }
+    } else { S.streak[me] = 0; r.self = SELF_DMG; dmg[me] += SELF_DMG; }
+    q.res[me] = r;
+  }
+  q.dmg = dmg;
+  S.hp[a] -= dmg[a]; S.hp[b] -= dmg[b];
+  if (S.hp[a] <= 0 || S.hp[b] <= 0){
+    if (S.hp[a] === S.hp[b]){ S.hp[a] = S.hp[b] = SELF_DMG; q.sudden = true; }   // gleichzeitig K.O.: Sudden Death
+    else { const w = S.hp[a] > S.hp[b] ? a : b; S.ko = {winner:w, loser:opp(w)}; }
+  }
+  S.duel.forEach(id => S.hp[id] = Math.max(0, S.hp[id]));
+}
+function endDuel(){ S.phase = "over"; S.overAt = 0; arm(); }
 function next(){
   if (S.phase === "reveal"){
+    if (isDuel() && S.ko) return endDuel();
     if (S.cur.qi + 1 < S.cur.qs.length){ S.cur.qi++; startRead(); }
+    else if (isDuel()){                       // Duell: ohne Zwischenstand weiter, abwechselnd wählen
+      S.round++;
+      if (S.round >= S.order.length){
+        const [a, b] = S.duel;
+        if (S.hp[a] === S.hp[b]) S.order.push(S.order[S.order.length-2] || a);   // Gleichstand: Verlängerung
+        else { const w = S.hp[a] > S.hp[b] ? a : b; S.ko = {winner:w, loser:opp(w), points:true}; return endDuel(); }
+      }
+      startRound();
+    }
     else { S.phase = "summary"; arm(); }
   } else if (S.phase === "summary"){
     S.round++;
@@ -1797,11 +1996,11 @@ function arm(){
     save(); renderHost(); broadcast();
   }, Math.max(0, wait));
 }
-function toLobby(){ S.overAt = 0; S.phase = "lobby"; S.cur = null; S.scores = {}; S.order = []; arm(); save(); renderHost(); broadcast(); }
+function toLobby(){ S.overAt = 0; S.ko = null; S.duel = null; S.phase = "lobby"; S.cur = null; S.scores = {}; S.order = []; arm(); save(); renderHost(); broadcast(); }
 function act(fn){ return () => { fn(); save(); renderHost(); broadcast(); }; }
 
 function scoreboard(){
-  const list = S.players.map(p=>({name:p.name, id:p.id, pts:S.scores[p.id]||0})).sort((a,b)=>b.pts-a.pts);
+  const list = S.players.map(p=>({name:p.name, id:p.id, pts:S.scores[p.id]||0, streak:(S.streak||{})[p.id]||0})).sort((a,b)=>b.pts-a.pts);
   list.forEach((s,k) => s.rank = k && s.pts === list[k-1].pts ? list[k-1].rank : k+1);
   return list;
 }
@@ -1814,12 +2013,19 @@ function viewFor(pid){
   if (!me) return S.phase === "over" ? {screen:"late"} : {screen:"join"};
   const base = {name:me.name};
   const sb = scoreboard(), mine = sb.find(s=>s.id===pid);
-  const scores = sb.map(({name,pts,rank})=>({name,pts,rank}));
-  if (S.phase === "lobby") return {...base, screen:"lobby", count:S.players.length};
-  if (S.phase === "over") return {...base, screen:"over", scores, hold: S.overAt ? Math.max(0, S.overAt + OVER_SHOW - Date.now()) : OVER_SHOW};
+  const scores = sb.map(({name,pts,rank,streak})=>({name,pts,rank,streak}));
+  if (S.phase === "lobby") return {...base, screen:"lobby", count:S.players.length, mode:S.mode};
+  const duel = isDuel() ? {me:S.duel.includes(pid), hp:S.duel.map(id => ({name:nameOf(id), hp:S.hp[id], me:id === pid, streak:S.streak[id]||0}))} : null;
+  if (S.phase === "over"){
+    const show = duel ? DUEL_HOLD : OVER_SHOW;
+    const v = {...base, screen:"over", scores, at:S.overAt||0, hold: S.overAt ? Math.max(0, S.overAt + show - Date.now()) : show};
+    if (duel && S.ko) Object.assign(v, {duel, winner:nameOf(S.ko.winner), loser:nameOf(S.ko.loser), won:S.ko.winner === pid, points:!!S.ko.points});
+    return v;
+  }
   const c = S.cur;
   const v = {...base, screen:"game", phase:S.phase, round:S.round+1, rounds:S.order.length,
-    chooser:nameOf(c.chooser), isChooser:c.chooser===pid, chooserOn:online(c.chooser), pts:mine.pts, rank:mine.rank, of:sb.length};
+    chooser:nameOf(c.chooser), isChooser:c.chooser===pid, chooserOn:online(c.chooser), pts:mine.pts, rank:mine.rank, of:sb.length,
+    streak:(S.streak||{})[pid]||0, final:isFinal(), duel};
   if (S.phase === "choose"){ v.offer = c.offer.map(id=>({id, name:CAT[id].name, icon:CAT[id].icon})); return v; }
   v.cat = {name:CAT[c.cat].name, icon:CAT[c.cat].icon};
   if (S.phase === "summary"){ v.scores = scores; v.next = nextChooser(); v.last = S.round + 1 >= S.order.length;
@@ -1829,7 +2035,11 @@ function viewFor(pid){
   if (S.phase === "read" || S.phase === "answer" || autoNext()){ v.left = Math.max(0, c.t1 - Date.now()); v.total = c.t1 - c.t0; }
   if (S.phase === "answer" || S.phase === "reveal"){ v.answers = q.answers; v.mine = q.ans[pid] ?? null; }
   if (S.phase === "answer") v.waiting = S.players.filter(p => q.ans[p.id] == null && online(p.id) && p.id !== pid).map(p=>p.name);
-  if (S.phase === "reveal"){ v.correct = q.correct; v.lastQ = c.qi + 1 >= c.qs.length; }
+  if (S.phase === "reveal"){
+    v.correct = q.correct; v.lastQ = c.qi + 1 >= c.qs.length && !duel;
+    v.res = (q.res||{})[pid] || null;
+    if (duel){ v.dres = S.duel.map(id => ({name:nameOf(id), me:id === pid, ...((q.res||{})[id]||{})})); v.ko = !!S.ko; v.sudden = !!q.sudden; }
+  }
   return v;
 }
 function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)}); }
@@ -1845,6 +2055,7 @@ function renderHost(){
     h("div",{class:"brand"},"Besser", h("span",{},"wisser")),
     h("div",{class:"row"},
       h("span",{class:"chip"},`Code ${S.code}`),
+      PartyFX.muteButton(),
       S.phase !== "lobby" ? h("button",{class:"ghost",onclick:()=>{ if(confirm("Zurück in die Lobby? Das laufende Spiel wird abgebrochen.")) toLobby(); }},"Zur Lobby") : null,
       h("button",{class:"ghost",onclick:()=>location.reload()},"Menü")
     )
@@ -1855,6 +2066,48 @@ function renderHost(){
   hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, S.phase === "over" ? null : nowLine(), body)));
   if (hadRange && S.phase === "lobby"){ const r = hostRoot.querySelector(".rng"); if (r) r.focus(); }   // Pfeiltasten weiter möglich
   hostAnnounce();
+  hostFx();
+}
+
+/* --- Töne und Effekte am Beamer: einmal pro Spielmoment (Schlüssel), nicht bei jedem Neuzeichnen --- */
+let lastFx = "", fxLayer = null;
+const fxIn = () => DEMO ? fxLayer : undefined;
+function fxKey(){ return S ? [S.phase, S.round, S.cur ? S.cur.qi : "", S.overAt ? "o" : ""].join("|") : ""; }
+function hostFx(){
+  const key = fxKey();
+  if (key === lastFx) return;
+  lastFx = key;
+  const c = S.cur, FX = PartyFX;
+  if (S.phase === "choose" && isFinal()){
+    FX.play("streak", 4);
+    FX.banner("FINALE!", {sub:"Alles oder nichts: doppelte Punkte, falsch kostet 10", tone:"bad", within:fxIn(), ms:2600});
+  }
+  else if (S.phase === "read") FX.play("whoosh");
+  else if (S.phase === "reveal" && c){
+    const q = curQ(), res = q.res || {};
+    if (isDuel()){
+      const hits = Object.values(res).filter(r => r.hit), selfs = Object.values(res).filter(r => r.self);
+      if (S.ko){ FX.once("qz-ko|" + S.code + "|" + S.usedQ.length, () => { FX.play("ko"); FX.shake(hostRoot, 1.6); FX.banner("K.O.!", {tone:"bad", within:fxIn(), ms:Math.min(2400, KO_MS - 300)}); }); }
+      else if (hits.length){ FX.play("hit"); FX.shake(hostRoot, hits.some(r=>r.combo) ? 1.3 : .8); if (hits.some(r=>r.combo)) FX.banner("COMBO!", {tone:"hot", within:fxIn(), ms:1400}); }
+      else if (selfs.length) FX.play("wrong");
+      if (q.sudden) FX.banner("SUDDEN DEATH", {tone:"bad", sub:"Beide K.O. – nächster Treffer entscheidet", within:fxIn(), ms:2400});
+      return;
+    }
+    const ok = Object.entries(res).filter(([,r]) => r.ok);
+    FX.play(ok.length ? "correct" : "wrong");
+    // Serie ×3, ×5, ×7 … ist ein Ereignis, das man sonst nicht sieht
+    const hot = ok.filter(([,r]) => r.streak >= 3 && r.streak % 2 === 1).sort((x,y) => y[1].streak - x[1].streak);
+    if (hot.length){
+      const st = hot[0][1].streak;
+      setTimeout(() => FX.play("streak", st), 350);
+      FX.banner(`SERIE ×${st}!`, {tone:"hot", sub:`${hot.filter(([,r]) => r.streak === st).map(([id]) => nameOf(id)).join(" und ")} · Punkte ×${streakMult(st)}`, within:fxIn(), ms:2000});
+    }
+  }
+  else if (S.phase === "over" && isDuel() && S.ko){
+    // K.O.-Bildschirm zeigt „K.O.!“ selbst groß: ein noch laufendes Banner (z. B. weil „Zum Ergebnis“ früh gedrückt wurde) sofort entfernen
+    document.querySelectorAll(".pfx-banner").forEach(b => b.remove());
+    setTimeout(() => { FX.play("win"); FX.confetti({within:fxIn()}); }, 900);
+  }
 }
 
 /* --- Was passiert gerade, wer ist dran? (Jetzt-Zeile oben auf dem Beamer) --- */
@@ -1868,6 +2121,8 @@ function nowInfo(){
   }
   if (S.phase === "over") return {k:"Ende", what:"Siegerehrung", then:"Nochmal mit neuen Fragen oder zurück in die Lobby."};
   const c = S.cur, who = nameOf(c.chooser), on = online(c.chooser), rk = roundKicker();
+  if (S.phase === "choose" && isFinal()) return {k:rk + " · Finale", what:["Alles oder nichts: ", B(who), " wählt die letzte Kategorie"],
+    then: on ? "Doppelte Punkte. Falsche Antwort kostet 10 Punkte, wer nicht antwortet, riskiert nichts." : `${who} ist offline. Kategorie hier auf dem Laptop anklicken.`};
   if (S.phase === "choose") return {k:rk, what:[B(who), " wählt eine Kategorie"],
     then: on ? `Auf ${who}s Handy. Danach kommen ${PER_CAT} Fragen für alle.` : `${who} ist offline. Kategorie einfach hier auf dem Laptop anklicken.`};
   if (S.phase === "summary"){
@@ -1879,17 +2134,23 @@ function nowInfo(){
   if (S.phase === "read") return {k:rk, what:"Frage lesen", then:"Gleich erscheinen die Antworten."};
   if (S.phase === "answer"){
     const q = curQ(), done = S.players.filter(p=>q.ans[p.id]!=null).length;
-    return {k:rk, what:"Alle antworten jetzt auf dem Handy",
-      then:`${done} von ${S.players.length} haben geantwortet. Tempo zählt nicht, jede richtige Antwort gibt 1 Punkt.`};
+    if (isDuel()){
+      const f = fighters(), d = f.filter(p=>q.ans[p.id]!=null).length;
+      return {k:rk, what:[B(f[0].name), " gegen ", B(f[1].name), ": jetzt antworten"],
+        then:`${d} von 2 haben geantwortet. Richtig und schneller = Treffer, falsch = Schaden an dir selbst.`};
+    }
+    return {k:rk + (isFinal() ? " · Finale" : ""), what:"Alle antworten jetzt auf dem Handy",
+      then:`${done} von ${S.players.length} haben geantwortet. ` + (isFinal() ? "Finale: doppelte Punkte, falsch kostet 10." : `Schnell sein lohnt sich: bis +${SPEED_MAX} Tempo-Bonus, ab 3 richtigen in Folge ×2.`)};
   }
-  if (autoNext()) return {k:rk, what:"Auflösung", then:"Gleich kommt automatisch die nächste Frage."};
+  if (isDuel() && S.ko) return {k:rk, what:"K.O.!", then:"Gleich kommt das Ergebnis."};
+  if (autoNext()) return {k:rk, what:"Auflösung", then: S.cur.qi + 1 < S.cur.qs.length ? "Gleich kommt automatisch die nächste Frage." : "Gleich wählt automatisch die andere Seite die nächste Kategorie."};
   const label = "Zum Zwischenstand";
   return {k:rk, what:"Auflösung",
     then: on ? [B(who), ` tippt auf „${label}“.`] : `Weiter mit „${label}“ hier auf dem Laptop.`};
 }
 function nowLine(){
   const n = nowInfo();
-  return h("section",{class:"now","aria-label":"Was gerade passiert"},
+  return h("section",{class:"now"+(S.phase !== "lobby" && isFinal() ? " final" : ""),"aria-label":"Was gerade passiert"},
     h("div",{class:"kicker"}, n.k), h("div",{class:"what"}, n.what), n.then ? h("div",{class:"then"}, n.then) : null);
 }
 
@@ -1900,7 +2161,7 @@ function hostAnnounce(){
   const key = S.phase === "over" ? "over|" + S.overAt : "";
   if (key === lastAnn) return;
   lastAnn = key;
-  if (S.phase !== "over") return;
+  if (S.phase !== "over" || isDuel()) return;      // Duell: K.O.-Bildschirm ist selbst die Show
   document.querySelectorAll(".ansage").forEach(e=>e.remove());
   const el = h("div",{class:"ansage"+(DEMO?" in-demo":""),"aria-hidden":"true"},
     h("div",{class:"card"}, h("div",{class:"kicker"}, "Ende"), h("div",{class:"t"}, "Siegerehrung")));
@@ -1924,11 +2185,15 @@ function hostLobby(){
   const url = joinUrl();
   try{ if (window.qrcode && url.length < 1500){ const q = qrcode(0,"M"); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true}); } }catch(e){}
   if (!qr.innerHTML) qr.append(h("div",{class:"muted",style:"color:#14110d;display:grid;place-items:center;height:100%;text-align:center;padding:20px"},"Kein QR-Code in dieser Vorschau. Für echte Handys die Seite online öffnen."));
-  const n = S.players.length, enough = n >= 1;
+  const n = S.players.length, duel = S.mode === "duel", enough = n >= (duel ? 2 : 1);
   const offline = S.players.filter(p=>!online(p.id));
   const ready = enough && !offline.length;
   const seg = (opts, cur, set) => h("div",{class:"seg"}, opts.map(([val,label]) => h("button",{class:cur===val?"on":"", "aria-pressed":cur===val?"true":"false", onclick:act(()=>set(val))}, label)));
-  const rulesText = () => `Reihum wählt jemand eine von drei Kategorien, dann kommen ${PER_CAT} Fragen für alle. Wer wählt, wechselt jede Runde. Die Frage steht kurz allein da, dann habt ihr ${S.secs} Sekunden für eine von vier Antworten. Jede richtige Antwort gibt 1 Punkt, Tempo zählt nicht. Das sind ${plural(S.rounds,"Runde","Runden")} mit ${S.rounds*PER_CAT} Fragen.`;
+  const rulesText = () => duel
+    ? `Duell 1 gegen 1: beide starten mit ${DUEL_HP} HP. Abwechselnd wählt ihr eine Kategorie, dann kommen ${PER_CAT} Fragen. Richtig und schneller als der Gegner = Treffer (${HIT_BASE} bis ${HIT_BASE+HIT_SPEED} Schaden, ab 3 richtigen in Folge ×1,5). Falsch oder zu langsam geantwortet = ${SELF_DMG} Schaden an dir selbst. Bei 0 HP ist K.O. Höchstens ${plural(S.rounds,"Runde","Runden")} mit ${S.rounds*PER_CAT} Fragen, danach gewinnt, wer mehr HP hat.`
+    : `Reihum wählt jemand eine von drei Kategorien, dann kommen ${PER_CAT} Fragen für alle. Wer wählt, wechselt jede Runde. Die Frage steht kurz allein da, dann habt ihr ${S.secs} Sekunden für eine von vier Antworten. Richtig = ${PTS_RIGHT} Punkte plus bis zu ${SPEED_MAX} Tempo-Bonus. Serie: ab 3 richtigen in Folge ×2, ab 5 ×3.` +
+      (S.final ? ` Die letzte Runde ist das Finale „Alles oder nichts“: doppelte Punkte, eine falsche Antwort kostet ${FINAL_LOSS} Punkte.` : "") +
+      ` Das sind ${plural(S.rounds,"Runde","Runden")} mit ${S.rounds*PER_CAT} Fragen.`;
   const rng = h("input",{type:"range",class:"rng",min:ROUNDS_MIN,max:ROUNDS_MAX,step:1,value:S.rounds,"aria-label":"Anzahl Runden"});
   const rngNum = h("span",{class:"rngnum"}, plural(S.rounds,"Runde","Runden"));
   const rules = h("p",{class:"muted rules"}, rulesText());
@@ -1956,26 +2221,69 @@ function hostLobby(){
         seg([[15,"15 s"],[20,"20 s"],[30,"30 s"]], S.secs, v=>S.secs=v)),
       h("div",{class:"row"}, h("span",{class:"kicker"},"Schwierigkeit"),
         seg(Object.entries(LEVELS), S.level, v=>S.level=v)),
+      h("div",{class:"row"}, h("span",{class:"kicker"},"Modus"),
+        seg([["classic","Klassisch"],["duel","Duell 1 gegen 1"]], S.mode, v=>S.mode=v)),
+      duel ? null : h("div",{class:"row"}, h("span",{class:"kicker"},"Finale"),
+        seg([[false,"Normal"],[true,"Alles oder nichts"]], !!S.final, v=>S.final=v)),
       rules,
+      duel && n >= 2 ? h("p",{class:"say duelinfo",style:"font-size:22px"}, "⚔️ ", B(S.players[0].name), " gegen ", B(S.players[1].name),
+        n > 2 ? ` · ${names2(S.players.slice(2).map(p=>p.name))} ${n > 3 ? "schauen" : "schaut"} zu (es kämpfen die ersten beiden der Liste).` : "") : null,
+      !duel && n === 2 ? h("div",{class:"row duelhint"}, h("span",{class:"muted"},"Ihr seid zu zweit: Lust auf ein echtes Duell mit Lebensbalken?"),
+        h("button",{class:"ghost small",onclick:act(()=>{ S.mode = "duel"; })},"⚔ Duell-Modus wählen")) : null,
       h("div",{class:"slots"},
         S.players.map(p => h("div",{class:"slot"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name,
           h("button",{class:"x",title:`${p.name} entfernen`,"aria-label":`${p.name} entfernen`,onclick:act(()=>{ S.players = S.players.filter(q=>q.id!==p.id); })},"×"))),
         n < 2 ? h("div",{class:"slot empty"},"Wartet auf Leute …") : null),
       h("div",{class:"row"},
         h("button",{class:"gold","data-enter":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"}, "Los geht's", h("kbd",{},"⏎")),
-        !enough ? h("span",{class:"muted"},"Mindestens eine Person nötig")
+        !enough ? h("span",{class:"muted"}, duel ? "Für das Duell braucht es 2 Personen" : "Mindestens eine Person nötig")
           : offline.length ? h("span",{class:"muted"},`Offline: ${offline.map(p=>p.name).join(", ")}`) : null)
     )
   );
 }
 
+const names2 = l => l.length <= 1 ? l.join("") : l.slice(0,-1).join(", ") + " und " + l[l.length-1];
 function roundKicker(){ return `Runde ${S.round+1} von ${S.order.length}`; }
 function sidePanel(){
   return h("div",{class:"panel"}, h("div",{class:"kicker"},"Punkte"), scoreList(scoreboard()));
 }
 
+/* --- Duell: Lebensbalken oben, Schaden fliegt hoch --- */
+let hpShown = {};
+function duelHud(q){
+  const rev = S.phase === "reveal" && q && q.res;
+  const side = (id, flip) => {
+    const prev = hpShown[id] == null ? S.hp[id] : hpShown[id], changed = prev !== S.hp[id];
+    const r = rev ? q.res[id] || {} : {}, taken = rev && q.dmg ? q.dmg[id] : 0;
+    const meta = [PartyFX.flame(S.streak[id]||0)];
+    if (S.phase === "answer" && q) meta.push(h("span",{}, q.ans[id] != null ? "✓ hat geantwortet" : "… überlegt"));
+    if (S.phase === "choose" && S.cur.chooser === id) meta.push(h("span",{}, "wählt die Kategorie"));
+    if (rev && r.blocked) meta.push(h("span",{}, "🛡 geblockt"));
+    return h("div",{class:"side"+(flip?" flip":"")},
+      PartyFX.hpBar({name:nameOf(id), value:S.hp[id], prev, max:DUEL_HP, flip}),
+      h("div",{class:"meta"}, meta),
+      changed && taken ? h("div",{class:"dmg"+(r.self && taken === r.self ? " self" : "")}, `−${taken}`) : null);
+  };
+  const el = h("div",{class:"hud"}, side(S.duel[0], false), h("div",{class:"vs"},"VS"), side(S.duel[1], true));
+  hpShown = {...S.hp};
+  return el;
+}
+function duelLine(q){
+  const parts = S.duel.map(id => {
+    const r = (q.res||{})[id] || {}, n = nameOf(id);
+    if (r.hit) return [B(n), ` trifft: −${r.hit}`, r.combo ? " · COMBO ×1,5" : "", r.first ? " · schneller" : ""];
+    if (r.blocked) return [B(n), " richtig, aber langsamer: geblockt"];
+    if (r.self) return [B(n), r.none ? " zu langsam" : " falsch", `: −${r.self} an sich selbst`];
+    return [];
+  });
+  return h("div",{class:"duelres"}, parts[0], h("span",{class:"muted"}," · "), parts[1]);
+}
+
 function hostChoose(){
   const c = S.cur, who = nameOf(c.chooser), on = online(c.chooser);
+  if (isDuel()) return h("div",{class:"stage duel"}, h("div",{class:"stack"}, duelHud(null),
+      h("div",{class:"cats"}, c.offer.map(id => catCard(id, on ? {} : {onclick:act(()=>chooseCat(id))}))),
+      h("div",{class:"row"}, h("button",{class:"ghost small",onclick:act(()=>chooseCat(c.offer[Math.floor(Math.random()*c.offer.length)]))},"🎲 Zufällig wählen"))));
   return h("div",{class:"stage"},
     h("div",{class:"stack"},
       // Solange die Person online ist, wählt sie selbst; der Beamer zeigt die Karten nur an
@@ -1997,9 +2305,9 @@ function hostQuestion(){
   const c = S.cur, q = curQ(), cat = CAT[c.cat];
   const total = c.t1 - c.t0;
   const head = h("div",{class:"qhead"},
-    h("div",{}, h("div",{class:"kicker"}, `${cat.icon} ${cat.name} · Frage ${c.qi+1} von ${c.qs.length}`),
+    h("div",{}, h("div",{class:"kicker"}, `${cat.icon} ${cat.name} · Frage ${c.qi+1} von ${c.qs.length}`, isFinal() ? h("span",{class:"finaltag"},"Finale ×2") : null),
       h("div",{class:"muted",style:"margin-top:4px"}, `gewählt von ${nameOf(c.chooser)} · ${LEVELS[q.lvl||"l"]}`)),
-    S.phase === "answer" ? h("div",{class:"timer"}, h("div",{class:"cd","data-end":c.t1,"data-total":total}, Math.ceil(Math.max(0,c.t1-Date.now())/1000))) : null);
+    S.phase === "answer" ? h("div",{class:"timer"}, h("div",{class:"cd","data-end":c.t1,"data-total":total,"data-sfx":"1"}, Math.ceil(Math.max(0,c.t1-Date.now())/1000))) : null);
   const parts = [head];
   if (S.phase === "read"){
     parts.push(h("div",{class:"bar read","data-end":c.t1,"data-total":total}, h("i")),
@@ -2012,27 +2320,29 @@ function hostQuestion(){
       h("div",{class:"question"}, q.text),
       answerTiles(q, "show"),
       h("div",{class:"row",style:"margin-top:20px;justify-content:space-between"},
-        h("div",{class:"row",style:"gap:8px"}, S.players.map(p => h("span",{class:"chip"+(q.ans[p.id]!=null?" done":"")}, q.ans[p.id]!=null ? "✓ " : "… ", p.name))),
+        h("div",{class:"row",style:"gap:8px"}, fighters().map(p => h("span",{class:"chip"+(q.ans[p.id]!=null?" done":"")}, q.ans[p.id]!=null ? "✓ " : "… ", p.name))),
         h("button",{class:"ghost small",onclick:act(reveal)},"Jetzt auflösen")));
   } else {
     const right = S.players.filter(p=>q.ans[p.id]===q.correct), wrong = S.players.filter(p=>q.ans[p.id]!==q.correct);
-    const lastQ = c.qi + 1 >= c.qs.length;
+    const lastQ = c.qi + 1 >= c.qs.length && !isDuel(), res = q.res || {};
     if (!lastQ) parts.push(h("div",{class:"bar read","data-end":c.t1,"data-total":total}, h("i")));
+    const extra = r => [r.bonus ? `⚡+${r.bonus}` : "", r.mult > 1 ? `×${r.mult} Serie` : "", r.fin ? "×2 Finale" : ""].filter(Boolean).join(" · ");
     parts.push(h("div",{class:"question"}, q.text),
       answerTiles(q, "reveal"),
-      h("div",{class:"panel",style:"margin-top:20px"},
+      isDuel() ? duelLine(q) : h("div",{class:"panel",style:"margin-top:20px"},
         h("div",{class:"kicker"}, right.length ? `Richtig: ${right.length} von ${S.players.length}` : "Niemand lag richtig"),
         h("div",{class:"right-list"},
-          right.map(p=>h("span",{class:"chip ok"},"✓ "+p.name+" +1")),
-          wrong.map(p=>h("span",{class:"chip no"}, (q.ans[p.id]==null ? "– " : "✗ ")+p.name)))),
+          right.map(p => { const r = res[p.id] || {pts:0}; return h("span",{class:"chip ok"}, `✓ ${p.name} +${r.pts}`, extra(r) ? h("small",{}, extra(r)) : null, PartyFX.flame(r.streak)); }),
+          wrong.map(p => h("span",{class:"chip no"}, (q.ans[p.id]==null ? "– " : "✗ ") + p.name + ((res[p.id]||{}).pts < 0 ? ` ${res[p.id].pts}` : ""))))),
       h("div",{class:"row",style:"margin-top:20px"},
-        h("button",{class:"gold","data-enter":"",onclick:act(next),style:"font-size:20px;padding:16px 28px"}, lastQ ? "Zum Zwischenstand" : "Nächste Frage", h("kbd",{},"⏎"))));
+        h("button",{class:"gold","data-enter":"",onclick:act(next),style:"font-size:20px;padding:16px 28px"}, isDuel() && S.ko ? "Zum Ergebnis" : lastQ ? "Zum Zwischenstand" : "Nächste Frage", h("kbd",{},"⏎"))));
   }
   if (q.img){                                     // Bildfrage: Bild links, Frage und Antworten rechts
     const top = parts.slice(0, S.phase === "reveal" && c.qi + 1 >= c.qs.length ? 1 : 2), rest = parts.slice(top.length);
     parts.length = 0;
     parts.push(...top, h("div",{class:"withimg"}, qImg(q.img, q.alt, "himg"), h("div",{}, rest)));
   }
+  if (isDuel()) return h("div",{class:"stage duel"}, h("div",{}, duelHud(q), parts));
   return h("div",{class:"stage"}, h("div",{}, parts), h("div",{class:"stack"}, sidePanel()));
 }
 /* Bild zur Frage (Wikimedia Commons). Lädt es nicht, steht der Werktitel da, damit die Frage lösbar bleibt. */
@@ -2083,9 +2393,38 @@ function figure(k, crowned){
   const f = FIG[k], pal = {h:f.h, s:"#f4c08a", e:"#1a0b17", m:"#b03a5b", c:f.c, p:f.p, b:"#1a0b17"};
   return pixelSvg(k === 0 ? SPRITE.cheer : SPRITE.stand, pal, "fig");
 }
+/* Abend-Pass: Ergebnis einmal pro Spielende melden (key = S.overAt, Neuzeichnen/Neuladen zählt nicht doppelt).
+   Duell: Sieger/Verlierer aus S.ko, Zuschauer zählen nicht. Klassisch: Plätze aus dem Punktestand. */
+function abendReport(){
+  try {
+    if (!window.AbendPass) return;
+    const k = S.ko || {};
+    const ranking = isDuel()
+      ? (k.winner ? [{name:nameOf(k.winner), rank:1, points:S.hp[k.winner]||0}, {name:nameOf(k.loser), rank:2, points:S.hp[k.loser]||0}] : [])
+      : scoreboard().map(s => ({name:s.name, rank:s.rank, points:s.pts}));
+    AbendPass.report({game:"besserwisser", title:"Besserwisser", key:S.code + "|" + S.overAt, demo:DEMO, ranking, duel:isDuel() || ranking.length === 2,
+      overlay:{delay:isDuel() ? 3500 : 9000, when:() => S && S.phase === "over"}});
+  } catch(e){ console.warn("AbendPass", e); }
+}
+function hostOverDuel(){
+  const k = S.ko || {}, w = k.winner, l = k.loser;
+  const stats = S.duel.map(id => `${nameOf(id)}: ${plural(S.scores[id]||0,"richtige Antwort","richtige Antworten")}`).join(" · ");
+  return h("div",{class:"stack ko"},
+    h("div",{class:"big"}, k.points ? "ZEIT!" : "K.O.!"),
+    h("div",{class:"wn"}, "👑 ", nameOf(w), " gewinnt!"),
+    h("div",{class:"ls"}, k.points ? `Nach ${S.usedQ.length} Fragen mehr Leben übrig als ${nameOf(l)}.` : `${nameOf(l)} geht zu Boden. 💫`),
+    h("div",{class:"bars"}, S.duel.map((id,i) => { const b = PartyFX.hpBar({name:nameOf(id), value:S.hp[id], max:DUEL_HP, flip:i===1}); if (id === l) b.classList.add("lost"); return b; })),
+    h("p",{class:"muted",style:"font-size:20px;margin-top:18px"}, stats),
+    h("div",{class:"row",style:"justify-content:center;margin-top:18px"},
+      h("button",{class:"gold",onclick:startGame,style:"font-size:22px;padding:16px 28px"},"Revanche!"),
+      h("button",{class:"ghost",onclick:toLobby},"Zur Lobby")));
+}
 function hostOver(){
   if (!S.overAt){ S.overAt = Date.now(); save(); }
-  const el = (Date.now() - S.overAt) / 1000, T0 = 2;           // T0: nach der Ansage-Karte „Siegerehrung“
+  abendReport();
+  if (isDuel()) return hostOverDuel();
+  const el = (Date.now() - S.overAt) / 1000, T0 = 2;
+  if (el < T0 + 6.2) setTimeout(() => PartyFX.once("qz-pod|" + S.overAt, () => PartyFX.play("win")), Math.max(0, (T0 + 6.0 - el) * 1000));           // T0: nach der Ansage-Karte „Siegerehrung“
   const at = (...d) => `animation-delay:${d.map(x => (T0 + x - el).toFixed(2) + "s").join(",")}`;
   const sc = scoreboard(), winners = sc.filter(s=>s.rank===1).map(s=>s.name);
   const top = sc.slice(0, 3), total = S.usedQ.length;
@@ -2130,11 +2469,12 @@ document.addEventListener("keydown", e => {
 /* =====================================================================
    DEMO: Laptop-Ansicht plus vier simulierte Handys
    ===================================================================== */
-function startDemo(){
+function startDemo(count){
   DEMO = true;
+  const who = ["Anna","Ben","Clara","David"].slice(0, count === 2 ? 2 : 4);
   const aside = h("aside",{class:"demo-side"},
     h("div",{class:"demo-head"},
-      h("div",{}, h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},"Links der Beamer, rechts vier simulierte Handys.")),
+      h("div",{}, h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},`Links der Beamer, rechts ${who.length === 2 ? "zwei" : "vier"} simulierte Handys.`)),
       h("div",{class:"row",style:"gap:8px"},
         h("button",{class:"ghost small",onclick:botCat},"Bot: Kategorie"),
         h("button",{class:"ghost small",onclick:botAnswer},"Bots: antworten"),
@@ -2143,10 +2483,11 @@ function startDemo(){
     h("div",{class:"phones",id:"phones"})
   );
   hostRoot = h("div",{class:"demo-main"});
-  app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside));
+  fxLayer = h("div",{class:"fx-layer","aria-hidden":"true"});
+  app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside), fxLayer);
   hostStart(null);
   const grid = aside.querySelector("#phones");
-  demoPhones = ["Anna","Ben","Clara","David"].map((n,i)=>{
+  demoPhones = who.map((n,i)=>{
     const box = h("div",{class:"mini"}); grid.append(box);
     return playerApp(S.code, {root:box, pid:"demo-"+i, name:n, demo:true, transport:demoTransport});
   });
@@ -2170,8 +2511,9 @@ function botAnswer(){
   if (!S || S.phase !== "answer") return;
   const q = curQ();
   for (const ph of demoPhones){
-    if (q.ans[ph.pid] != null) continue;
-    ph.send({t:"ans", k: Math.random() < 0.65 ? q.correct : Math.floor(Math.random()*4)});
+    if (q.ans[ph.pid] != null || !fighter(ph.pid)) continue;
+    const k = Math.random() < 0.65 ? q.correct : Math.floor(Math.random()*4);
+    setTimeout(() => ph.send({t:"ans", k}), Math.floor(Math.random()*500));   // unterschiedlich schnell (Tempo-Bonus)
   }
 }
 
@@ -2183,13 +2525,13 @@ function playerApp(code, opt={}){
   let pid = opt.pid || ps.get("qz-pid"); if (!pid){ pid = rid(); ps.set("qz-pid", pid); }
   let name = opt.name || ps.get("qz-name") || "";
   let view = null, lastKey = "", connected = false, client = null;
-  let stepKey = "", picked = null, sent = false, endLocal = 0, holdT = null;
+  let stepKey = "", picked = null, sent = false, endLocal = 0, holdT = null, hpPrev = {};
 
   function shell(...content){
     return h("div",{class:"phone"},
       h("div",{class:"top"},
         h("div",{class:"brand"},"Besser",h("span",{},"wisser")),
-        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"))
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"), opt.demo ? null : PartyFX.muteButton())
       ),
       h("div",{style:"flex:1"}, ...content)
     );
@@ -2225,6 +2567,23 @@ function playerApp(code, opt={}){
     }
     stepKey = k; sent = false; picked = null;
     if (!opt.demo && navigator.vibrate && v.screen === "game" && (v.phase === "answer" || (v.phase === "choose" && v.isChooser))) navigator.vibrate(90);
+    if (v.screen === "game" && v.phase === "reveal") setTimeout(() => revealFx(v), 60);
+  }
+  // Auflösung am Handy: Ton und Vibration (nicht in der Demo, da klingen sonst fünf Geräte), Serien-Einblendung
+  function revealFx(v){
+    const r = v.res, snd = !opt.demo, FX = PartyFX;
+    if (!r) return;
+    if (v.duel && v.duel.me){
+      const me = v.dres.find(d => d.me) || {}, op = v.dres.find(d => !d.me) || {};
+      if (op.hit || me.self){ if (snd){ FX.play("hit"); FX.vibrate([120,40,120]); } FX.shake(root, .8); }
+      else if (me.hit && snd) FX.play("correct");
+      return;
+    }
+    if (snd){ FX.play(r.ok ? "correct" : "wrong"); FX.vibrate(r.ok ? 40 : [60,40,60]); }
+    if (r.ok && r.streak >= 3 && r.streak % 2 === 1){
+      if (snd) setTimeout(() => FX.play("streak", r.streak), 300);
+      FX.banner(`SERIE ×${r.streak}!`, {within:root, tone:"hot", size:"clamp(34px,12vw,64px)", ms:1700});
+    }
   }
   function render(force){
     const key = JSON.stringify({...view, left:undefined});
@@ -2236,7 +2595,7 @@ function playerApp(code, opt={}){
     return h("div",{class:"phone waiting"},
       h("div",{class:"top"},
         h("div",{class:"brand"},"Besser",h("span",{},"wisser")),
-        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : "")
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : "", opt.demo ? null : PartyFX.muteButton())
       ),
       h("div",{class:"wait",role:"status"},
         h("div",{class:"who"}, who), what ? h("div",{class:"what"}, what) : null, sub ? h("div",{class:"sub"}, sub) : null, ...extra)
@@ -2254,16 +2613,34 @@ function playerApp(code, opt={}){
     if (v.screen === "join"){ hello(); return; }
     if (v.screen === "late") return paint(shell(h("div",{class:"stack"}, h("h1",{class:"title"},"Kurz warten"), h("p",{class:"muted",style:"font-size:18px"},"Die Partie ist gerade zu Ende. Sobald die nächste in der Lobby startet, bist du dabei."))));
     if (v.screen === "lobby") return paint(waitShell(`Hallo ${v.name}!`, "Du bist dabei",
-      `${plural(v.count,"Person","Personen")} da. Reihum wählt jemand eine Kategorie, dann ${PER_CAT} Fragen für alle. Jede richtige Antwort = 1 Punkt.`,
+      `${plural(v.count,"Person","Personen")} da. ` + (v.mode === "duel"
+        ? "Duell 1 gegen 1 mit Lebensbalken: richtig und schneller = Treffer, falsch tut dir selbst weh."
+        : `Reihum wählt jemand eine Kategorie, dann ${PER_CAT} Fragen für alle. Richtig = ${PTS_RIGHT} Punkte, schneller = mehr, Serien zählen doppelt.`),
       opt.demo ? null : h("button",{class:"ghost small",style:"margin-top:18px",onclick:()=>{ ps.del("qz-name"); location.reload(); }},"Namen ändern")));
     if (v.screen === "over" && v.hold > 0){
       clearTimeout(holdT); holdT = setTimeout(() => { if (view === v){ v.hold = 0; draw(); } }, v.hold);
-      return paint(waitShell("Siegerehrung", "Schau auf den Beamer!", "Gleich siehst du hier deinen Platz."));
+      return paint(waitShell(v.duel ? "K.O.!" : "Siegerehrung", "Schau auf den Beamer!", v.duel && !v.duel.me ? "Gleich siehst du, wer gewonnen hat." : "Gleich siehst du hier deinen Platz."));
+    }
+    if (v.screen === "over" && v.duel){
+      if (!v.duel.me) return paint(shell(h("div",{class:"stack"},
+        h("div",{class:"kicker"},"Duell vorbei"),
+        h("h1",{class:"title"}, `👑 ${v.winner} gewinnt!`),
+        h("div",{class:"phud"}, v.duel.hp.map((d,i) => PartyFX.hpBar({name:d.name, value:d.hp, max:DUEL_HP, flip:i===1}))),
+        h("p",{class:"muted"},"Eine neue Partie startet am Laptop."))));
+      const mine = v.duel.hp.find(d => d.me) || {hp:0};
+      return paint(shell(h("div",{class:"stack"},
+        PartyFX.resultCard({win:v.won, rank:v.won ? 1 : 2, kicker:"Duell", title:v.won ? (v.points ? "SIEG!" : "K.O.-SIEG!") : (v.points ? "VERLOREN" : "K.O."),
+          detail: v.won ? `${v.loser} ist geschlagen. Du hast noch ${mine.hp} HP.` : `${v.winner} hat gewonnen.`,
+          line: v.won ? null : "Knapp daneben – Revanche?", key:`qz-duel|${pid}|${v.at}`, silent:opt.demo}),
+        h("div",{class:"phud"}, v.duel.hp.map((d,i) => PartyFX.hpBar({name:d.name, value:d.hp, max:DUEL_HP, flip:i===1}))),
+        h("p",{class:"muted"},"Revanche? Die startet am Laptop."))));
     }
     if (v.screen === "over") return paint(shell(h("div",{class:"stack"},
       h("div",{class:"kicker"},"Ende"),
-      h("h1",{class:"title"}, "🏆 " + v.scores.filter(s=>s.rank===1).map(s=>s.name).join(" & ")),
-      (me => me ? h("div",{class:"big-res "+(me.rank===1?"ok":"none")}, me.rank===1 ? "Du hast gewonnen! 👑" : `Platz ${me.rank}`) : null)(v.scores.find(s=>s.name===v.name)),
+      (me => me ? PartyFX.resultCard({win:me.rank===1, rank:me.rank, of:v.scores.length, pts:me.pts,
+          kicker: me.rank===1 ? "Du hast gewonnen! · Platz 1" : `Platz ${me.rank} von ${v.scores.length}`,
+          title: me.rank===1 ? "SIEG! 👑" : `Platz ${me.rank}`, key:`qz-over|${pid}|${v.at}`, silent:opt.demo})
+        : h("h1",{class:"title"}, "🏆 " + v.scores.filter(s=>s.rank===1).map(s=>s.name).join(" & ")))(v.scores.find(s=>s.name===v.name)),
       scoreList(v.scores, v.name),
       h("p",{class:"muted"},"Eine neue Partie startet am Laptop."))));
     if (v.screen === "game") return drawGame(v);
@@ -2272,10 +2649,20 @@ function playerApp(code, opt={}){
   function drawGame(v){
     const head = h("div",{class:"row",style:"justify-content:space-between"},
       h("span",{class:"kicker"}, v.cat ? `${v.cat.icon} ${v.cat.name}` + (v.qi && v.phase !== "summary" ? ` · ${v.qi}/${v.qn}` : "") : `Runde ${v.round} / ${v.rounds}`),
-      h("span",{class:"muted",style:"font-size:14px"}, `Platz ${v.rank} · ${plural(v.pts,"Punkt","Punkte")}`));
+      v.duel ? h("span",{class:"muted",style:"font-size:14px"}, v.duel.me ? "Duell" : "Zuschauer", " ", PartyFX.flame(v.streak))
+        : h("span",{class:"muted",style:"font-size:14px"}, PartyFX.flame(v.streak), " ", `Platz ${v.rank} · ${plural(v.pts,"Punkt","Punkte")}`));
     const parts = [head];
+    if (v.duel) parts.push(h("div",{class:"phud"}, v.duel.hp.map((d,i) => PartyFX.hpBar({name:d.me ? "Du" : d.name, value:d.hp, prev:hpPrev[d.name], max:DUEL_HP, flip:i===1}))));
+    if (v.duel) v.duel.hp.forEach(d => hpPrev[d.name] = d.hp);
+    if (v.final) parts.push(h("p",{class:"say",style:"color:var(--red)"},"Finale: Alles oder nichts! Doppelte Punkte, falsch kostet 10."));
     const once = (msg) => () => { if (!sent){ sent = true; client.send(msg); draw(); } };
 
+    if (v.duel && !v.duel.me && (v.phase === "answer" || v.phase === "choose")){
+      const [a, b] = v.duel.hp;
+      return paint(waitShell(`${a.name} ⚔ ${b.name}`, v.phase === "choose" ? `${v.chooser} wählt die Kategorie` : "Duell läuft – du schaust zu",
+        v.phase === "answer" ? v.question : "Schau auf den Beamer!",
+        h("div",{class:"phud",style:"width:100%"}, v.duel.hp.map((d,i) => PartyFX.hpBar({name:d.name, value:d.hp, max:DUEL_HP, flip:i===1})))));
+    }
     if (v.phase === "choose"){
       if (!v.isChooser) return paint(waitShell(v.chooser,
         v.chooserOn ? "ist dran und wählt gerade eine Kategorie" : "ist offline. Die Kategorie wird am Laptop gewählt.",
@@ -2314,14 +2701,28 @@ function playerApp(code, opt={}){
         }}, h("span",{class:"lt"},LETTERS[k]), h("span",{}, a)))));
     }
     else if (v.phase === "reveal"){
-      const ok = v.mine === v.correct, label = v.lastQ ? "Zum Zwischenstand" : "Nächste Frage";
+      const ok = v.mine === v.correct, label = v.lastQ ? "Zum Zwischenstand" : "Nächste Frage", r = v.res || {};
+      let big, cls, brk = null;
+      if (v.duel){
+        const me = (v.dres||[]).find(d => d.me), op = (v.dres||[]).find(d => !d.me);
+        if (!me){ const hit = (v.dres||[]).filter(d => d.hit); big = hit.length ? hit.map(d => `${d.name} trifft −${d.hit}`).join(" · ") : "Kein Treffer"; cls = "none"; }
+        else if (me.hit){ big = `Treffer! −${me.hit}`; cls = "ok"; brk = `${op.name} verliert ${me.hit} HP` + (me.combo ? " · COMBO ×1,5" : "") + (me.first ? " · du warst schneller" : ""); }
+        else if (me.blocked){ big = "Geblockt"; cls = "none"; brk = `Richtig, aber ${op.name} war schneller.`; }
+        else { big = me.none ? "Zu langsam! −" + me.self : "Autsch! −" + me.self; cls = "no"; brk = (op.hit ? `${op.name} trifft dich mit ${op.hit}. ` : "") + `Falsch oder keine Antwort kostet ${me.self} HP.`; }
+        if (v.sudden) brk = "Beide K.O.! Sudden Death: nächster Treffer entscheidet.";
+      } else {
+        big = v.mine == null ? "Keine Antwort" : ok ? `Richtig! +${r.pts ?? 1}` : r.pts < 0 ? `Falsch! ${r.pts}` : "Leider falsch";
+        cls = v.mine == null ? "none" : ok ? "ok" : "no";
+        if (ok && r.pts != null) brk = [`${PTS_RIGHT} Punkte`, r.bonus ? `+${r.bonus} Tempo-Bonus` : "", r.mult > 1 ? `×${r.mult} Serie (${r.streak} in Folge)` : "", r.fin ? "×2 Finale" : ""].filter(Boolean).join(" · ");
+      }
       parts.push(
         !v.lastQ && v.total ? h("div",{class:"bar read","data-end":endLocal,"data-total":v.total}, h("i")) : null,
-        h("div",{class:"big-res "+(v.mine == null ? "none" : ok ? "ok" : "no")}, v.mine == null ? "Keine Antwort" : ok ? "Richtig! +1" : "Leider falsch"),
+        h("div",{class:"big-res "+cls}, big),
+        brk ? h("p",{class:"pbreak"}, brk) : null,
         h("div",{class:"question title",style:"font-size:18px"}, v.question),
         h("div",{class:"pans"}, h("div",{class:`ans a${v.correct}`}, h("span",{class:"lt"},LETTERS[v.correct]), h("span",{}, v.answers[v.correct]))),
         v.mine != null && !ok ? h("p",{class:"muted"}, `Du hattest ${LETTERS[v.mine]}: ${v.answers[v.mine]}`) : null,
-        ...(!v.lastQ ? [h("p",{class:"muted"},"Gleich kommt die nächste Frage.")]
+        ...(v.ko ? [h("p",{class:"muted"},"K.O.! Gleich kommt das Ergebnis.")] : !v.lastQ ? [h("p",{class:"muted"},"Gleich kommt die nächste Frage.")]
           : v.isChooser ? [h("p",{class:"say"},"Wenn alle geschaut haben:"),
                            h("button",{class:"wide gold",disabled:sent,onclick:once({t:"next"})}, label)]
           : [h("p",{class:"muted"}, v.chooserOn ? `${v.chooser} tippt gleich auf „${label}“.` : "Gleich geht's am Laptop weiter.")]));

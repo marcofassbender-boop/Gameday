@@ -14,6 +14,7 @@ CATS = {
     "Vergessener Beruf": "p", "Fachbegriff": "f", "Erfindung": "x",
 }
 MAX_ERFINDUNG = 12
+MIN_TERMS = 100   # darunter reicht es nicht für einen Abend mit Duell-Lockvögeln
 
 
 def load():
@@ -35,7 +36,7 @@ def main():
     for d, n in ids.items():
         if n > 1:
             errors.append(f"id '{d}' kommt {n}-mal vor")
-    seen_q = {}
+    seen_q, seen_a = {}, {}
     for i, t in enumerate(terms, 1):
         tag = f"#{i} ({t.get('id', '?')})"
         for f in ("id", "cat", "q", "a"):
@@ -53,11 +54,22 @@ def main():
         if q in seen_q:
             errors.append(f"{tag}: gleiche Frage wie {seen_q[q]}")
         seen_q[q] = tag
+        a = re.sub(r"\W+", " ", str(t.get("a", "")).lower()).strip()
+        if a and a in seen_a:
+            errors.append(f"{tag}: gleiche Antwort wie {seen_a[a]}")
+        seen_a[a] = tag
+        src = str(t.get("src", "")).strip()
+        if src and not src.startswith("https://"):
+            errors.append(f"{tag}: Quelle muss mit https:// beginnen")
+        if not str(t.get("q", "")).strip().endswith("?"):
+            warnings.append(f"{tag}: Frage endet nicht mit '?'")
         if not str(t.get("src", "")).strip():
             (errors if strict else warnings).append(f"{tag}: keine Quelle (src)")
         if len(str(t.get("a", ""))) > 260:
             warnings.append(f"{tag}: Antwort ist lang ({len(t['a'])} Zeichen) – noch vorlesbar?")
 
+    if len(terms) < MIN_TERMS:
+        errors.append(f"nur {len(terms)} Begriffe, mindestens {MIN_TERMS} nötig")
     cats = Counter(t.get("cat") for t in terms)
     if cats.get("Erfindung", 0) > MAX_ERFINDUNG:
         warnings.append(f"{cats['Erfindung']} Erfindungen – geplant sind höchstens {MAX_ERFINDUNG}")

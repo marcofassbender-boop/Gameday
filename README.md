@@ -1,6 +1,6 @@
 # Spieleabend 🎄
 
-Web-App für einen Weihnachts-Spieleabend mit acht Mini-Partyspielen. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Build-Schritt: reines HTML/JS. Laptop und Handys sind über einen kleinen eigenen Relay-Server verbunden (Cloudflare Worker, Ordner `relay/`, Anleitung in `docs/relay.md`).
+Web-App für einen Weihnachts-Spieleabend mit acht Partyspielen plus der Arena (Battle Royale aus 12 Mini-Spielen) und einem Abend-Pass mit Abend-Champion. Der Laptop am Beamer ist Host, alle anderen spielen mit dem eigenen Handy (Beitritt per QR-Code). Kein Build-Schritt: reines HTML/JS. Laptop und Handys sind über einen kleinen eigenen Relay-Server verbunden (Cloudflare Worker, Ordner `relay/`, Anleitung in `docs/relay.md`).
 
 ## Spiele
 | Datei | Spiel |
@@ -13,8 +13,9 @@ Web-App für einen Weihnachts-Spieleabend mit acht Mini-Partyspielen. Der Laptop
 | `blitzrechner.html` | Blitzrechner (Kopfrechnen) |
 | `pixelpuck.html` | Pixelpuck (Paddle-Ball) |
 | `hinweis-ratespiel.html` | Hinweis-Ratespiel (7 Hinweise, mit oder ohne Quizmaster). Braucht `raetsel-katalog.json` und `assets/raetsel/` |
+| `arena.html` | Arena (Battle Royale: Mini-Spiele, Herzen, Geister, Finale 1 gegen 1) |
 
-Gemeinsam genutzt: `arcade.css`, `arcade.js`, `terms.js`, `relay.js`.
+Gemeinsam genutzt: `arcade.css`, `arcade.js`, `terms.js`, `relay.js`, `party-fx.js` (Töne/Effekte), `abend-pass.js` (Abend-Wertung).
 
 ## Lokal starten
 ```bash

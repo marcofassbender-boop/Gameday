@@ -2,6 +2,8 @@
 
 Öffnet index.html direkt als Datei, startet "Demo ohne Handys", spielt zwei
 Runden (eine Antwort von Hand, Rest per Bot) und prüft Punkte und Ablauf.
+Danach: ein komplettes Spiel (1× vorlesen) bis zur Siegerehrung mit Titeln,
+und ein Duell zu zweit (?demo=2) bis zur Siegerehrung.
 
     pip install playwright && playwright install chromium
     python3 tests/e2e_demo.py
@@ -24,6 +26,41 @@ def route_offline(ctx):
     ctx.route("https://unpkg.com/**", lambda r: r.fulfill(path=f"{LIBS}/peerjs.min.js", content_type="text/javascript"))
     ctx.route("https://cdnjs.cloudflare.com/**", lambda r: r.fulfill(path=f"{LIBS}/qrcode.js", content_type="text/javascript"))
     ctx.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
+
+
+def play_rounds(pg, n_max=12):
+    """Spielt per Bots Runde um Runde, bis „Zur Siegerehrung“ kommt. Gibt die Rundenzahl zurück."""
+    for i in range(1, n_max + 1):
+        pg.wait_for_selector(".host .question")
+        pg.click("text=Bots: Antworten")
+        pg.wait_for_selector(".host .ctile")
+        pg.click("text=Bots: Abstimmen")
+        pg.wait_for_selector('.host button:has-text("Nächste Runde"), .host button:has-text("Zur Siegerehrung")')
+        if pg.query_selector('.host button:has-text("Zur Siegerehrung")'):
+            return i
+        pg.click('.host button:has-text("Nächste Runde")')
+    raise AssertionError("Spiel endet nicht")
+
+
+def check_final(pg, n_players, shot):
+    pg.click('.host button:has-text("Zur Siegerehrung")')
+    pg.wait_for_selector(".host .podium")
+    # Handys warten während der Show
+    pg.wait_for_selector('.mini:has-text("Trommelwirbel")')
+    pg.wait_for_timeout(7500)
+    pg.screenshot(path=str(SHOTS / shot))
+    cols = pg.query_selector_all(".host .pcol")
+    assert len(cols) == min(3, n_players), f"Podest: {len(cols)} Plätze"
+    assert "gewinnt" in pg.inner_text(".host .fin-champ") or "Geteilter Sieg" in pg.inner_text(".host .fin-champ")
+    # Jedes Handy zeigt sein Ergebnis: Sieg, Fehlermeldung oder Bluescreen
+    minis = pg.query_selector_all(".mini")
+    wins = [m for m in minis if "gewonnen" in m.inner_text().lower() or "Geteilter Sieg" in m.inner_text()]
+    assert wins, "Mindestens ein Handy zeigt den Sieg"
+    for m in minis:
+        t = m.inner_text()
+        assert "PLATZ 1" in t or "Platz " in t, f"Handy ohne Platz: {t[:80]}"
+    assert "[object" not in pg.inner_text("body")
+    return minis
 
 
 def main():
@@ -105,8 +142,55 @@ def main():
         assert 27 <= left <= 30, f"Timer unplausibel: {left}"
 
         pg.reload()
-        actions = pg.inner_text(".tile.live .actions")
+        actions = pg.inner_text(".tile[data-game=tmb] .actions")
         assert "weiterspielen" not in actions.lower() and "demo" in actions.lower(), "Demo darf keinen echten Spielstand anlegen"
+
+        # --- Komplettes Spiel: jede Person liest 1×, letzte Runde doppelt, Siegerehrung mit Titeln ---
+        pg.click("text=Demo ohne Handys")
+        pg.wait_for_selector("text=4 von 4 verbunden")
+        pg.click('.seg button:has-text("1× vorlesen")')
+        pg.wait_for_selector("text=4 Runden bei 4 Personen")
+        pg.click('button:has-text("Spiel starten")')
+        rounds = play_rounds(pg)
+        assert rounds == 4, f"4 Runden erwartet, gespielt: {rounds}"
+        assert "doppelt" in pg.inner_text(".host .scores"), "Finalrunde zählt doppelt"
+        pg.wait_for_selector('.mini:has-text("Gleich kommt die Siegerehrung")')
+        check_final(pg, 4, "demo_5_final.png")
+        assert pg.query_selector_all(".host .award"), "Titel (Bester Lügner, Spürnase …) fehlen"
+        titles = pg.inner_text(".host .awards")
+        assert any(t in titles for t in ["Bester Lügner", "Spürnase", "Leichtgläubig"]), titles
+        pg.screenshot(path=str(SHOTS / "demo_5_final_phones.png"), clip={"x": 1000, "y": 0, "width": 600, "height": 1000})
+        # Neues Spiel mit denselben Leuten: Punkte wieder 0
+        pg.click('button:has-text("Neues Spiel mit denselben Leuten")')
+        pg.wait_for_selector('button:has-text("Spiel starten")')
+
+        # --- Duell zu zweit (?demo=2) ---
+        pg.goto((ROOT / "index.html").as_uri() + "?demo=2")
+        pg.wait_for_selector("text=2 von 2 verbunden")
+        assert len(pg.query_selector_all(".mini")) == 2
+        pg.click('.seg button:has-text("1× vorlesen")')
+        pg.click('button:has-text("Duell starten")')
+        pg.wait_for_selector(".host .question")
+        assert "Duell" in pg.inner_text(".host .now")
+        pg.wait_for_selector(".mini textarea")
+        pg.wait_for_selector('.mini:has-text("erfindet gerade einen Bluff")')
+        reader = pg.query_selector('.mini:has(textarea)')
+        assert reader and "Nur für dich" in reader.inner_text(), "Im Duell schreibt die Vorleserin den Bluff und sieht die Wahrheit"
+        assert pg.query_selector('.mini:has-text("erfindet gerade einen Bluff")'), "Ratende Person wartet"
+        reader.query_selector("textarea").fill("Ein Duell-Bluff zum Testen.")
+        reader.query_selector("button.wide").click()
+        pg.wait_for_selector(".host .ctile")
+        assert len(pg.query_selector_all(".host .ctile")) == 4, "Duell: Wahrheit + Bluff + 2 Lockvögel"
+        assert "Duell-Bluff" not in pg.inner_text(".demo-main")
+        pg.wait_for_timeout(2400)
+        pg.screenshot(path=str(SHOTS / "demo_6_duel_vote.png"))
+        pg.click("text=Bots: Abstimmen")
+        pg.wait_for_selector('.host button:has-text("Nächste Runde")')
+        assert "Lockvogel" in pg.inner_text(".host .answers"), "Auflösung zeigt die Lockvögel"
+        pg.screenshot(path=str(SHOTS / "demo_6_duel_reveal.png"))
+        pg.click('.host button:has-text("Nächste Runde")')
+        assert play_rounds(pg) == 1, "Duell 1×: zweite Runde ist die letzte"
+        check_final(pg, 2, "demo_7_duel_final.png")
         browser.close()
 
     assert not errors, f"JavaScript-Fehler: {errors}"

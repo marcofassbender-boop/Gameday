@@ -8,6 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
+<script src="party-fx.js"></script>
 <style>
 :root{
   --bg:#0d211b; --bg2:#132e26; --card:#18382f; --line:#2a4d42;
@@ -290,6 +292,76 @@ input{background:rgba(8,16,64,.75);border:2px solid #fff;border-radius:16px}
 .cgrid{box-shadow:0 0 0 4px #fff,0 0 0 8px #ff6fc0,0 14px 30px rgba(8,16,64,.5)}
 .demo-side{background:rgba(8,16,64,.82);border-color:#fff}
 .mini{background:linear-gradient(180deg,#0f37b8,#2a63e6)!important}
+/* ---------- Runde 1: Finale, Extras, Duell, Siegerehrung ---------- */
+.finale{display:inline-block;font-family:var(--bubble);font-style:italic;font-size:22px;color:#ffe36b;text-shadow:-2px -2px 0 #ff3fa4,2px -2px 0 #ff3fa4,-2px 2px 0 #ff3fa4,2px 2px 0 #ff3fa4,0 4px 0 #a3105e;animation:pul 1.6s ease-in-out infinite}
+.panel .finale{font-size:30px}
+.streak{font-weight:800;color:#ffe36b;font-size:14px}
+.jk{font-size:16px;font-weight:700;color:#ffe36b}
+.jk small{color:#e6efff;font-weight:500}
+.res .xb{font-size:15px;white-space:nowrap}
+.legend{font-size:13px;color:#e6efff}
+.warn.duo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:rgba(12,26,96,.82);border:2px solid #a6ff5c;border-radius:18px;font-weight:600}
+button.joker{width:100%;font-size:16px;padding:12px;background:linear-gradient(180deg,#fff3b0 0%,#ffe36b 55%,#e8b800 100%);color:#3a2a00;text-shadow:none;box-shadow:inset 0 0 0 2px #fff,0 5px 0 #8a6a00}
+button.joker.on{background:linear-gradient(180deg,#e2ffc4 0%,#a6ff5c 55%,#6fd12c 100%);color:#0d3a06;box-shadow:inset 0 0 0 3px #fff,0 0 0 4px #ff6fc0,0 5px 0 #3f8a12}
+button.joker:disabled{opacity:1}
+.memo{position:relative;aspect-ratio:5/3;width:min(100%,calc((100vh - 250px)*1.667));margin:0 auto;border-radius:22px;box-shadow:0 0 0 6px #fff,0 0 0 12px #ff6fc0,0 18px 40px rgba(8,16,64,.55);animation:memoIn .5s cubic-bezier(.2,.9,.3,1.2) both}
+.memo-cd{position:absolute;right:22px;bottom:18px;font-family:var(--bubble);font-size:72px;color:#fff;text-shadow:0 0 0 #000,-3px -3px 0 #ff3fa4,3px 3px 0 #ff3fa4,0 6px 0 #a3105e}
+@keyframes memoIn{from{transform:scale(.7);opacity:0}}
+.memo-sw{height:240px!important;font-family:var(--bubble)!important;font-weight:400!important}
+.mini .memo-sw{height:150px!important}
+.dcd{font-size:22px;font-weight:700}
+.dcd b{font-family:var(--bubble);font-size:34px;color:#a6ff5c}
+.duel .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.duel .dn{font-family:var(--bubble);font-style:italic;font-size:26px;color:#ff4fb3;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 4px 0 #ff86cc;overflow-wrap:anywhere}
+.duel .dp{font-family:var(--bubble);font-size:64px;line-height:1;color:#a6ff5c;text-shadow:0 4px 0 #1f5c14}
+.duel .vsx{font-family:var(--bubble);font-size:28px;color:#ffe36b}
+.duel .mb{display:inline-block;margin:4px 0;padding:2px 10px;border-radius:999px;background:#ff3fa4;color:#fff;font-weight:800;font-size:13px;animation:pul 1.2s ease-in-out infinite}
+.pips{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.pips i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:rgba(8,16,64,.6)}
+.pips i.on{background:#a6ff5c;box-shadow:0 0 10px rgba(166,255,92,.8)}
+.tug{height:16px;border-radius:999px;background:#6fa6ff;border:2px solid #fff;overflow:hidden}
+.tug i{display:block;height:100%;background:linear-gradient(90deg,#ff9ad6,#ff3fa4);transition:width .8s cubic-bezier(.2,.9,.3,1.2)}
+/* Siegerehrung: Podest wächst 3 → 2 → 1, Namen ploppen auf (Zeiten über --db/--dn, --t0 = schon vergangene Zeit) */
+.fpod{display:flex;justify-content:center;align-items:flex-end;gap:24px;min-height:50vh}
+.fpod .col{display:flex;flex-direction:column;align-items:center;gap:10px;width:clamp(180px,18vw,300px)}
+.fpod .nm{font-family:var(--bubble);font-style:italic;color:#ff4fb3;font-size:clamp(26px,2.6vw,46px);line-height:1.1;text-align:center;overflow-wrap:anywhere;
+  text-shadow:-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff,0 6px 0 #ff86cc,0 10px 18px rgba(8,16,64,.5)!important;
+  animation:podPop .6s cubic-bezier(.2,.9,.3,1.5) both;animation-delay:calc(var(--dn) + var(--t0,0ms))}
+.fpod .pt{font-family:var(--pixel,system-ui);font-size:clamp(16px,1.3vw,22px);color:#a6ff5c;animation:podPop .5s ease both;animation-delay:calc(var(--dn) + 150ms + var(--t0,0ms))}
+.fpod .blk{width:100%;border-radius:28px 28px 0 0;display:grid;justify-items:center;padding-top:16px;font-family:var(--bubble);font-size:clamp(60px,6vw,110px);color:#fff;
+  box-shadow:inset 0 0 0 4px #fff,0 0 0 5px #ff6fc0,inset 0 24px 34px -20px rgba(255,255,255,.8),0 14px 30px rgba(8,16,64,.5);
+  transform-origin:bottom;animation:podRise .9s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--db) + var(--t0,0ms))}
+.fpod .blk span{text-shadow:0 5px 0 rgba(8,16,64,.45)}
+.fpod .c1 .blk{height:36vh;background:linear-gradient(180deg,#fff6a8 0%,#ff9ad6 45%,#e0218a 100%)}
+.fpod .c2 .blk{height:26vh;background:linear-gradient(180deg,#e2ffc4 0%,#a6ff5c 50%,#4fae1a 100%)}
+.fpod .c3 .blk{height:18vh;background:linear-gradient(180deg,#cfe0ff 0%,#6fa6ff 50%,#2a4fd0 100%)}
+.fpod .c1 .nm{font-size:clamp(34px,3.4vw,62px)}
+.fwin{animation:podPop .7s cubic-bezier(.2,.9,.3,1.4) both;animation-delay:calc(3700ms + var(--t0,0ms))}
+.fl{animation:fadeLate .6s ease-out both;animation-delay:calc(4400ms + var(--t0,0ms))}
+.awards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.awards .chip{font-size:18px;font-weight:700}
+@keyframes podRise{from{transform:scaleY(0)}}
+@keyframes podPop{from{opacity:0;transform:scale(.3) translateY(30px)}}
+.fconf{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.fconf.inbox{position:absolute}
+.mini{position:relative}
+.fconf i{position:absolute;top:-24px;width:14px;height:14px;border:2px solid #fff;border-radius:3px;animation:fconf linear forwards}
+.fconf i:nth-child(3n){border-radius:50%}
+.fconf i:nth-child(4n){width:10px;height:22px}
+@keyframes fconf{to{transform:translateY(110vh) rotate(800deg)}}
+/* Handy: Sieg und Niederlage */
+.vic{border-radius:26px;padding:22px 16px;text-align:center;box-shadow:var(--gloss)}
+.vic.yes{background:linear-gradient(180deg,#fff6a8 0%,#ff9ad6 50%,#e0218a 100%)}
+.vic.no{background:linear-gradient(180deg,rgba(40,70,190,.9),rgba(12,26,96,.9))}
+.vic.yes.anim{animation:podPop .7s cubic-bezier(.2,.9,.3,1.5) both}
+.vic.no.anim{animation:fadeLate .6s ease-out both}
+.vic-k{font-family:var(--pixel,system-ui);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+.vic-big{font-family:var(--bubble);font-style:italic;font-size:46px;line-height:1.05;margin:8px 0;color:#ff4fb3;
+  text-shadow:-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff,0 6px 0 #c22a7e!important}
+.vic.no .vic-big{color:#6fa6ff;text-shadow:-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff,0 6px 0 #1d2a8a!important}
+.vic-pts{font-family:var(--bubble);font-size:26px;color:#fff}
+.vic-sub{font-size:15px;color:#e6efff;margin-top:6px}
+.mini .vic-big{font-size:32px}
 </style>
 </head>
 <body>
@@ -306,6 +378,13 @@ const PTS = [3,2,1];                            // Punkte nach Abstand 0 / 1 / 2
 const PREFIX = "farbenrausch-xmas-";
 const STORE = "fr-host-v1";
 const FORBID = "Verboten: heller, dunkler, Richtungen (links, rechts, oben, unten), Koordinaten und Zeigen.";
+const BULL = 1;                                 // Bullseye: Volltreffer gibt 1 Extrapunkt
+const STREAK_MIN = 3;                           // Serie: ab dem 3. Tipp in Folge mit höchstens 1 Feld Abstand +1
+const MEMO_MS = 4000, GUESS_MS = 20000;         // Duell: Farbe merken, dann tippen
+const DUEL_MAX = 25;                            // Duell: Sicherheitsgrenze an Runden
+const SHOW_MS = 6200;                           // Siegerehrung: so lange läuft die Show am Beamer, die Handys warten
+/* Töne und Effekte kommen aus party-fx.js, wenn es da ist. Fehlt die Datei, passiert einfach nichts. */
+function sfx(n){ try{ if (window.PartyFX && typeof window.PartyFX.sfx === "function") window.PartyFX.sfx(n); }catch(e){} }
 
 const params = new URLSearchParams(location.search);
 const LOCAL = params.has("local");
@@ -468,7 +547,22 @@ function player(pid){ return S.players.find(p=>p.id===pid); }
 function nameOf(pid){ const p=player(pid); return p ? p.name : "?"; }
 function joinUrl(){ return location.origin + location.pathname + "?join=" + S.code + (LOCAL ? "&local=1" : ""); }
 const TEAM = () => S.mode === "team";
+const DUEL = () => S.mode === "duell";
 const minPlayers = () => TEAM() ? 4 : 2;
+const keyOf = pid => TEAM() ? "t"+teamOf(pid) : pid;          // Schlüssel im Punktestand (Person oder Team)
+const isFinalRound = () => !DUEL() && S.order.length > 1 && S.round === S.order.length - 1;
+function stat(key){ S.stats = S.stats || {}; return S.stats[key] = S.stats[key] || {bull:0, best:0}; }
+function scoreKeys(){ return TEAM() ? S.teams.map((_,k)=>({key:"t"+k, pts:S.scores["t"+k]||0})) : S.players.map(p=>({key:p.id, pts:S.scores[p.id]||0})); }
+const keyName = key => TEAM() ? teamName(+String(key).slice(1)) : nameOf(key);
+// Comeback-Joker: wer gerade allein oder gemeinsam Letzter ist, darf einmal pro Spiel den Tipp doppelt zählen lassen (nicht im Finale)
+function jokerKeys(){
+  if (DUEL() || S.round === 0 || isFinalRound()) return [];
+  const sk = scoreKeys(), min = Math.min(...sk.map(s=>s.pts)), max = Math.max(...sk.map(s=>s.pts));
+  if (min === max) return [];
+  return sk.filter(s => s.pts === min && !(S.jokerUsed||{})[s.key]).map(s=>s.key);
+}
+const canJoker = (c, pid) => !!c && (c.jokers||[]).includes(keyOf(pid)) && guessersOf(c).includes(pid);
+function roundLabel(){ return DUEL() ? `Runde ${S.round+1} · bis ${S.duelTo}` : `Runde ${S.round+1} von ${S.order.length}`; }
 const teamName = t => (S.teams[t]||[]).map(nameOf).join(" & ");
 const teamOf = pid => S.teams.findIndex(t=>t.includes(pid));
 const isGuessPhase = () => ["guess","guess1","guess2"].includes(S.phase);
@@ -504,11 +598,13 @@ function hostHome(){
 
 function hostStart(saved){
   S = saved || { code:newCode(), players:[], phase:"lobby", mode:"klassik", laps:1, teams:[], order:[], round:0, cur:null, scores:{} };
+  // neue Felder (ältere Spielstände haben sie noch nicht, der Speicher-Schlüssel bleibt gleich)
+  S.streak = S.streak || {}; S.jokerUsed = S.jokerUsed || {}; S.stats = S.stats || {}; S.duelTo = S.duelTo || 5;
   links = {}; seen = {};
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
   if (!ticking){ ticking = true; setInterval(presenceTick, 2000); }
-  save(); renderHost();
+  armDuel(); save(); renderHost();
 }
 let takenTries = 0, graced = false;
 function openTransport(){
@@ -555,10 +651,16 @@ function onHostMsg(pid, msg, reply){
   }
   else if (msg.t === "guess" && isGuessPhase() && guessersOf(S.cur).includes(pid)){
     const st = stepNow(), g = S.cur.guess[pid] || (S.cur.guess[pid] = {}), i = msg.i|0;
-    if (g[st] == null && i >= 0 && i < NC){ g[st] = i; changed = true; all = true; maybeAdvance(); }
+    if (g[st] == null && i >= 0 && i < NC){
+      g[st] = i; changed = true; all = true;
+      if (S.cur.t && S.cur.t[pid] == null) S.cur.t[pid] = Date.now();   // Duell: bei Gleichstand gewinnt, wer schneller war
+      const k = keyOf(pid);
+      if (msg.joker && canJoker(S.cur, pid) && !S.cur.joker[k]){ S.cur.joker[k] = true; S.jokerUsed[k] = true; }
+      maybeAdvance();
+    }
   }
   else if (msg.t === "said" && S.phase === "say" && S.cur.giver === pid){ said(); changed = true; all = true; }
-  else if (msg.t === "next" && S.phase === "reveal" && S.cur.giver === pid){ nextRound(); changed = true; all = true; }
+  else if (msg.t === "next" && S.phase === "reveal" && (S.cur.giver === pid || DUEL())){ nextRound(); changed = true; all = true; }
   if (changed){ save(); renderHost(); }
   if (all) broadcast(); else sendView(pid);
 }
@@ -596,14 +698,15 @@ function buildOrder(){
 }
 function startGame(){
   if (S.players.length < minPlayers()) return;
-  S.cur = null; S.scores = {};
+  S.cur = null; S.scores = {}; S.streak = {}; S.jokerUsed = {}; S.stats = {}; S.overAt = null;
   if (TEAM()){ drawTeams(); teamPick = null; S.phase = "teams"; }   // gleich ausgelost, Tauschen geht
   else beginRounds();
   save(); renderHost(); broadcast();
 }
 function beginRounds(){
   if (TEAM() && !teamsReady()) return;
-  S.order = buildOrder(); S.round = 0; S.scores = {};
+  S.order = DUEL() ? Array.from({length:DUEL_MAX}, () => ({giver:null, team:null})) : buildOrder();
+  S.round = 0; S.scores = {}; S.streak = {}; S.jokerUsed = {}; S.stats = {}; S.overAt = null;
   if (TEAM()) S.teams.forEach((_,t)=>S.scores["t"+t]=0); else S.players.forEach(p=>S.scores[p.id]=0);
   startRound();
 }
@@ -614,9 +717,27 @@ function randomOptions(){
   return o;
 }
 function startRound(){
+  if (DUEL()){
+    // Duell: kein Hinweis, die Farbe steht kurz am Beamer, dann tippen alle aus dem Gedächtnis
+    S.cur = {giver:null, team:null, options:[], target:Math.floor(Math.random()*NC), hint:0, guess:{}, t:{}, joker:{}, jokers:[],
+             result:null, memoEnd:Date.now() + MEMO_MS + (S.round === 0 ? 2600 : 0), guessEnd:null, final:false};   // Runde 1: länger, die Start-Ansage liegt kurz darüber
+    S.phase = "memo"; armDuel(); return;
+  }
   const o = S.order[S.round];
-  S.cur = {giver:o.giver, team:o.team, options:randomOptions(), target:null, hint:0, guess:{}, result:null};
+  S.cur = {giver:o.giver, team:o.team, options:randomOptions(), target:null, hint:0, guess:{}, joker:{}, result:null, final:isFinalRound()};
+  S.cur.jokers = jokerKeys();
   S.phase = "pick";
+}
+// Duell-Zeitsteuerung (läuft auch nach Neuladen weiter)
+let duelTimer = null;
+function armDuel(){
+  clearTimeout(duelTimer); duelTimer = null;
+  if (!S || !DUEL() || !S.cur) return;
+  const c = S.cur;
+  if (S.phase === "memo")
+    duelTimer = setTimeout(() => { if (S.cur === c && S.phase === "memo"){ S.phase = "guess"; c.guessEnd = Date.now() + GUESS_MS; armDuel(); save(); renderHost(); broadcast(); } }, Math.max(0, c.memoEnd - Date.now()));
+  else if (S.phase === "guess" && c.guessEnd)
+    duelTimer = setTimeout(() => { if (S.cur === c && S.phase === "guess"){ reveal(); save(); renderHost(); broadcast(); } }, Math.max(0, c.guessEnd - Date.now()));
 }
 function maybeAdvance(){
   const st = stepNow(), gs = guessersOf(S.cur);
@@ -632,29 +753,73 @@ function advance(){
   if (S.phase === "guess1"){ S.phase = "say"; S.cur.hint = 2; }
   else if (S.phase === "guess" || S.phase === "guess2") reveal();
 }
+/* Wertung: Grundpunkte 3/2/1, Bullseye +1, Serie ab 3 +1, Joker ×2, Finale ×2 */
+function bumpStreak(key, near){
+  S.streak[key] = near ? (S.streak[key]||0) + 1 : 0;
+  const st = stat(key); st.best = Math.max(st.best, S.streak[key]);
+  return S.streak[key];
+}
 function reveal(){
   const c = S.cur;
   const rows = guessersOf(c).map(pid => {
     const g = c.guess[pid] || {}, fin = g.b != null ? g.b : g.a;
     const d = fin == null ? null : dist(fin, c.target);
-    return {pid, a:g.a, b:g.b, fin, d, pts:ptsFor(d)};
+    return {pid, a:g.a, b:g.b, fin, d, base:ptsFor(d), pts:ptsFor(d), bull:d === 0 ? BULL : 0};
   });
-  let giverPts = 0, teamPts = 0;
-  if (c.team != null){ teamPts = Math.max(0, ...rows.map(r=>r.pts)); S.scores["t"+c.team] = (S.scores["t"+c.team]||0) + teamPts; }
-  else {
-    rows.forEach(r => S.scores[r.pid] = (S.scores[r.pid]||0) + r.pts);
-    giverPts = rows.filter(r => r.d != null && r.d <= 1).length;
+  if (DUEL()) return revealDuel(c, rows);
+  const mult = c.final ? 2 : 1;
+  let giverPts = 0, teamPts = 0, team = null;
+  if (c.team != null){
+    const key = "t"+c.team, ds = rows.filter(r=>r.d != null).map(r=>r.d), best = ds.length ? Math.min(...ds) : null;
+    const base = ptsFor(best), bull = best === 0 ? BULL : 0, streak = bumpStreak(key, best != null && best <= 1);
+    const streakB = streak >= STREAK_MIN ? 1 : 0, joker = !!c.joker[key];
+    if (bull) stat(key).bull++;
+    teamPts = (base + bull + streakB) * (joker ? 2 : 1) * mult;
+    S.scores[key] = (S.scores[key]||0) + teamPts;
+    team = {base, bull, streak, streakB, joker};
+  } else {
+    rows.forEach(r => {
+      r.streak = bumpStreak(r.pid, r.d != null && r.d <= 1);
+      r.streakB = r.streak >= STREAK_MIN ? 1 : 0;
+      r.joker = !!c.joker[r.pid];
+      if (r.bull) stat(r.pid).bull++;
+      r.pts = (r.base + r.bull + r.streakB) * (r.joker ? 2 : 1) * mult;
+      S.scores[r.pid] = (S.scores[r.pid]||0) + r.pts;
+    });
+    giverPts = rows.filter(r => r.d != null && r.d <= 1).length * mult;
     S.scores[c.giver] = (S.scores[c.giver]||0) + giverPts;
   }
-  c.result = {rows, giverPts, teamPts};
+  c.result = {rows, giverPts, teamPts, team, mult};
   S.phase = "reveal";
 }
+// Duell: wer am nächsten liegt, holt den Punkt (Bullseye 2). Gleich nah: wer schneller festgelegt hat.
+function revealDuel(c, rows){
+  clearTimeout(duelTimer); duelTimer = null;
+  const ok = rows.filter(r => r.d != null).sort((a,b) => a.d - b.d || (c.t[a.pid]||Infinity) - (c.t[b.pid]||Infinity));
+  const w = ok[0] || null;
+  rows.forEach(r => { r.pts = 0; r.base = 0; });
+  if (w){ w.pts = w.d === 0 ? 2 : 1; w.win = true; S.scores[w.pid] = (S.scores[w.pid]||0) + w.pts; if (w.d === 0) stat(w.pid).bull++; }
+  S.players.forEach(p => bumpStreak(p.id, !!(w && w.pid === p.id)));
+  if (w) w.streak = S.streak[w.pid];
+  c.result = {rows, giverPts:0, teamPts:0, team:null, mult:1, winner: w ? w.pid : null, faster: !!(w && ok[1] && ok[1].d === w.d)};
+  S.phase = "reveal";
+}
+const duelDone = () => S.players.some(p => (S.scores[p.id]||0) >= S.duelTo);
 function nextRound(){
   S.round++;
-  if (S.round >= S.order.length){ S.phase = "over"; S.cur = null; }
+  if (S.round >= S.order.length || (DUEL() && duelDone())){ S.phase = "over"; S.cur = null; S.overAt = Date.now(); clearTimeout(duelTimer); abendReport(); }
   else startRound();
 }
-function toLobby(){ S.phase = "lobby"; S.cur = null; S.scores = {}; S.order = []; S.teams = []; save(); renderHost(); broadcast(); }
+/* Abend-Pass: Ergebnis einmal pro Spielende melden (key = S.overAt). Team-Edition: alle im Team bekommen den Team-Platz. */
+function abendReport(){
+  try {
+    if (!window.AbendPass) return;
+    const sb = scoreboard(), ranking = [];
+    sb.forEach(s => { const rank = 1 + sb.filter(o => o.pts > s.pts).length; s.names.forEach(name => ranking.push({name, rank, points:s.pts})); });
+    AbendPass.report({game:"farbenrausch", title:"Farbenrausch", key:S.code + "|" + S.overAt, demo:DEMO, ranking, duel:DUEL() || S.players.length === 2, overlay:{delay:SHOW_MS + 400, when:() => S && S.phase === "over"}});
+  } catch(e){ console.warn("AbendPass", e); }
+}
+function toLobby(){ clearTimeout(duelTimer); S.phase = "lobby"; S.cur = null; S.scores = {}; S.order = []; S.teams = []; save(); renderHost(); broadcast(); }
 function act(fn){ return () => { fn(); save(); renderHost(); broadcast(); }; }
 
 function scoreboard(){
@@ -686,19 +851,26 @@ function viewFor(pid){
   const base = {name:me.name, mode:S.mode};
   if (S.phase === "lobby") return {...base, screen:"lobby", count:S.players.length};
   if (S.phase === "teams") return {...base, screen:"teams", teams:S.teams.map(t=>t.filter(Boolean).map(nameOf)), myTeam:teamOf(pid)};
-  if (S.phase === "over") return {...base, screen:"over", scores:scoreboard()};
+  if (S.phase === "over") return {...base, screen:"over", scores:scoreboard(), showLeft:Math.max(0, (S.overAt||0) + SHOW_MS - Date.now()), awards:awards()};
   const c = S.cur, gs = guessersOf(c), st = stepNow();
   const role = c.giver === pid ? "giver" : gs.includes(pid) ? "guesser" : "watch";
-  const v = {...base, screen:"game", phase:S.phase, hint:c.hint||0, role, round:S.round+1, rounds:S.order.length,
+  const v = {...base, screen:"game", phase:S.phase, hint:c.hint||0, role, round:S.round+1, rounds:S.order.length, rlabel:roundLabel(),
+    final:!!c.final, duelTo:S.duelTo, streak:S.streak[keyOf(pid)]||0,
+    joker: canJoker(c, pid) && !c.joker[keyOf(pid)], jokerOn: !!c.joker[keyOf(pid)],
+    memoLeft: S.phase === "memo" ? Math.max(0, c.memoEnd - Date.now()) : null,
+    guessLeft: S.phase === "guess" && c.guessEnd ? Math.max(0, c.guessEnd - Date.now()) : null,
     giverName:nameOf(c.giver), teamName:c.team != null ? teamName(c.team) : null, guesserNames:gs.map(nameOf),
     done:gs.filter(p=>c.guess[p] && c.guess[p][st] != null).length, total:gs.length,
     marks:marksNow(), scores:scoreboard()};
   if (role === "giver"){ if (S.phase === "pick") v.options = c.options; else v.target = c.target; }
+  if (S.phase === "memo") v.target = c.target;
   if (role === "guesser"){ v.step = st; v.mine = c.guess[pid] || {}; v.locked = v.mine[st] != null; }
   if (S.phase === "reveal"){
     v.target = c.target;
-    v.result = {giverPts:c.result.giverPts, teamPts:c.result.teamPts,
-      rows:c.result.rows.map(r=>({name:nameOf(r.pid), fin:r.fin, d:r.d, pts:r.pts, me:r.pid===pid}))};
+    v.result = {giverPts:c.result.giverPts, teamPts:c.result.teamPts, team:c.result.team, mult:c.result.mult,
+      winner: c.result.winner ? nameOf(c.result.winner) : null, faster:!!c.result.faster,
+      rows:c.result.rows.map(r=>({name:nameOf(r.pid), fin:r.fin, d:r.d, pts:r.pts, base:r.base, bull:r.bull, streak:r.streak||0, streakB:r.streakB||0, joker:!!r.joker, win:!!r.win, me:r.pid===pid}))};
+    v.over = DUEL() ? duelDone() : S.round + 1 >= S.order.length;
   }
   return v;
 }
@@ -729,15 +901,18 @@ function netNote(){
   if (netStatus !== "ready") return h("div",{class:"muted"},"Verbinde …");
   return null;
 }
+const EXTRAS = `Extras: Bullseye (Volltreffer) +${BULL}. Serie: ab dem ${STREAK_MIN}. Tipp in Folge mit höchstens einem Feld Abstand +1. Finale: Die letzte Runde zählt doppelt. Joker: Wer gerade Letzter ist, darf einmal pro Spiel seinen Tipp doppelt zählen lassen.`;
 function rulesText(){
-  return TEAM()
+  if (DUEL()) return `Am Beamer erscheint kurz eine Farbe. Merkt sie euch! Dann verschwindet sie und alle tippen am Handy, wo sie im Farbfeld liegt (${GUESS_MS/1000} Sekunden). Wer am nächsten liegt, holt den Punkt, ein Volltreffer (Bullseye) zählt 2. Gleich nah: Wer schneller festgelegt hat, gewinnt die Runde. Wer zuerst ${S.duelTo} Punkte hat, gewinnt. Ideal zu zweit, geht aber auch mit mehr.`;
+  return (TEAM()
     ? `Im Team sucht sich eine Person eine von vier Farben aus und sagt laut einen Begriff, die andere tippt auf dem Handy ein Feld. Dann kommt ein zweiter Begriff und es darf nachgebessert werden. Der zweite Tipp zählt: Volltreffer ${PTS[0]} Punkte, direkt daneben ${PTS[1]}, zwei Felder weg ${PTS[2]} fürs Team.${S.players.length % 2 ? " Im Dreierteam zählt der bessere Tipp." : ""} Die anderen Teams schauen zu.`
-    : `Reihum sucht sich eine Person eine von vier Farben aus und sagt laut einen Begriff dazu. Alle anderen tippen auf dem Handy das Feld, das sie meinen. Volltreffer ${PTS[0]} Punkte, direkt daneben ${PTS[1]}, zwei Felder weg ${PTS[2]}. Wer den Hinweis gibt, bekommt 1 Punkt für jede Person, die höchstens ein Feld danebenliegt.`;
+    : `Reihum sucht sich eine Person eine von vier Farben aus und sagt laut einen Begriff dazu. Alle anderen tippen auf dem Handy das Feld, das sie meinen. Volltreffer ${PTS[0]} Punkte, direkt daneben ${PTS[1]}, zwei Felder weg ${PTS[2]}. Wer den Hinweis gibt, bekommt 1 Punkt für jede Person, die höchstens ein Feld danebenliegt.`) + " " + EXTRAS;
 }
 
 // Anzahl Runden zur Erklärung („Bei 6 Personen: 6 Runden“)
 function roundsFor(laps){
   const n = S.players.length;
+  if (DUEL()) return `Wer zuerst ${laps} Punkte hat, gewinnt.`;
   if (n < minPlayers()) return "Eine Runde = eine Farbe raten.";
   const r = TEAM() ? Math.floor(n/2)*2*laps : n*laps;
   return `Bei ${n} Personen: ${r} Runden.`;
@@ -770,8 +945,12 @@ function hostLobby(){
       netNote(),
       optCards([
         ["klassik","Klassisch","Jede Person spielt für sich. Reihum gibt eine Person den Hinweis, alle anderen raten."],
-        ["team","Team-Edition","Zweierteams, werden ausgelost und lassen sich tauschen. Zwei Begriffe pro Runde, nach dem zweiten darf nachgebessert werden."]
+        ["team","Team-Edition","Zweierteams, werden ausgelost und lassen sich tauschen. Zwei Begriffe pro Runde, nach dem zweiten darf nachgebessert werden."],
+        ["duell","Duell","Farbgedächtnis: Farbe kurz merken, dann aus dem Kopf tippen. Wer näher dran ist, holt den Punkt. Gemacht für zwei."]
       ], S.mode, v=>S.mode=v),
+      S.players.length === 2 && !DUEL() ? h("div",{class:"warn duo"}, "Ihr seid zu zweit. Dafür ist das Duell gemacht: Beide raten gegeneinander, keiner muss dem anderen helfen. ",
+        h("button",{class:"gold small",onclick:act(()=>{ S.mode = "duell"; })},"Duell wählen")) : null,
+      DUEL() ? optCards([3,5,7].map(n => [n, `Bis ${n} Punkte`, n === 3 ? "Kurz und knackig." : n === 5 ? `Der Klassiker. ${roundsFor(n)}` : "Für alle, die nicht genug kriegen."]), S.duelTo, v=>S.duelTo=v) :
       optCards([
         [1,"1 Durchgang", TEAM() ? `Jedes Team ist zweimal dran, der Hinweis wechselt im Team. ${roundsFor(1)}` : `Jede Person gibt einmal den Hinweis. ${roundsFor(1)}`],
         [2,"2 Durchgänge", TEAM() ? `Jedes Team ist viermal dran, der Hinweis wechselt im Team. ${roundsFor(2)}` : `Jede Person gibt zweimal den Hinweis. ${roundsFor(2)}`]
@@ -781,11 +960,11 @@ function hostLobby(){
           h("button",{class:"x",title:`${p.name} entfernen`,"aria-label":`${p.name} entfernen`,onclick:act(()=>{ S.players = S.players.filter(q=>q.id!==p.id); })},"×"))),
         S.players.length < minPlayers() ? h("div",{class:"slot empty"},"Warte auf Handys …") : null),
       h("div",{class:"row"},
-        h("button",{class:"gold","data-enter":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"}, TEAM() ? "Teams bilden" : "Los geht's", h("kbd",{},"⏎")),
+        h("button",{class:"gold","data-enter":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"}, TEAM() ? "Teams bilden" : DUEL() ? "Duell starten" : "Los geht's", h("kbd",{},"⏎")),
         !enough ? h("span",{class:"muted"},`Mindestens ${minPlayers()} Personen nötig (${S.players.length} da)`)
           : offline.length ? h("span",{class:"muted"},`Offline: ${offline.map(p=>p.name).join(", ")}. Warten oder mit × entfernen.`) : null),
       h("p",{class:"muted rules"}, rulesText()),
-      h("p",{class:"muted",style:"font-size:16px"}, "Hinweise werden nur laut gesagt, niemand tippt Text. ", FORBID)
+      DUEL() ? null : h("p",{class:"muted",style:"font-size:16px"}, "Hinweise werden nur laut gesagt, niemand tippt Text. ", FORBID)
     )
   );
 }
@@ -832,12 +1011,20 @@ function hostTeams(){
 /* --- Was passiert gerade? (Schritt, Überschrift, Unterzeile) --- */
 const STEPS_K = ["Farbe wählen","Begriff sagen","Tippen","Auflösung"];
 const STEPS_T = ["Farbe wählen","1. Begriff","Tippen","2. Begriff","Nachbessern","Auflösung"];
+const STEPS_D = ["Merken","Tippen","Auflösung"];
 const PTS_LINE = `Volltreffer ${PTS[0]} Punkte, direkt daneben ${PTS[1]}, zwei Felder weg ${PTS[2]}.`;
 const pts = n => `${n} ${n===1?"Punkt":"Punkte"}`;
 function phaseInfo(){
   const c = S.cur, giver = nameOf(c.giver), gs = guessersOf(c), team = TEAM();
   const gn = gs.map(nameOf).join(" & "), pl = (sg, plr) => gs.length > 1 ? plr : sg;
   const b = t => h("b",{}, t);
+  if (DUEL()){
+    if (S.phase === "memo") return {step:0, head:["Merkt euch ", b("diese Farbe"), "!"], sub:"Gleich verschwindet sie. Dann tippt ihr am Handy, wo sie im Farbfeld liegt."};
+    if (S.phase === "guess") return {step:1, head:["Wo war die Farbe?"], sub:"Wer am nächsten liegt, holt den Punkt, ein Volltreffer zählt 2. Gleich nah: Schneller gewinnt."};
+    const w = c.result.winner;
+    return {step:2, head:["Auflösung: ", b(coord(c.target))],
+      sub: w ? `${nameOf(w)} holt ${pts(c.result.rows.find(r=>r.win).pts)}${c.result.faster ? " (gleich nah, aber schneller)" : ""}.` : "Niemand hat getippt, kein Punkt."};
+  }
   if (S.phase === "pick") return {step:0,
     head:[b(giver), " sucht sich eine Farbe aus"],
     sub:`Nur ${giver} sieht die vier Farben auf dem Handy.`};
@@ -918,7 +1105,13 @@ function phaseFx(){
   const c = S.cur;
   if (S.phase === "pick" && S.round === 0)
     announce({k:`${S.order.length} Runden`, big:"Los geht's!", small:`${nameOf(c.giver)} fängt an` + (c.team != null ? ` (Team ${teamName(c.team)})` : "")});
-  if (S.phase === "reveal") announce({k:"Auflösung", big:"Wer lag am nächsten?"});
+  if (S.phase === "memo" && S.round === 0){ announce({k:`Duell bis ${S.duelTo}`, big:"Los geht's!", small:"Merkt euch die Farbe"}); sfx("start"); }
+  if (S.phase === "pick" && c.final){ announce({k:"Letzte Runde", big:"Finale ×2", small:"Alle Punkte zählen doppelt"}); sfx("final"); }
+  if (S.phase === "reveal"){
+    announce({k:"Auflösung", big:"Wer lag am nächsten?"});
+    const bull = c.result.rows.some(r => r.d === 0);
+    setTimeout(() => sfx(bull ? "bullseye" : "reveal"), 2300);
+  }
   if (S.phase === "reveal"){
     const list = c.result.rows.filter(r=>r.fin != null).sort((a,b)=>b.d-a.d)
       .map(r => ({key:r.pid+"|fin", cell:r.fin, label:`${nameOf(r.pid)} · ${coord(r.fin)}`}));
@@ -934,10 +1127,13 @@ function phaseFx(){
 
 function hostGame(){
   const c = S.cur, gs = guessersOf(c), st = stepNow(), info = phaseInfo();
-  const steps = TEAM() ? STEPS_T : STEPS_K;
+  const steps = DUEL() ? STEPS_D : TEAM() ? STEPS_T : STEPS_K;
   const marks = marksNow().map(m => ({...m, cls:markCls(m.key)}));
-  const grid = colorGrid({big:true, labels:true, marks, target:S.phase==="reveal" ? c.target : null});
-  const last = S.round + 1 >= S.order.length;
+  const grid = S.phase === "memo"
+    ? h("div",{class:"memo",style:`background:${COLORS[c.target]}`}, h("span",{class:"memo-cd","data-end":c.memoEnd}, Math.ceil(Math.max(0,c.memoEnd-Date.now())/1000)))
+    : colorGrid({big:true, labels:true, marks, target:S.phase==="reveal" ? c.target : null});
+  const last = DUEL() ? duelDone() : S.round + 1 >= S.order.length;
+  const extra = r => [r.bull ? "🎯" : null, r.streakB ? `🔥${r.streak}` : null, r.joker ? "🃏×2" : null, r.win ? "🏁" : null].filter(Boolean).join(" ");
   const late = Math.max(0, fx.lateUntil - Date.now());
   const freshBox = !fx.boxDone; fx.boxDone = true;
   const chips = isGuessPhase() ? h("div",{class:"chips"}, gs.map(p => {
@@ -945,22 +1141,32 @@ function hostGame(){
     const pop = ok && !fx.seen.has(p); if (ok) fx.seen.add(p);
     return h("span",{class:"chip"+(ok?" done":"")+(pop?" pop":"")}, ok ? "✓ " : "… ", nameOf(p));
   })) : null;
+  const tr = c.result && c.result.team;
+  const jokers = (c.jokers||[]).filter(k => !c.joker[k]);
   const info2 = h("div",{class:"panel"},
-    h("div",{class:"kicker"}, `Runde ${S.round+1} von ${S.order.length}`),
+    h("div",{class:"kicker"}, roundLabel()),
+    c.final ? h("div",{class:"finale"}, "Finale ×2") : null,
     c.team != null ? h("div",{style:"font-size:20px;font-weight:700"}, `Team ${teamName(c.team)}`) : null,
-    h("div",{style:"font-size:17px"}, "Hinweis gibt: ", h("b",{}, nameOf(c.giver))),
-    S.phase === "reveal" ? h("div",{class:"res later",style:`--late:${late}ms`}, c.result.rows.slice().sort((a,b)=>b.pts-a.pts).map(r => [
-      h("span",{}, nameOf(r.pid)),
+    DUEL() ? (S.phase === "guess" && c.guessEnd ? h("div",{class:"dcd"}, "Noch ", h("b",{"data-end":c.guessEnd}, Math.ceil(Math.max(0,c.guessEnd-Date.now())/1000)), " s") : null)
+      : h("div",{style:"font-size:17px"}, "Hinweis gibt: ", h("b",{}, nameOf(c.giver))),
+    !DUEL() && S.phase !== "reveal" && jokers.length ? h("div",{class:"jk"}, "🃏 Joker bereit: ", jokers.map(keyName).join(", "), h("small",{}," (Letzter, einmal pro Spiel)")) : null,
+    S.phase === "reveal" ? h("div",{class:"res later",style:`--late:${late}ms`}, c.result.rows.slice().sort((a,b)=>b.pts-a.pts || (a.d??99)-(b.d??99)).map(r => [
+      h("span",{}, nameOf(r.pid), extra(r) ? h("span",{class:"xb"}, " " + extra(r)) : null),
       h("span",{class:"muted"}, r.fin == null ? "kein Tipp" : coord(r.fin)),
-      h("span",{class:"p"}, `+${r.pts}`)]).flat(),
-      c.team == null ? [h("span",{}, nameOf(c.giver)), h("span",{class:"muted"},"Hinweis"), h("span",{class:"p"}, `+${c.result.giverPts}`)] : null) : null,
+      h("span",{class:"p"}, c.team != null ? `${r.base}` : `+${r.pts}`)]).flat(),
+      c.team == null && !DUEL() ? [h("span",{}, nameOf(c.giver)), h("span",{class:"muted"},"Hinweis"), h("span",{class:"p"}, `+${c.result.giverPts}`)] : null,
+      tr ? [h("span",{}, h("b",{}, "Team"), h("span",{class:"xb"}, " " + [tr.bull ? "🎯" : null, tr.streakB ? `🔥${tr.streak}` : null, tr.joker ? "🃏×2" : null].filter(Boolean).join(" "))),
+            h("span",{class:"muted"}, c.final ? "×2 Finale" : "bester Tipp"), h("span",{class:"p"}, `+${c.result.teamPts}`)] : null) : null,
+    S.phase === "reveal" && c.result.rows.some(r => r.bull || r.streakB || r.joker) || (tr && (tr.bull || tr.streakB || tr.joker))
+      ? h("div",{class:"legend later",style:`--late:${late}ms`}, "🎯 Bullseye +1 · 🔥 Serie +1 · 🃏 Joker ×2") : null,
     S.phase === "reveal"
-      ? h("button",{class:"gold","data-enter":"",style:"width:100%",onclick:act(nextRound)}, last ? "Zur Siegerehrung" : "Nächste Runde", h("kbd",{},"⏎"))
+      ? h("button",{class:"gold","data-enter":"",style:"width:100%",onclick:act(nextRound)}, last ? "Zur Siegerehrung" : isFinalNext() ? "Zum Finale" : "Nächste Runde", h("kbd",{},"⏎"))
       : S.phase === "say"
         ? h("button",{class:"ghost","data-enter":"",style:"width:100%",onclick:act(said)}, "Begriff gesagt", h("kbd",{},"⏎"))
         : null,
     S.phase === "reveal" ? null : h("div",{class:"row",style:"gap:8px"},
       isGuessPhase() ? h("button",{class:"ghost small",onclick:()=>{ if(confirm("Ohne die fehlenden Tipps weitermachen?")) act(advance)(); }}, S.phase==="guess1" ? "Weiter ohne Tipp" : "Jetzt auflösen") : null,
+      DUEL() && S.phase === "memo" ? null :
       h("button",{class:"ghost small",onclick:()=>{ if(confirm("Runde ohne Wertung überspringen?")) act(nextRound)(); }},"Runde überspringen"))
   );
   return h("div",{class:"stage"},
@@ -971,21 +1177,79 @@ function hostGame(){
         h("div",{class:"sub",style:"margin-bottom:0"}, info.sub),
         chips),
       grid,
-      h("div",{class:"forbid"}, FORBID)),
-    h("div",{class:"stack"}, info2, h("div",{class:"panel later",style:`--late:${late}ms`}, h("div",{class:"kicker"},"Punkte"), scoreList(scoreboard()))));
+      DUEL() ? null : h("div",{class:"forbid"}, FORBID)),
+    h("div",{class:"stack"}, info2, DUEL() && S.players.length === 2 ? duelBar(late) : h("div",{class:"panel later",style:`--late:${late}ms`}, h("div",{class:"kicker"},"Punkte"), scoreList(scoreboard()))));
+}
+const isFinalNext = () => !DUEL() && S.order.length > 1 && S.round + 2 === S.order.length;
+// Duell zu zweit: Kopf-an-Kopf-Anzeige mit Punkte-Perlen bis zum Ziel
+function duelBar(late){
+  const [a, b] = S.players, pa = S.scores[a.id]||0, pb = S.scores[b.id]||0, to = S.duelTo;
+  const pips = (n, side) => h("div",{class:"pips "+side}, Array.from({length:to}, (_,k) => h("i",{class:k < n ? "on" : ""})));
+  const ball = p => (S.scores[p.id]||0) >= to - 1 ? h("span",{class:"mb"},"Matchball") : null;
+  const share = pa + pb ? pa / (pa + pb) * 100 : 50;
+  return h("div",{class:"panel duel later",style:`--late:${late||0}ms`},
+    h("div",{class:"kicker"}, `Duell · bis ${to}`),
+    h("div",{class:"vs"},
+      h("div",{}, h("div",{class:"dn"}, a.name), h("div",{class:"dp"}, pa), ball(a), pips(pa,"l")),
+      h("div",{class:"vsx"},"VS"),
+      h("div",{}, h("div",{class:"dn"}, b.name), h("div",{class:"dp"}, pb), ball(b), pips(pb,"r"))),
+    h("div",{class:"tug"}, h("i",{style:`width:${share.toFixed(1)}%`})));
 }
 
+// Auszeichnungen für die Siegerehrung: meiste Bullseyes, längste Serie
+function awards(){
+  const st = S.stats || {}, out = [];
+  const best = f => { let k = null, v = 0; for (const [key, s] of Object.entries(st)) if (f(s) > v){ v = f(s); k = key; } return k ? {name:keyName(k), v} : null; };
+  const b = best(s => s.bull), r = best(s => s.best);
+  if (b) out.push(`🎯 Meiste Bullseyes: ${b.name} (${b.v})`);
+  if (r && r.v >= 2) out.push(`🔥 Längste Serie: ${r.name} (${r.v} in Folge)`);
+  return out;
+}
+let overFxFor = null;
 function hostOver(){
   const sc = scoreboard(), top = sc[0];
+  sc.forEach(s => s.rank = 1 + sc.filter(o => o.pts > s.pts).length);
   const winners = sc.filter(s=>s.pts===top.pts).map(s=>s.name);
-  return h("div",{class:"stack",style:"margin-top:4vh"},
-    h("div",{class:"win title"}, "🏆 ", winners.join(" und "), winners.length>1 || TEAM() ? " gewinnen!" : " gewinnt!"),
-    h("div",{class:"podium panel"}, scoreList(sc)),
+  // Show läuft einmal ab S.overAt; spätere Neuzeichnungen springen in die Animation hinein, statt neu zu starten
+  const at = S.overAt || Date.now(), el = Date.now() - at;
+  if (overFxFor !== at && el < SHOW_MS){
+    overFxFor = at;
+    const third = sc.some(s=>s.rank===3), second = sc.some(s=>s.rank===2);
+    if (third) setTimeout(() => sfx("podium"), Math.max(0, 400 - el));
+    if (second) setTimeout(() => sfx("podium"), Math.max(0, 1600 - el));
+    setTimeout(() => { if (S && S.phase === "over"){ sfx("win"); frConfetti(); } }, Math.max(0, 3700 - el));
+  }
+  const col = (r, cls, db) => {
+    const g = sc.filter(s => s.rank === r); if (!g.length) return null;
+    return h("div",{class:"col "+cls,style:`--db:${db}ms;--dn:${db+700}ms`},
+      h("div",{class:"nm"}, g.map(s=>s.name).join(" & ")), h("div",{class:"pt"}, pts(g[0].pts)), h("div",{class:"blk"}, h("span",{}, r)));
+  };
+  const aw = awards();
+  return h("div",{class:"stack",style:`margin-top:2vh;--t0:-${Math.min(el, SHOW_MS)}ms`},
+    h("div",{class:"fpod"}, col(2,"c2",1300), col(1,"c1",2700), col(3,"c3",200)),
+    h("div",{class:"win title fwin"}, "🏆 ", winners.join(" und "), winners.length>1 || TEAM() ? " gewinnen!" : " gewinnt!"),
+    aw.length ? h("div",{class:"awards fl"}, aw.map(a => h("span",{class:"chip"}, a))) : null,
+    h("div",{class:"podium panel fl"}, scoreList(sc)),
     h("div",{class:"row",style:"justify-content:center"},
       h("button",{class:"gold","data-enter":"",onclick:startGame,style:"font-size:20px;padding:16px 28px"}, TEAM() ? "Nochmal mit neuen Teams" : "Nochmal spielen", h("kbd",{},"⏎")),
       h("button",{class:"ghost",onclick:toLobby},"Zur Lobby (Modus ändern)"),
       DEMO ? null : h("a",{href:"index.html",style:"color:var(--gold);font-weight:700;align-self:center;text-decoration:none"},"← Alle Spiele")));
 }
+
+/* Konfetti im Y2K-Look (Sterne und Bonbonfarben); box = eigener Container (Handy im Demo), sonst ganzer Bildschirm */
+function frConfetti(box){
+  if (REDUCED) return;
+  const el = h("div",{class:"fconf"+(box ? " inbox" : ""),"aria-hidden":"true"});
+  const cols = ["#ff4fb3","#a6ff5c","#ffffff","#6fa6ff","#ffe36b","#ff9ad6"];
+  for (let i=0;i<(box?40:90);i++) el.append(h("i",{style:`left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-duration:${2.2+Math.random()*2.2}s;animation-delay:${Math.random()*.9}s;transform:rotate(${Math.random()*90}deg)`}));
+  (box || document.body).append(el);
+  setTimeout(() => el.remove(), 5600);
+}
+/* Countdowns: Elemente mit data-end (lokale Zeit in ms) zählen von selbst herunter */
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll("[data-end]").forEach(e => { e.textContent = Math.ceil(Math.max(0, +e.dataset.end - now)/1000); });
+}, 200);
 
 /* Enter auf dem Laptop = Hauptknopf der aktuellen Ansicht */
 document.addEventListener("keydown", e => {
@@ -1053,7 +1317,7 @@ function playerApp(code, opt={}){
   let pid = opt.pid || ps.get("fr-pid"); if (!pid){ pid = rid(); ps.set("fr-pid", pid); }
   let name = opt.name || ps.get("fr-name") || "";
   let view = null, lastKey = "", connected = false, client = null;
-  let sel = null, lupeC = null, stepKey = "", sent = false;
+  let sel = null, lupeC = null, stepKey = "", sent = false, jokerOn = false, ends = {}, showUntil = 0, overDone = false;
 
   function shell(...content){
     return h("div",{class:"phone"},
@@ -1085,9 +1349,16 @@ function playerApp(code, opt={}){
   function hello(){ client.send({t:"hello", name}); }
 
   function onView(){
-    const v = view;
+    const v = view, now = Date.now();
+    ends = {memo: v.memoLeft != null ? now + v.memoLeft : 0, guess: v.guessLeft != null ? now + v.guessLeft : 0};
     const k = [v.screen, v.round||0, v.phase||"", v.hint||0, v.step||""].join("|");
     if (k === stepKey) return;
+    if (v.screen === "over" && !stepKey.startsWith("over")){
+      // Ergebnis erst nach der Show am Beamer
+      showUntil = now + (v.showLeft||0); overDone = false;
+      if (v.showLeft > 0) setTimeout(() => { if (view && view.screen === "over") draw(); }, v.showLeft + 30);
+    }
+    if (!(v.screen === "game" && v.round === +(stepKey.split("|")[1]||0))) jokerOn = false;
     stepKey = k; sent = false; sel = null; lupeC = null;
     if (v.role === "guesser" && v.step === "b" && v.mine && v.mine.a != null){ sel = v.mine.a; lupeC = v.mine.a; }
     if (!opt.demo && navigator.vibrate && v.screen === "game"
@@ -1116,14 +1387,26 @@ function playerApp(code, opt={}){
         h("p",{class:"muted",style:"font-size:18px"}, v.myTeam >= 0 ? "Ausgelost. Am Beamer kann noch getauscht werden." : "Am Beamer werden gerade die Teams zusammengestellt. Gleich siehst du hier dein Team."))));
     }
     if (v.screen === "over"){
+      if (Date.now() < showUntil){
+        root.replaceChildren(shell(h("div",{class:"idlebox"}, h("span",{class:"pulse"}), h("div",{class:"who"},"Siegerehrung!"), h("div",{class:"what"},"Schau zum Beamer. Gleich siehst du hier dein Ergebnis."))));
+        root.firstChild.classList.add("idle"); return;
+      }
       const top = v.scores[0].pts, wins = v.scores.filter(s=>s.pts===top).map(s=>s.name);
       const k = v.scores.findIndex(s=>s.names && s.names.includes(v.name)), place = k < 0 ? 0 : v.scores.filter(s=>s.pts>v.scores[k].pts).length + 1;
-      return root.replaceChildren(shell(h("div",{class:"stack"},
-        h("div",{class:"kicker"},"Ende"),
-        h("h1",{class:"title"}, `🏆 ${wins.join(" und ")}`),
-        place ? h("div",{class:"status go"}, place === 1 ? "Gewonnen!" : `Platz ${place} mit ${v.scores[k].pts} ${v.scores[k].pts===1?"Punkt":"Punkten"}`) : null,
+      const won = place === 1, last = place > 1 && place === v.scores.filter(s=>s.pts>v.scores[v.scores.length-1].pts).length + 1;
+      const myPts = k < 0 ? 0 : v.scores[k].pts;
+      const box = place ? h("div",{class:"vic "+(won ? "yes" : "no")+(overDone ? "" : " anim")},   // Einflug nur beim ersten Zeichnen
+        h("div",{class:"vic-k"}, won ? (wins.length > 1 ? "Geteilter Sieg" : "Platz 1") : `Platz ${place}`),
+        h("div",{class:"vic-big"}, won ? "Gewonnen!" : last && top - myPts > 1 ? "Nächstes Mal!" : "Knapp vorbei!"),
+        h("div",{class:"vic-pts"}, `${myPts} ${myPts===1?"Punkt":"Punkte"}`),
+        won ? null : h("div",{class:"vic-sub"}, `${top - myPts} ${top - myPts === 1 ? "Punkt" : "Punkte"} hinter ${wins.join(" und ")}`)) : null;
+      root.replaceChildren(shell(h("div",{class:"stack"},
+        box || h("h1",{class:"title"}, `🏆 ${wins.join(" und ")}`),
+        (v.awards||[]).length ? h("div",{class:"row",style:"gap:6px"}, v.awards.map(a => h("span",{class:"chip",style:"font-size:14px"}, a))) : null,
         scoreList(v.scores, v.name),
         h("p",{class:"muted"},"Nochmal oder neuer Modus: Das entscheidet ihr am Beamer."))));
+      if (!overDone){ overDone = true; if (won) frConfetti(opt.demo ? root : null); if (!opt.demo) sfx(won ? "win" : "lose"); }
+      return;
     }
     if (v.screen === "game") return drawGame(v);
   }
@@ -1142,28 +1425,44 @@ function playerApp(code, opt={}){
   // Wer gerade nichts tun muss, sieht nur einen dunklen Bildschirm mit Text
   function idle(v, who, what, ...extra){
     root.replaceChildren(shell(
-      h("div",{class:"kicker",style:"text-align:center"}, `Runde ${v.round} / ${v.rounds}` + (v.teamName ? ` · Team ${v.teamName}` : "")),
+      h("div",{class:"kicker",style:"text-align:center"}, v.rlabel + (v.teamName ? ` · Team ${v.teamName}` : "")),
+      v.final ? h("div",{class:"finale",style:"text-align:center"},"Finale ×2") : null,
       h("div",{class:"idlebox"}, h("span",{class:"pulse"}), h("div",{class:"who"}, who), h("div",{class:"what"}, what), ...extra)));
     root.firstChild.classList.add("idle");
   }
   function drawGame(v){
     const team = v.mode === "team", second = v.hint === 2 || v.phase === "guess2";
     const gn = (v.guesserNames||[]).join(" & "), many = (v.guesserNames||[]).length > 1;
+    const duel = v.mode === "duell";
     const parts = [h("div",{class:"row",style:"justify-content:space-between"},
-      h("span",{class:"kicker"},`Runde ${v.round} / ${v.rounds}`),
+      h("span",{class:"kicker"}, v.rlabel),
+      v.final ? h("span",{class:"finale"},"Finale ×2") : null,
+      v.streak >= 2 ? h("span",{class:"streak"}, `🔥 ${v.streak} in Folge`) : null,
       v.teamName ? h("span",{class:"muted",style:"font-size:14px"},`Team ${v.teamName}`) : null)];
+
+    if (v.phase === "memo"){
+      parts.push(h("h1",{class:"title"},"Merk dir die Farbe!"),
+        swatch(v.target, "bigsw memo-sw", h("span",{}, "Gleich weg"), h("span",{"data-end":ends.memo}, Math.ceil(Math.max(0, ends.memo - Date.now())/1000))),
+        h("p",{class:"muted"},"Danach tippst du im Farbfeld, wo sie liegt. Wer näher dran ist, holt den Punkt."));
+      return root.replaceChildren(shell(h("div",{class:"stack"}, parts)));
+    }
 
     if (v.phase === "reveal"){
       const mine = v.result.rows.find(r=>r.me);
       let msg;
-      if (v.role === "giver") msg = team ? `Euer Team holt ${v.result.teamPts} ${v.result.teamPts===1?"Punkt":"Punkte"}.` : `Dein Hinweis bringt dir ${v.result.giverPts} ${v.result.giverPts===1?"Punkt":"Punkte"}.`;
-      else if (mine) msg = mine.d == null ? "Kein Tipp abgegeben." : `${mine.d===0?"Volltreffer!":mine.d===1?"Direkt daneben.":`${mine.d} Felder daneben.`} ${team?`Team: +${v.result.teamPts}`:`+${mine.pts}`}`;
+      const bonus = r => [r.bull ? "Bullseye +1" : null, r.streakB ? `Serie ${r.streak} +1` : null, r.joker ? "Joker ×2" : null, v.result.mult > 1 ? "Finale ×2" : null].filter(Boolean).join(" · ");
+      if (duel) msg = !mine || mine.d == null ? `Kein Tipp. ${v.result.winner ? v.result.winner + " holt den Punkt." : ""}`
+        : mine.win ? `${mine.d===0 ? "Bullseye! +2" : "Runde gewonnen! +1"}${v.result.faster ? " (schneller)" : ""}`
+        : `${mine.d===0 ? "Volltreffer" : mine.d===1 ? "Direkt daneben" : `${mine.d} Felder daneben`}. ${v.result.winner ? v.result.winner + " war näher" + (v.result.faster ? " (gleich nah, aber schneller)" : "") + "." : ""}`;
+      else if (v.role === "giver") msg = team ? `Euer Team holt ${v.result.teamPts} ${v.result.teamPts===1?"Punkt":"Punkte"}.` : `Dein Hinweis bringt dir ${v.result.giverPts} ${v.result.giverPts===1?"Punkt":"Punkte"}.`;
+      else if (mine) msg = mine.d == null ? "Kein Tipp abgegeben." : `${mine.d===0?"Volltreffer!":mine.d===1?"Direkt daneben.":`${mine.d} Felder daneben.`} ${team?`Team: +${v.result.teamPts}`:`+${mine.pts}`}${!team && bonus(mine) ? ` (${bonus(mine)})` : ""}`;
       else msg = `${v.teamName ? "Team "+v.teamName : v.giverName}: Auflösung auf dem Beamer.`;
+      if (team && v.result.team && (v.role === "giver" || mine)){ const tb = bonus(v.result.team); if (tb) msg += ` (${tb})`; }
       parts.push(
         h("h1",{class:"title"}, `Ziel: ${coord(v.target)}`),
         h("div",{class:"status go"}, msg),
         colorGrid({marks:v.marks, target:v.target}),
-        v.role === "giver" ? h("button",{class:"wide gold","data-enter":"",onclick:()=>{ if(!sent){ sent=true; client.send({t:"next"}); } }},"Nächste Runde ⏎") : h("p",{class:"muted"},`${v.giverName} startet gleich die nächste Runde.`),
+        v.role === "giver" || duel ? h("button",{class:"wide gold","data-enter":"",onclick:()=>{ if(!sent){ sent=true; client.send({t:"next"}); } }}, v.over ? "Zur Siegerehrung ⏎" : "Nächste Runde ⏎") : h("p",{class:"muted"},`${v.giverName} startet gleich die nächste Runde.`),
         scoreList(v.scores, v.name));
       return root.replaceChildren(shell(h("div",{class:"stack"}, parts)));
     }
@@ -1211,17 +1510,22 @@ function playerApp(code, opt={}){
         swatch(cur, "bigsw", h("span",{}, "Dein Tipp"), h("span",{style:"font-size:16px;font-family:var(--sans)"}, coord(cur))));
     }
     const choose = i => { sel = i; draw(); };
+    if (v.jokerOn) jokerOn = true;
     parts.push(
-      h("h1",{class:"title"}, second ? "Nachbessern!" : "Jetzt tippen!"),
-      h("div",{class:"say"}, second
+      h("h1",{class:"title"}, duel ? "Wo war sie?" : second ? "Nachbessern!" : "Jetzt tippen!"),
+      h("div",{class:"say"}, duel
+        ? ["Tippe das Feld, auf dem die Farbe lag. Noch ", h("b",{"data-end":ends.guess}, Math.ceil(Math.max(0, ends.guess - Date.now())/1000)), " Sekunden."]
+        : second
         ? [h("b",{},v.giverName), " hat den zweiten Begriff gesagt. Bleib bei deinem Feld oder wähl ein neues. Der zweite Tipp zählt."]
         : [h("b",{},v.giverName), " hat den Begriff gesagt. Tippe das Feld, das du meinst."]),
+      v.joker || v.jokerOn ? h("button",{class:"joker"+(jokerOn ? " on" : ""),"aria-pressed":jokerOn?"true":"false",disabled:!!v.jokerOn,onclick:()=>{ jokerOn = !jokerOn; draw(); }},
+        jokerOn ? "🃏 Joker an: dieser Tipp zählt doppelt" : "🃏 Joker einsetzen (Tipp zählt doppelt, einmal pro Spiel)") : null,
       colorGrid({marks:v.marks, sel, onTap:i=>{ sel = i; lupeC = i; draw(); }}),
       lupeC != null ? lupe(choose) : h("p",{class:"muted"},"Tippe ins Farbfeld. Darunter erscheint eine Lupe zum Feinjustieren."),
       sel != null
         ? h("div",{class:"pick"}, swatch(sel, "sw1"), h("div",{}, h("div",{style:"font-weight:800;font-size:20px"}, `Feld ${coord(sel)}`), second && v.mine.a!=null && sel===v.mine.a ? h("div",{class:"muted",style:"font-size:14px"},"Gleich wie dein erster Tipp") : null))
         : null,
-      h("button",{class:"wide gold","data-enter":"",disabled:sel==null,onclick:()=>{ if(sel!=null && !sent){ sent=true; client.send({t:"guess", i:sel}); } }},"Festlegen ⏎"));
+      h("button",{class:"wide gold","data-enter":"",disabled:sel==null,onclick:()=>{ if(sel!=null && !sent){ sent=true; client.send({t:"guess", i:sel, joker:jokerOn}); } }},"Festlegen ⏎"));
     root.replaceChildren(shell(h("div",{class:"stack"}, parts)));
   }
 

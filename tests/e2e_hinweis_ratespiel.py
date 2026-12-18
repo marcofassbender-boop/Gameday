@@ -41,8 +41,8 @@ def demo(b, errors):
     pg.goto(BASE)
     pg.evaluate("localStorage.clear()")
     pg.reload()
-    pg.wait_for_selector("text=200 Rätsel · 9 Kategorien")
-    assert pg.evaluate("CAT.raetsel.length") == 200
+    pg.wait_for_selector("text=250 Rätsel · 9 Kategorien")
+    assert pg.evaluate("CAT.raetsel.length") == 250
     # Katalogprüfung: kaputte Rätsel werden übersprungen, gültige bleiben
     n = pg.evaluate("""validate({kategorien:['Musik'], raetsel:[
         {id:'kaputt-1', kategorie:'Musik', loesung:'X', hinweise:[]},
@@ -205,8 +205,84 @@ def demo(b, errors):
     pg.wait_for_selector(".demo-main .toast:has-text('Verlauf beginnt von vorn')")
     pg.click(".demo-main .menubar button:text-is('Rätsel überspringen')")
 
+    # ---------- Risiko: 1 Hinweis Pause ----------
+    pg.evaluate("S.cfg.kats = null; S.cfg.risk = 'pause'; S.cfg.secs = 30; newGame()")
+    wait_phase(pg, "play")
+    anna = mini(pg, 0)
+    pg.wait_for_timeout(300)
+    anna.locator(".guess input:not([disabled])").wait_for()
+    anna.locator(".guess input").fill("Weihnachtsmann")
+    anna.locator(".guess button").click()
+    pg.wait_for_function("S.cur.lock['demo-0'] === 1")
+    anna.locator(".msg.out:has-text('Pause')").wait_for()
+    assert anna.locator(".guess input").is_disabled()
+    assert pg.evaluate("S.cur.out['demo-0']") is None or pg.evaluate("!S.cur.out['demo-0']")
+    assert "Pause" in pg.inner_text(".demo-main .side")
+    pg.evaluate("demoPhones[0].send({t:'guess', text:puzzle().loesung})")   # gesperrt: zählt nicht
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("S.phase") == "play"
+    shot(pg, "17_pause")
+    anna.screenshot(path=str(SHOTS / "hr_17_handy_pause.png"))
+    pg.evaluate(NEXT_CLUE)
+    pg.wait_for_function("S.cur.clue === 2")
+    anna.locator(".guess input:not([disabled])").wait_for()
+    # Genie: Anna löst bei Hinweis 2 → 6 + 2
+    anna.locator(".guess input").fill(pg.evaluate("puzzle().loesung"))
+    anna.locator(".guess button").click()
+    wait_phase(pg, "result")
+    assert pg.evaluate("S.scores['demo-0']") == 8 and pg.evaluate("S.cur.genie") == 2
+    pg.wait_for_selector(".demo-main .tag.genie")
+    # Serie: Anna löst das nächste auch (Hinweis 4) → 4 + Serie 1
+    pg.click(".demo-main button[data-enter]"); wait_phase(pg, "play")
+    for _ in range(3):
+        pg.evaluate(NEXT_CLUE); pg.wait_for_timeout(60)
+    pg.wait_for_function("S.cur.clue === 4")
+    pg.evaluate("demoPhones[0].send({t:'guess', text:puzzle().loesung})")
+    wait_phase(pg, "result")
+    assert pg.evaluate("S.cur.streakN") == 2 and pg.evaluate("S.cur.gain") == 4 + 1, pg.evaluate("S.cur")
+    pg.wait_for_selector(".demo-main .tag.fire")
+    pg.wait_for_timeout(500)
+    shot(pg, "18_serie")
+    anna.locator(".ptop .score:has-text('🔥2')").wait_for()
+    # Drittes in Folge: +2
+    pg.click(".demo-main button[data-enter]"); wait_phase(pg, "play")
+    for _ in range(6):
+        pg.evaluate(NEXT_CLUE); pg.wait_for_timeout(60)
+    pg.wait_for_function("S.cur.clue === 7")
+    pg.evaluate("demoPhones[0].send({t:'guess', text:puzzle().loesung})")
+    wait_phase(pg, "result")
+    assert pg.evaluate("S.cur.gain") == 1 + 2
+    # Jemand anderes löst: Annas Serie reißt
+    pg.click(".demo-main button[data-enter]"); wait_phase(pg, "play")
+    pg.evaluate("demoPhones[1].send({t:'guess', text:puzzle().loesung})")
+    wait_phase(pg, "result")
+    assert pg.evaluate("S.streak['demo-0']") == 0 and pg.evaluate("S.streak['demo-1']") == 1
+    # ---------- Risiko: −1 Punkt ----------
+    pg.evaluate("S.cfg.risk = 'minus'")
+    pg.click(".demo-main button[data-enter]"); wait_phase(pg, "play")
+    before = pg.evaluate("S.scores['demo-2']")
+    clara = mini(pg, 2)
+    # Veralteter Tipp (Handy zeigte wegen Verzögerung noch das vorige Rätsel) zählt nicht gegen das neue Rätsel
+    pg.evaluate("demoPhones[2].send({t:'guess', text:'Weihnachtsmann', seq:S.cur.seq - 1})")
+    pg.wait_for_timeout(150)
+    assert pg.evaluate("S.scores['demo-2']") == before and not pg.evaluate("S.cur.minus['demo-2']"), "veralteter Tipp gewertet"
+    # Erst tippen, wenn das Handy das neue Rätsel zeigt: in den 30 ms Demo-Verzögerung steht sonst noch das alte
+    # Eingabefeld da, und der Text landet im vorigen Rätsel (echte Spieler sehen das neue Rätsel ja auch erst dann)
+    clara.locator(".guess input:enabled").wait_for()
+    clara.locator(".guess input").fill("Weihnachtsmann")
+    clara.locator(".guess button").click()
+    pg.wait_for_function(f"S.scores['demo-2'] === {before - 1}")
+    clara.locator(".msg.out:has-text('−1 Punkt')").wait_for()
+    assert not clara.locator(".guess input").is_disabled()               # darf weiter raten
+    pg.evaluate("demoPhones[2].send({t:'guess', text:puzzle().loesung})")
+    wait_phase(pg, "result")
+    pg.evaluate("S.cfg.risk = 'raus'; S.cfg.secs = 15")
+    pg.click(".demo-main .menubar button:text-is('Einstellungen')")
+    assert "falscher tipp" in pg.inner_text(".demo-main .settings").lower()
+    pg.click(".demo-main button:text-is('Fertig')")
+
     # Spielende nach Rätselzahl: 5 Rätsel
-    pg.evaluate("S.cfg.len = 'r5'; S.cfg.kats = null; renderHost()")
+    pg.evaluate("S.cfg.len = 'r5'; S.cfg.kats = null; newGame()")
     while pg.evaluate("S.phase") != "over":
         if pg.evaluate("S.phase") == "result":
             pg.click(".demo-main button[data-enter]")
@@ -217,7 +293,17 @@ def demo(b, errors):
     assert pg.evaluate("S.played") == 5
     pg.wait_for_timeout(1500)
     assert pg.locator(".demo-main .podium .c1").count() == 1
+    shot(pg, "9a_siegerehrung_laeuft")
+    mini(pg, 0).locator("text=Siegerehrung!").wait_for()                   # Handys warten auf die Show
+    pg.wait_for_timeout(5500)
     shot(pg, "9_siegerehrung")
+    win_i = pg.evaluate("S.players.findIndex(p=>p.id===ranked()[0].id)")
+    mini(pg, win_i).locator(".vic.yes").wait_for()
+    mini(pg, win_i).screenshot(path=str(SHOTS / "hr_9b_handy_sieg.png"))
+    lose_i = pg.evaluate("S.players.findIndex(p=>p.id===ranked()[3].id)")
+    if pg.evaluate("ranked()[3].rank") > 1:
+        mini(pg, lose_i).locator(".vic.no").wait_for()
+        mini(pg, lose_i).screenshot(path=str(SHOTS / "hr_9c_handy_niederlage.png"))
     mini(pg, 0).locator("text=Eine neue Runde startet am Laptop.").wait_for()
 
     # Spielende nach Punkten: bis 25
@@ -289,7 +375,7 @@ def demo(b, errors):
             pg.wait_for_function("S.cur.buzz")
             qp.locator(".judge .yes").click()
             wait_phase(pg, "result")
-            assert pg.evaluate(f"S.scores['{raters[1]}']") == 6
+            assert pg.evaluate(f"S.scores['{raters[1]}']") == 6 + 2          # Hinweis 2: 6 Punkte + Genie-Bonus
             assert pg.evaluate(f"S.scores['{qm}']") == 0
         else:
             pg.evaluate("botBuzz()")
@@ -367,10 +453,11 @@ def tabs(b, errors):
     lisa.click(".guess button")
     wait_phase(host, "result")
     pts = host.evaluate(f"S.scores['{host.evaluate('S.players[0].id')}']")
-    assert pts == 6, pts
+    assert pts == 8, pts                                                    # Hinweis 2: 6 + Genie 2
     lisa.reload()
     lisa.wait_for_selector(".verdict")
-    assert "6 P." in lisa.inner_text(".ptop .score")
+    assert "8 P." in lisa.inner_text(".ptop .score")
+    assert "Genie" in lisa.inner_text(".verdict")
     lisa.screenshot(path=str(SHOTS / "hr_13_handy_ergebnis.png"))
 
     # Quizmaster-Modus: Quizmaster verliert die Verbindung → Pause mit Auswahl
@@ -402,11 +489,83 @@ def tabs(b, errors):
     ctx.close()
 
 
+def duo(b, errors):
+    """Zu zweit im Tab-Testmodus: Quizmaster gesperrt, Duell bis 30, Pause-Risiko, Podest mit zwei Plätzen."""
+    ctx = b.new_context(viewport={"width": 1600, "height": 900})
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(BASE + "?local=1")
+    host.evaluate("localStorage.clear()")
+    host.goto(BASE + "?local=1")
+    host.click("text=Spiel öffnen")
+    host.wait_for_selector(".code")
+    code = host.inner_text(".code").strip()
+    phones = []
+    for n in ["Mia", "Leo"]:
+        p = ctx.new_page()
+        p.set_viewport_size({"width": 390, "height": 760})
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.goto(f"{BASE}?join={code}&local=1")
+        p.fill("input", n)
+        p.click("text=Beitreten")
+        p.wait_for_selector(".wait .big")
+        phones.append(p)
+    host.wait_for_function("S.players.length === 2")
+    assert host.locator(".seg button:text-is('Quizmaster')").is_disabled()       # zu zweit bleibt nur ein Rater
+    assert "Quizmaster ab 3 Personen" in host.inner_text(".settings")
+    host.wait_for_selector(".duo:has-text('Duell bis 30')")
+    host.screenshot(path=str(SHOTS / "hr_19_lobby_zwei.png"))
+    host.click(".duo button")
+    assert host.evaluate("[S.cfg.len, S.cfg.risk].join()") == "d30,pause"
+    host.click("button[data-enter]")
+    wait_phase(host, "play")
+    mia, leo = phones
+    host.wait_for_selector(".side .duel")
+    # Mia tippt falsch → Pause, Leo bleibt im Rennen
+    mia.fill(".guess input", "Kartoffelsalat")
+    mia.click(".guess button")
+    mia.wait_for_selector(".msg.out:has-text('Pause')")
+    host.evaluate(NEXT_CLUE)
+    host.wait_for_function("S.cur.clue === 2")
+    mia.wait_for_selector(".guess input:not([disabled])")
+    leo.fill(".guess input", host.evaluate("puzzle().loesung"))
+    leo.click(".guess button")
+    wait_phase(host, "result")
+    assert host.evaluate("S.scores[S.players[1].id]") == 8
+    host.wait_for_timeout(600)
+    host.screenshot(path=str(SHOTS / "hr_20_duell_ergebnis.png"))
+    # bis 30: Leo steht auf 26 und holt das nächste bei Hinweis 3
+    host.evaluate("S.scores[S.players[1].id] = 26")
+    host.click("button[data-enter]")
+    wait_phase(host, "play")
+    host.wait_for_timeout(300)
+    host.screenshot(path=str(SHOTS / "hr_21_duell_spiel.png"))
+    host.evaluate("S.cur.clue = 3; S.cur.t1 = Date.now() + 30000; arm(); renderHost(); broadcast()")
+    leo.wait_for_selector(".kw >> nth=2")
+    leo.fill(".guess input", host.evaluate("puzzle().loesung"))
+    leo.click(".guess button")
+    wait_phase(host, "result")
+    assert host.evaluate("isOver()") is True
+    host.click("button[data-enter]")
+    wait_phase(host, "over")
+    assert host.locator(".podium .col").count() == 2                      # zu zweit: zwei Säulen
+    assert host.locator(".podium .c3").count() == 0
+    mia.wait_for_selector("text=Siegerehrung!")
+    host.wait_for_timeout(6800)
+    host.screenshot(path=str(SHOTS / "hr_22_podest_zwei.png"))
+    leo.wait_for_selector(".vic.yes")
+    mia.wait_for_selector(".vic.no")
+    leo.screenshot(path=str(SHOTS / "hr_23_handy_sieg_zwei.png"))
+    mia.screenshot(path=str(SHOTS / "hr_24_handy_niederlage_zwei.png"))
+    ctx.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     errors = []
     demo(b, errors)
     tabs(b, errors)
+    duo(b, errors)
     b.close()
     errors = [e for e in errors if "favicon" not in e and "gibts-nicht" not in e and "404" not in e]
     assert not errors, errors

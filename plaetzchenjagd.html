@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
+<script src="party-fx.js"></script><!-- gemeinsame Töne/Effekte, optional: fehlt die Datei, bleibt es still -->
 <style>
 :root{
   --bg:#1a0b17; --bg2:#241020; --card:#220d1d; --line:#ff7ad9;
@@ -80,6 +82,29 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .rank li{display:grid;grid-template-columns:2em auto 1fr auto;gap:12px;align-items:center;font-size:24px;padding:10px 16px;border-radius:12px;background:rgba(34,13,29,.9)}
 .rank li .s{font-family:var(--pixel,monospace);font-size:18px;color:var(--gold)}
 .rank li.win{box-shadow:inset 0 0 0 2px var(--gold)}
+.opts{display:grid;gap:10px}
+.seg-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.seg-l{min-width:110px;font-weight:700;color:var(--muted)}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.seg button{border-radius:0;background:transparent;color:var(--ink);padding:10px 18px;font-size:16px}
+.seg button+button{border-left:2px solid var(--line)}
+.seg button.on{background:var(--line);color:#1a0b17}
+.vclock{font-family:var(--pixel,monospace);font-size:40px;color:var(--ink);text-align:center;padding:10px;border:2px solid var(--line);border-radius:16px;background:rgba(34,13,29,.85)}
+.vclock.hot{color:#ff4f6d;border-color:#ff4f6d;animation:clockhot 1s steps(2,jump-none) infinite}
+@keyframes clockhot{50%{opacity:.55}}
+.pcard.lead{box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(255,216,74,.25)}
+.pcard .crown{font-size:18px}
+.chip-fx{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#3a1532;color:var(--ink);font-size:14px}
+.rank .nmcol{display:flex;flex-direction:column;min-width:0}
+.rank .stats{font-size:14px;color:var(--muted);font-weight:400}
+.over .confetti{position:absolute;inset:0;left:0;top:0;width:100%;height:100%;transform:none;background:transparent;box-shadow:none;border-radius:0;pointer-events:none}
+.over .box{position:relative}
+.finale .winner{margin:10px 0 4px;animation:winpop .7s cubic-bezier(.2,1.6,.4,1) both}
+.finale .crown-big{font-size:clamp(48px,6vw,90px);line-height:1;animation:crown 1.6s ease-in-out infinite}
+.finale .wname{font-family:var(--display);font-weight:800;font-size:clamp(48px,7vw,110px);line-height:1;text-shadow:0 0 30px currentColor;overflow-wrap:anywhere}
+.finale .wsub{font-size:22px;color:var(--ink);margin-top:8px}
+@keyframes winpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes crown{50%{transform:translateY(-8px) rotate(-6deg)}}
 @media (max-width:900px){
   .host{padding:16px 12px}
   .lobby,.game{grid-template-columns:1fr}
@@ -129,6 +154,34 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .info .tools{display:flex;gap:8px;flex-wrap:wrap}
 .info .tools button{padding:8px 12px;font-size:12px}
 .turnhint{display:none}
+.info .lives.vs{font-family:var(--pixel,monospace);font-size:clamp(10px,3.8cqh,16px);letter-spacing:0;color:var(--ink);white-space:nowrap}
+.info .lives.vs.hot{color:#ff4f6d}
+.fxrow{display:flex;gap:6px;flex-wrap:wrap;min-height:1.4em}
+.fxrow .chip-fx{font-size:clamp(12px,4.4cqh,18px);background:#3a1532;border:1px solid var(--gold);color:var(--ink);padding:2px 10px;border-radius:999px}
+/* Handy: Ergebnis */
+.endcard{min-height:100%;display:flex;flex-direction:column;gap:12px;padding:16px 16px 20px;text-align:center;
+  background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--pc) 35%,transparent),transparent 70%),var(--bg)}
+.mini .endcard{min-height:100%;padding:10px 12px;gap:6px}
+.endcard .end-top{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
+.endcard .end-main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.endcard .end-head{font-family:var(--pixel,monospace);font-weight:400;font-size:clamp(20px,7vw,48px);line-height:1.1;overflow-wrap:anywhere}
+.mini .endcard .end-head{font-size:26px}
+.endcard.win .end-head{color:var(--gold);text-shadow:0 0 24px rgba(255,216,74,.6);animation:winpop .7s cubic-bezier(.2,1.6,.4,1) both}
+.endcard.lose .end-head{color:var(--ink)}
+.endcard.tie .end-head{color:#5cf2c8}
+.endcard .end-sub{font-size:17px;color:var(--muted);overflow-wrap:anywhere}
+.endcard .end-score{font-family:var(--pixel,monospace);font-size:26px;color:var(--gold)}
+.endcard .end-score small{font-family:var(--sans);font-size:15px;color:var(--muted)}
+.endcard .end-best{color:var(--gold);font-weight:700}
+.endcard .end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.endcard .end-stats div{background:rgba(34,13,29,.85);border:1px solid #3a1532;border-radius:12px;padding:6px 4px;display:flex;flex-direction:column}
+.endcard .end-stats b{font-family:var(--pixel,monospace);font-weight:400;font-size:18px;color:var(--ink)}
+.endcard .end-stats span{font-size:12px;color:var(--muted)}
+.endcard .end-foot{font-size:14px;color:var(--muted)}
+.mini .endcard .end-stats{grid-template-columns:repeat(6,1fr)}
+@media (max-height:500px){ .endcard .end-stats{grid-template-columns:repeat(6,1fr)} .endcard .end-head{font-size:30px} }
+.mini .endcard .end-sub,.mini .endcard .end-foot{font-size:13px}
+@keyframes winpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @container (max-aspect-ratio: 1/1){
   .pad{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;justify-items:center;gap:3cqh}
   .stick{--s:min(80cqw,52cqh);grid-row:2}
@@ -168,6 +221,7 @@ label{display:block;font-weight:700;margin-bottom:8px}
 const PREFIX = "plaetzchenjagd-xmas-";
 const STORE = "pj-host-v1";
 const BEST = "pj-best";
+const BEST_VS = "pj-best-vs";        // eigene Bestenliste für Versus (Runden sind zeitbegrenzt, nicht vergleichbar)
 const MAX_PLAYERS = 4;
 const LIVES = 3;
 const PCOL = ["#ff4f6d","#5cf2a6","#ffd84a","#6ec8ff"];       // Wichtel-Farben
@@ -175,9 +229,11 @@ const PCOL_NAME = ["Rot","Grün","Gelb","Blau"];
 const SCARF = ["#e8433b","#3fbf6a","#4a8cff","#b45cff"];       // Schals der Schneemänner
 const SNOW_NAMES = ["Flocke","Frosti","Pulver","Graupel"];
 
-/* Labyrinth (eigener Entwurf, 27 × 21, spiegelsymmetrisch, ohne Sackgassen).
-   # Wand  . Krümel  o Zuckerstange  H Schneemann-Hütte  - Hüttentür  ' ' frei */
-const MAZE = [
+/* Labyrinthe (eigene Entwürfe, alle 27 × 21, spiegelsymmetrisch, zusammenhängend, ohne Sackgassen).
+   Alle teilen die Schneemann-Hütte in der Mitte, die Tür (13|7) und den Startpunkt (13|13).
+   # Wand  . Krümel  o Zuckerstange  H Schneemann-Hütte  - Hüttentür  ' ' frei (Tunnel am Rand: Zeile offen bis zur Kante) */
+const MAZES = [
+{ name:"Backstube", rows:[
 "###########################",
 "#o.......................o#",
 "#.###.###.###.###.###.###.#",
@@ -198,10 +254,120 @@ const MAZE = [
 "#...#.###.........###.#...#",
 "#.###.###.#######.###.###.#",
 "#o.......................o#",
-"###########################"];
+"###########################"] },
+{ name:"Tannenwald", rows:[
+"###########################",
+"#o...........#...........o#",
+"#.####.#####.#.#####.####.#",
+"#.........................#",
+"###.#####.###.###.#####.###",
+"###.....................###",
+"#####.##.#########.##.#####",
+"#####.##           ##.#####",
+"#####.## ####-#### ##.#####",
+"         ##HHHHH##         ",
+"#####.## ######### ##.#####",
+"#####.##           ##.#####",
+"#####.##.#########.##.#####",
+"#............ ............#",
+"#.###.#####.###.#####.###.#",
+"#.........................#",
+"###.###.#####.#####.###.###",
+"#.........................#",
+"#.###.###.#######.###.###.#",
+"#o.......................o#",
+"###########################"] },
+{ name:"Eispalast", rows:[
+"###########################",
+"#o.....#...........#.....o#",
+"#.####.#.####.####.#.####.#",
+"#.........................#",
+"#.##.#####.#####.#####.##.#",
+"#.........................#",
+"###.####.#########.####.###",
+"###.####           ####.###",
+"###.#### ####-#### ####.###",
+"###.#### ##HHHHH## ####.###",
+"###.#### ######### ####.###",
+"###.####           ####.###",
+"###.####.#########.####.###",
+"#............ ............#",
+"#.####.####.###.####.####.#",
+"#............#............#",
+"###.#####.##.#.##.#####.###",
+"#.....#.............#.....#",
+"#.###.#.#####.#####.#.###.#",
+"#o.......................o#",
+"###########################"] },
+{ name:"Sternenmarkt", rows:[
+"###########################",
+"#o...#...............#...o#",
+"#.##.#.###.#####.###.#.##.#",
+" ......................... ",
+"##.#####.####.####.#####.##",
+"##.......................##",
+"#####.##.##.###.##.##.#####",
+"#####.##           ##.#####",
+"#####.## ####-#### ##.#####",
+"         ##HHHHH##         ",
+"#####.## ######### ##.#####",
+"#####.##           ##.#####",
+"#####.##.##.###.##.##.#####",
+"#.....#...... ......#.....#",
+"#.#####.##.#####.##.#####.#",
+"#...#.................#...#",
+"###.#.#######.#######.#.###",
+"#.........................#",
+"#.#####.###.###.###.#####.#",
+"#o.......................o#",
+"###########################"] },
+{ name:"Lebkuchenhaus", rows:[
+"###########################",
+"#o...........#...........o#",
+"#.###.###.##.#.##.###.###.#",
+"#...#...#.........#...#...#",
+"###.###.#####.#####.###.###",
+"###.....................###",
+"#####.##.####.####.##.#####",
+"#####.##           ##.#####",
+"#####.## ####-#### ##.#####",
+"#####.## ##HHHHH## ##.#####",
+"#####.## ######### ##.#####",
+"#####.##           ##.#####",
+"#####.##.#########.##.#####",
+"#............ ............#",
+"#.##.####.#######.####.##.#",
+"#.........................#",
+"##.###.####.###.####.###.##",
+"#.......#.........#.......#",
+"#.#####.#.#######.#.#####.#",
+"#o.......................o#",
+"###########################"] },
+];
+let MAZE = MAZES[0].rows;   // aktuelles Labyrinth, wechselt mit dem Level (setMaze)
 const MW = MAZE[0].length, MH = MAZE.length;
 const SPAWN = {x:13, y:13};
 const DOOR_OUT = {x:13, y:7}, HOUSE_IN = {x:13, y:9};
+// Versus: jede Person startet an einem eigenen Punkt (in allen Labyrinthen frei), zu zweit beide unten
+const VS_SPAWN = [{x:6, y:19}, {x:20, y:19}, {x:6, y:1}, {x:20, y:1}];
+const VS_TIMES = [2, 3, 5];          // Minuten pro Versus-Runde
+const VS_CAUGHT = 100;               // Versus: Schneemann erwischt dich = so viele Punkte weg
+const POWER = {                      // Power-ups, tauchen ab und zu im Labyrinth auf
+  ice:    { name:"Eisblock", icon:"🧊", col:"#9fe6ff" },
+  turbo:  { name:"Turbo",    icon:"⚡", col:"#ffd84a" },
+  magnet: { name:"Magnet",   icon:"🧲", col:"#ff5f7a" },
+};
+const POWER_KEYS = Object.keys(POWER);
+// Töne kommen aus party-fx.js, falls vorhanden; ohne die Datei passiert einfach nichts
+let fxLast = {};
+function fx(name, gap = 0){
+  try{
+    const now = performance.now();
+    if (gap && now - (fxLast[name]||0) < gap) return;
+    fxLast[name] = now;
+    if (window.PartyFX && typeof PartyFX.sfx === "function") PartyFX.sfx(name);
+  }catch(e){}
+}
 const DX = {l:-1, r:1, u:0, d:0}, DY = {l:0, r:0, u:-1, d:1};
 const OPP = {l:"r", r:"l", u:"d", d:"u"};
 const DIRS = ["u","l","d","r"];
@@ -299,30 +465,53 @@ function advance(e, dist, atCenter){
 
 let G = null;   // laufende Partie (wird nicht gespeichert)
 
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function setMaze(i){ if (G) G.maze = i; MAZE = MAZES[i].rows; wallLayer = null; }
+/* Welches Labyrinth in welchem Level: „Reihenfolge“ geht der Liste nach und fängt dann von vorn an,
+   „Zufall“ mischt alle und mischt neu, wenn alle dran waren (nie zweimal dasselbe hintereinander). */
+function mazeFor(level){
+  const n = MAZES.length;
+  if (G.mazeMode !== "random") return (level-1) % n;
+  while (G.mazeBag.length < level){
+    const last = G.mazeBag[G.mazeBag.length-1];
+    let order; do { order = shuffle([...Array(n).keys()]); } while (n > 1 && order[0] === last);
+    G.mazeBag.push(...order);
+  }
+  return G.mazeBag[level-1];
+}
+
 function newGame(){
-  const crumbs = new Set(), canes = new Set();
-  MAZE.forEach((r,y)=>[...r].forEach((c,x)=>{ if(c===".") crumbs.add(y*MW+x); if(c==="o") canes.add(y*MW+x); }));
-  G = { level:1, phase:"ready", t:2.4, clock:0, crumbs, canes, total:crumbs.size+canes.size,
-        players:{}, snow:[], fright:0, modeT:0, gift:null, giftDone:false, pops:[], seq:0 };
-  S.players.forEach((p,k)=>{ G.players[p.id] = freshRunner(p, k); });
+  document.querySelectorAll(".ap-card").forEach(e => e.remove());   // Abend-Pass-Karte der letzten Partie nicht über dem neuen Labyrinth
+  G = { born:Date.now(), level:1, phase:"ready", t:2.4, clock:0, crumbs:new Set(), canes:new Set(), total:0,
+        players:{}, snow:[], fright:0, modeT:0, gift:null, giftDone:false, pops:[], sucks:[], seq:0,
+        vs: effMode() === "versus" && S.players.length >= 2, mazeMode: S.mazeMode === "random" ? "random" : "order", mazeBag:[], maze:0,
+        timeLeft: (VS_TIMES.includes(S.vsMin) ? S.vsMin : 3) * 60, item:null, itemT:7, snowIce:0 };
+  setMaze(mazeFor(1)); refill();
+  S.players.forEach((p,i)=>{ G.players[p.id] = freshRunner(p, i); });
   resetActors();
 }
-function freshRunner(p, k){
-  return { id:p.id, k, snow:false, ix:SPAWN.x, iy:SPAWN.y, p:0, dir:k%2?"r":"l", next:null, moving:false,
-           score:0, lives:LIVES, state:"play", t:0, inv:0, chain:0, caught:0, eatenSnow:0, turns:0 };
+function freshRunner(p, i){
+  const k = p.k == null ? i : p.k;
+  return { id:p.id, k, slot:i, snow:false, ix:SPAWN.x, iy:SPAWN.y, p:0, dir:k%2?"r":"l", next:null, moving:false,
+           score:0, lives:LIVES, state:"play", t:0, inv:0, chain:0, caught:0, eatenSnow:0, turns:0,
+           crumbsEaten:0, steals:0, stolen:0, robbed:0, hits:0, powerups:0,
+           rush:0, turbo:0, magnet:0, ice:0, iceBy:null, knockBy:null };
 }
+const spawnFor = r => G.vs ? VS_SPAWN[r.slot % VS_SPAWN.length] : SPAWN;
 // Tempo in Feldern/s. Level 1: Wichtel 5.2, Schneemann 4.4 (vorher 6.4 / 5.45); Verhältnis bleibt etwa gleich.
 function lvlSpeed(){ const L = Math.min(G.level, 6); return { me: 5.0 + .2*L, snow: 4.1 + .3*L, fright: 2.8, home: 12 }; }
 function resetActors(){
   for (const r of Object.values(G.players)){
     if (r.state === "out") continue;
-    if (r.state === "frozen" && r.lives <= 0){ r.state = "out"; continue; }   // kein geschenktes Leben beim Levelwechsel
-    Object.assign(r, { ix:SPAWN.x, iy:SPAWN.y, p:0, dir:r.k%2?"r":"l", moving:false, state:"play", t:0, inv:0, chain:0 });
+    if (r.state === "frozen" && r.lives <= 0 && !G.vs){ r.state = "out"; continue; }   // kein geschenktes Leben beim Levelwechsel
+    const sp = spawnFor(r);
+    Object.assign(r, { ix:sp.x, iy:sp.y, p:0, dir:G.vs ? (sp.x < MW/2 ? "r" : "l") : r.k%2?"r":"l", moving:false, state:"play", t:0, inv:0, chain:0,
+                       rush:0, turbo:0, magnet:0, ice:0, iceBy:null });
   }
   const rel = [0, 2.5, 5.5, 8.5].map(s => Math.max(0, s - (G.level-1)*.8));
   G.snow = [0,1,2,3].map(k => ({ k, snow:true, ix: [DOOR_OUT.x, 11, 13, 15][k], iy: k===0 ? DOOR_OUT.y : 9, p:0,
     dir: k===0 ? "l" : (k%2 ? "r" : "l"), mode: k===0 ? "chase" : "house", wait: rel[k], fr:false, moving:false, bob:k }));
-  G.fright = 0; G.modeT = 0; G.gift = null;
+  G.fright = 0; G.modeT = 0; G.gift = null; G.item = null; G.itemT = 7; G.snowIce = 0;
 }
 function activeRunners(){ return Object.values(G.players).filter(r=>r.state==="play"); }
 function scatterNow(){ const t = G.modeT; return t < 6 || (t >= 26 && t < 31) || (t >= 51 && t < 55); }
@@ -362,16 +551,56 @@ function runnerChoose(r){
 }
 function eatAt(r, x, y){
   const i = y*MW + wrapX(x);
-  if (G.crumbs.delete(i)){ r.score += 10; }
+  if (G.crumbs.delete(i)){ r.score += 10; r.crumbsEaten++; fx("crumb", 90); }
   else if (G.canes.delete(i)){
     r.score += 50; r.chain = 0;
     G.fright = Math.max(2, 7.5 - G.level*.7);
+    if (G.vs) r.rush = G.fright;   // Versus: nur wer die Zuckerstange isst, darf fangen und klauen
     for (const s of G.snow) if (s.mode === "chase"){ s.fr = true; if (s.p > 0){ s.ix = wrapX(s.ix+DX[s.dir]); s.iy += DY[s.dir]; s.p = 1 - s.p; s.dir = OPP[s.dir]; } }
-    pop("ZUCKERRAUSCH!", x, y, "#5cf2c8");
+    pop("ZUCKERRAUSCH!", x, y, "#5cf2c8"); fx("power"); G.seq++;
   }
-  if (G.gift && G.gift.x === wrapX(x) && G.gift.y === y){ const v = 300 + 200*G.level; r.score += v; pop("+"+v, x, y, "#ffd84a"); G.gift = null; }
+  if (G.gift && G.gift.x === wrapX(x) && G.gift.y === y){ const v = 300 + 200*G.level; r.score += v; pop("+"+v, x, y, "#ffd84a"); G.gift = null; fx("coin"); }
+  if (G.item && G.item.x === wrapX(x) && G.item.y === y) takeItem(r);
 }
 function pop(text, x, y, color){ G.pops.push({text, x, y, color, t:1.2}); }
+
+/* ---------- Power-ups ---------- */
+function spawnItem(){
+  const runners = Object.values(G.players).filter(r=>r.state!=="out"), opts = [];
+  for (let y=1;y<MH-1;y++) for (let x=1;x<MW-1;x++){
+    const c = MAZE[y][x]; if (c !== "." && c !== " ") continue;
+    if (y >= 7 && y <= 11 && x >= 8 && x <= 18) continue;                 // nicht an der Hütte
+    if (x === SPAWN.x && y === SPAWN.y) continue;
+    if (runners.some(r => Math.abs(posX(r)-x) + Math.abs(posY(r)-y) < 6)) continue;   // nicht direkt vor der Nase
+    opts.push([x, y]);
+  }
+  if (!opts.length) return false;
+  const [x, y] = opts[Math.floor(Math.random()*opts.length)];
+  G.item = { type: POWER_KEYS[Math.floor(Math.random()*POWER_KEYS.length)], x, y, t:11 };
+  return true;
+}
+function takeItem(r){
+  const it = G.item, P = POWER[it.type];
+  G.item = null; G.itemT = 10 + Math.random()*6; r.powerups++;
+  pop(P.name.toUpperCase()+"!", it.x, it.y, P.col); fx("powerup");
+  if (it.type === "turbo") r.turbo = 5;
+  else if (it.type === "magnet") r.magnet = 7;
+  else if (G.vs){   // Eisblock im Versus: alle anderen frieren 2 s fest
+    for (const o of Object.values(G.players)) if (o !== r && o.state === "play"){ o.ice = 2; o.iceBy = r.id; o.moving = false; }
+    fx("freeze");
+  } else { G.snowIce = 3; fx("freeze"); }   // Klassisch: Schneemänner frieren 3 s fest
+  G.seq++;
+}
+const MAGNET_R = 2.6;
+function magnetPull(r){
+  const px = posX(r), py = posY(r);
+  for (const i of G.crumbs){
+    const x = i % MW, y = (i / MW) | 0; let dx = x - px; dx -= MW*Math.round(dx/MW);
+    if (dx*dx + (y-py)**2 > MAGNET_R*MAGNET_R) continue;
+    G.crumbs.delete(i); r.score += 10; r.crumbsEaten++;
+    G.sucks.push({x, y, id:r.id, t:.35}); fx("crumb", 90);
+  }
+}
 
 /* Kurven-Toleranz: Kommt eine Abbiegung bis CORNER Felder NACH der Kreuzungsmitte an (Relay-Latenz,
    knapp verpasst), biegt der Wichtel trotzdem dort ab. Der schon gelaufene Rest wird in die neue
@@ -397,32 +626,51 @@ function update(dt){
   G.clock += dt;
   for (const p of G.pops) p.t -= dt;
   G.pops = G.pops.filter(p=>p.t > 0);
-  if (G.phase === "ready"){ G.t -= dt; if (G.t <= 0){ G.phase = "play"; G.seq++; } return; }
-  if (G.phase === "clear"){ G.t -= dt; if (G.t <= 0){ G.level++; refill(); resetActors(); G.phase = "ready"; G.t = 2.4; G.seq++;
+  for (const s of G.sucks) s.t -= dt;
+  G.sucks = G.sucks.filter(s=>s.t > 0);
+  if (G.phase === "ready"){ G.t -= dt; if (G.t <= 0){ G.phase = "play"; G.seq++; fx("go"); } return; }
+  if (G.phase === "clear"){ G.t -= dt; if (G.t <= 0){ G.level++; setMaze(mazeFor(G.level)); refill(); resetActors(); G.phase = "ready"; G.t = 2.4; G.seq++;
     if (Object.values(G.players).every(r=>r.state === "out")){ G.phase = "over"; saveBest(); } } return; }
+  if (G.phase === "timeup"){ G.t -= dt; if (G.t <= 0){ G.phase = "over"; G.seq++; saveBest(); fx("win"); } return; }
   if (G.phase !== "play") return;
+  if (G.vs){   // Versus: Uhr läuft nur, solange gespielt wird
+    const before = Math.ceil(G.timeLeft); G.timeLeft -= dt;
+    const now = Math.ceil(G.timeLeft);
+    if (now !== before && now <= 10 && now > 0) fx("tick");
+    if (G.timeLeft <= 0){ G.timeLeft = 0; G.phase = "timeup"; G.t = 2.2; G.seq++; fx("whistle"); return; }
+  }
   const sp = lvlSpeed();
-  if (G.fright > 0){ G.fright -= dt; if (G.fright <= 0){ G.fright = 0; for (const s of G.snow) s.fr = false; } }
+  if (G.fright > 0){ G.fright -= dt; if (G.fright <= 0){ G.fright = 0; for (const s of G.snow) s.fr = false; for (const r of Object.values(G.players)) r.rush = 0; } }
   else G.modeT += dt;
+  if (G.snowIce > 0) G.snowIce = Math.max(0, G.snowIce - dt);
   // Geschenk taucht auf, wenn ein Drittel gegessen ist
   if (!G.giftDone && G.crumbs.size + G.canes.size < G.total * .66){ G.giftDone = true; G.gift = {x:SPAWN.x, y:SPAWN.y, t:9}; }
   if (G.gift){ G.gift.t -= dt; if (G.gift.t <= 0) G.gift = null; }
+  // Power-up: immer nur eins, liegt 11 s, dann Pause
+  if (G.item){ G.item.t -= dt; if (G.item.t <= 0){ G.item = null; G.itemT = 8 + Math.random()*6; } }
+  else { G.itemT -= dt; if (G.itemT <= 0 && !spawnItem()) G.itemT = 3; }
 
   for (const r of Object.values(G.players)){
     if (r.state === "frozen"){ r.t -= dt; if (r.t <= 0){
-        if (r.lives > 0) Object.assign(r, {state:"play", ix:SPAWN.x, iy:SPAWN.y, p:0, dir:null, moving:false, inv:2.2});   // next bleibt: Stick wird oft weiter gehalten
+        const s0 = spawnFor(r);
+        if (G.vs || r.lives > 0) Object.assign(r, {state:"play", ix:s0.x, iy:s0.y, p:0, dir:null, moving:false, inv:2.2, knockBy:null});   // next bleibt: Stick wird oft weiter gehalten
         else { r.state = "out"; G.seq++; } }
       continue; }
     if (r.state !== "play") continue;
     if (r.inv > 0) r.inv -= dt;
-    advance(r, sp.me * dt, runnerChoose);
+    if (r.rush > 0) r.rush = Math.max(0, r.rush - dt);
+    if (r.turbo > 0) r.turbo = Math.max(0, r.turbo - dt);
+    if (r.magnet > 0){ r.magnet = Math.max(0, r.magnet - dt); magnetPull(r); }
+    if (r.ice > 0){ r.ice -= dt; if (r.ice <= 0){ r.ice = 0; r.iceBy = null; } continue; }
+    advance(r, sp.me * (r.turbo > 0 ? 1.45 : 1) * dt, runnerChoose);
   }
   for (const s of G.snow){
     if (s.mode === "house"){ s.wait -= dt; s.bob += dt; if (s.wait <= 0 && !G.fright){ s.mode = "leave"; s.p = 0; } continue; }
+    if (G.snowIce > 0 && s.mode === "chase") continue;
     const v = s.mode === "home" || s.mode === "enter" ? sp.home : s.mode === "leave" ? 3 : s.fr ? sp.fright : (cell(s.ix, s.iy) === " " && s.iy === 9 ? sp.snow*.6 : sp.snow);
     advance(s, v * dt, snowChoose);
   }
-  // Begegnungen
+  // Begegnungen mit Schneemännern
   for (const r of activeRunners()){
     const rx = posX(r), ry = posY(r);
     for (const s of G.snow){
@@ -431,33 +679,78 @@ function update(dt){
       const d = Math.hypot(dx, posY(s)-ry);
       if (d > .62) continue;
       if (s.fr){
+        if (G.vs && r.rush <= 0) continue;              // Versus: fangen kann nur, wer im Zuckerrausch ist
         r.chain++; const v = 200 * 2 ** Math.min(r.chain-1, 3); r.score += v; r.eatenSnow++;
-        pop("+"+v, s.ix, s.iy, PCOL[r.k]); s.fr = false; s.mode = "home"; G.seq++;
-      } else if (r.inv <= 0){
-        r.lives--; r.caught++; r.state = "frozen"; r.t = 2.4; r.moving = false; G.seq++;
-        if (r.lives <= 0) pop("RAUS!", r.ix, r.iy, "#9fd8ff");
+        pop("+"+v, s.ix, s.iy, PCOL[r.k]); s.fr = false; s.mode = "home"; G.seq++; fx("snow");
+      } else if (G.snowIce > 0) continue;                // eingefrorene Schneemänner tun niemandem etwas
+      else if (r.inv <= 0){
+        r.caught++; r.hits++; r.state = "frozen"; r.t = G.vs ? 2 : 2.4; r.moving = false; r.ice = 0; r.iceBy = null; r.rush = 0; G.seq++;
+        if (G.vs){ const loss = Math.min(r.score, VS_CAUGHT); r.score -= loss; if (loss) pop("−"+loss, r.ix, r.iy, "#9fd8ff"); }
+        else { r.lives--; if (r.lives <= 0) pop("RAUS!", r.ix, r.iy, "#9fd8ff"); }
+        fx("hit");
         break;
       }
     }
   }
-  if (G.crumbs.size + G.canes.size === 0){ G.phase = "clear"; G.t = 2.6; G.seq++; return; }
-  if (Object.values(G.players).every(r=>r.state === "out")){ G.phase = "over"; G.seq++; saveBest(); }
+  if (G.vs) duel();
+  if (G.crumbs.size + G.canes.size === 0){ G.phase = "clear"; G.t = 2.6; G.seq++; fx("level"); return; }
+  if (!G.vs && Object.values(G.players).every(r=>r.state === "out")){ G.phase = "over"; G.seq++; saveBest(); fx("gameover"); }
+}
+/* Versus: Wichtel treffen sich. Wer im Zuckerrausch ist, klaut dem anderen 20 % seiner Punkte (mind. 50)
+   und schickt ihn eingefroren zurück an seinen Start. Beide oder keiner im Rausch: nichts passiert. */
+function duel(){
+  const rs = activeRunners();
+  for (let i=0;i<rs.length;i++) for (let j=i+1;j<rs.length;j++){
+    const a = rs[i], b = rs[j];
+    if (a.state !== "play" || b.state !== "play") continue;
+    let dx = posX(a)-posX(b); dx -= MW*Math.round(dx/MW);
+    if (Math.hypot(dx, posY(a)-posY(b)) > .7) continue;
+    if ((a.rush > 0) === (b.rush > 0)) continue;
+    const [w, l] = a.rush > 0 ? [a, b] : [b, a];
+    if (l.inv > 0) continue;
+    steal(w, l);
+  }
+}
+function steal(w, l){
+  const amt = Math.min(l.score, Math.max(50, Math.round(l.score * .2 / 10) * 10));
+  w.score += amt; l.score -= amt; w.steals++; w.stolen += amt; l.robbed++; l.hits++;
+  pop(amt ? "KLAU +"+amt : "BUMM!", w.ix, w.iy < 3 ? w.iy + 2.6 : w.iy - 1.7, PCOL[w.k]);   // über den Namensschildern, oben am Rand darunter
+  if (amt) pop("−"+amt, l.ix, l.iy + 1, "#ff6b8f");
+  Object.assign(l, { state:"frozen", t:1.5, moving:false, ice:0, iceBy:null, rush:0, knockBy:w.id });
+  G.seq++; fx("steal");
 }
 function refill(){
+  G.crumbs.clear(); G.canes.clear();
   MAZE.forEach((r,y)=>[...r].forEach((c,x)=>{ if(c===".") G.crumbs.add(y*MW+x); if(c==="o") G.canes.add(y*MW+x); }));
+  G.total = G.crumbs.size + G.canes.size;
   G.giftDone = false;
 }
 function ranking(){
-  return S.players.filter(p=>G && G.players[p.id]).map(p=>({id:p.id, name:p.name, k:G.players[p.id].k, score:G.players[p.id].score}))
+  return S.players.filter(p=>G && G.players[p.id]).map(p=>{ const r = G.players[p.id];
+      return {id:p.id, name:p.name, k:r.k, score:r.score, crumbs:r.crumbsEaten, snow:r.eatenSnow, caught:r.caught, steals:r.steals, stolen:r.stolen, robbed:r.robbed, powerups:r.powerups}; })
     .sort((a,b)=>b.score-a.score);
 }
-const bestKey = () => DEMO ? BEST+"-demo" : BEST;   // Demo-Punkte nicht in die echte Bestenliste
+// Platz mit Gleichstand: gleiche Punkte = gleicher Platz
+function placeOf(rk, id){ const me = rk.find(x=>x.id===id); return me ? rk.filter(x=>x.score > me.score).length + 1 : 0; }
+const bestKey = (vs = G ? G.vs : !!(S && S.mode === "versus")) => (vs ? BEST_VS : BEST) + (DEMO ? "-demo" : "");   // Demo-Punkte nicht in die echte Bestenliste
 function saveBest(){
   const fresh = ranking().filter(x=>x.score>0).map(x=>({name:x.name, score:x.score, id:x.id}));
   const list = (ls.get(bestKey()) || []).concat(fresh).sort((a,b)=>b.score-a.score).slice(0, 8);
   G.bestPos = {};                                   // Platz in der Bestenliste für diese Runde (Game over, Handy)
   list.forEach((e,i)=>{ if (e.id){ G.bestPos[e.id] = i+1; delete e.id; } });
   ls.set(bestKey(), list);
+  abendReport();
+}
+/* Abend-Pass: einmal pro Partie melden (saveBest läuft genau einmal bei Game over; key = Start der Partie).
+   Klassisch und Versus: Platz nach Punkten, Gleichstand teilt sich den Platz. Versus zu zweit = Duell. */
+function abendReport(){
+  try {
+    if (!window.AbendPass || !G) return;
+    const rk = ranking(), born = G.born;
+    AbendPass.report({game:"plaetzchenjagd", title:"Plätzchenjagd", key:S.code + "|" + (G.born || Date.now()), demo:DEMO,
+      ranking:rk.map(x => ({name:x.name, rank:placeOf(rk, x.id), points:x.score})), duel:G.vs && rk.length === 2,
+      overlay:{delay:2500, when:() => G && G.born === born && G.phase === "over"}});   // Karte nur, solange Game over zu sehen ist
+  } catch(e){ console.warn("AbendPass", e); }
 }
 
 /* =====================================================================
@@ -578,6 +871,34 @@ function drawGift(c, g, t){
   c.fillStyle = "#ffd84a"; c.fillRect(cx-s*.15, cy-s*.7, s*.3, s*1.6); c.fillRect(cx-s, cy-s*.05, s*2, s*.25);
   c.beginPath(); c.ellipse(cx-s*.35, cy-s*.85, s*.35, s*.2, -.4, 0, 7); c.ellipse(cx+s*.35, cy-s*.85, s*.35, s*.2, .4, 0, 7); c.fill();
 }
+function drawItem(c, it, t){
+  const cx = (it.x+.5)*T, cy = (it.y+.5)*T + Math.sin(t*5)*T*.06, s = T*.36, P = POWER[it.type];
+  const fade = it.t < 2.5 && Math.floor(t*8) % 2;       // blinkt, bevor es verschwindet
+  c.save(); if (fade) c.globalAlpha = .4;
+  c.shadowColor = P.col; c.shadowBlur = T*.5;
+  c.fillStyle = "rgba(15,5,13,.85)"; c.strokeStyle = P.col; c.lineWidth = Math.max(1.5, T*.07);
+  c.beginPath(); c.arc(cx, cy, s*1.25, 0, 7); c.fill(); c.stroke();
+  c.shadowBlur = 0; c.lineCap = "round"; c.lineJoin = "round";
+  if (it.type === "ice"){                // Eiswürfel mit Schneeflocke
+    c.fillStyle = "rgba(159,230,255,.9)"; c.fillRect(cx-s*.7, cy-s*.7, s*1.4, s*1.4);
+    c.strokeStyle = "#1d3a66"; c.lineWidth = Math.max(1, T*.05); c.beginPath();
+    for (let a=0;a<3;a++){ const an = a*Math.PI/3; c.moveTo(cx-Math.cos(an)*s*.5, cy-Math.sin(an)*s*.5); c.lineTo(cx+Math.cos(an)*s*.5, cy+Math.sin(an)*s*.5); }
+    c.stroke();
+  } else if (it.type === "turbo"){       // Blitz
+    c.fillStyle = P.col; c.beginPath();
+    c.moveTo(cx+s*.25, cy-s*.85); c.lineTo(cx-s*.45, cy+s*.1); c.lineTo(cx-s*.02, cy+s*.1); c.lineTo(cx-s*.25, cy+s*.85); c.lineTo(cx+s*.45, cy-s*.15); c.lineTo(cx+s*.02, cy-s*.15); c.closePath(); c.fill();
+  } else {                               // Hufeisenmagnet
+    c.strokeStyle = P.col; c.lineWidth = T*.17; c.beginPath(); c.arc(cx, cy, s*.5, Math.PI, 0, true); c.stroke();
+    c.beginPath(); c.moveTo(cx-s*.5, cy); c.lineTo(cx-s*.5, cy-s*.55); c.moveTo(cx+s*.5, cy); c.lineTo(cx+s*.5, cy-s*.55); c.stroke();
+    c.strokeStyle = "#eee"; c.beginPath(); c.moveTo(cx-s*.5, cy-s*.4); c.lineTo(cx-s*.5, cy-s*.6); c.moveTo(cx+s*.5, cy-s*.4); c.lineTo(cx+s*.5, cy-s*.6); c.stroke();
+  }
+  c.restore();
+}
+function drawIceBlock(c, r){
+  const x = (posX(r)+.5)*T, y = (posY(r)+.5)*T;
+  c.fillStyle = "rgba(160,215,255,.55)"; c.strokeStyle = "#dff3ff"; c.lineWidth = 2;
+  c.beginPath(); c.roundRect(x - T*.55, y - T*.75, T*1.1, T*1.3, T*.15); c.fill(); c.stroke();
+}
 function draw(t){
   if (!ctx || !G) return;
   if (!wallLayer || wallLayer.width !== cv.width) sizeCanvas();
@@ -592,16 +913,35 @@ function draw(t){
   for (const i of G.crumbs){ const x = i % MW, y = (i / MW) | 0; c.beginPath(); c.arc((x+.5)*T, (y+.5)*T, Math.max(1.5, T*.1), 0, 7); c.fill(); }
   for (const i of G.canes) drawCane(c, i % MW, (i / MW) | 0, t);
   if (G.gift) drawGift(c, G.gift, t);
-  for (const s of G.snow) drawSnowman(c, s, t);
+  if (G.item) drawItem(c, G.item, t);
+  // Magnet: Krümel fliegen zum Wichtel
+  c.fillStyle = "#ffc98a";
+  for (const k of G.sucks){ const r = G.players[k.id]; if (!r) continue; const f = 1 - k.t/.35;
+    let tx = posX(r); if (Math.abs(tx - k.x) > MW/2) tx += tx < k.x ? MW : -MW;
+    c.beginPath(); c.arc((k.x + (tx-k.x)*f + .5)*T, (k.y + (posY(r)-k.y)*f + .5)*T, Math.max(1.5, T*.1)*(1-f*.5), 0, 7); c.fill(); }
+  for (const s of G.snow){ drawSnowman(c, s, t); if (G.snowIce > 0 && s.mode === "chase") drawIceBlock(c, s); }
   for (const r of Object.values(G.players)){
     if (r.state === "out") continue;
     const blink = r.inv > 0 && Math.floor(t*10) % 2;
-    if (r.state === "frozen"){                                   // im Eisblock
-      const x = (posX(r)+.5)*T, y = (posY(r)+.5)*T;
+    if (r.state === "frozen" || r.ice > 0){                      // im Eisblock
       drawElf(c, posX(r), posY(r), r.k, r.dir, 0, false);
-      c.fillStyle = "rgba(160,215,255,.55)"; c.strokeStyle = "#dff3ff"; c.lineWidth = 2;
-      c.beginPath(); c.roundRect(x - T*.55, y - T*.75, T*1.1, T*1.3, T*.15); c.fill(); c.stroke();
+      drawIceBlock(c, r);
       continue;
+    }
+    const ex = (posX(r)+.5)*T, ey = (posY(r)+.5)*T;
+    if (r.magnet > 0){                                           // Magnet-Reichweite
+      c.save(); c.strokeStyle = POWER.magnet.col; c.globalAlpha = .25 + .15*Math.sin(t*9); c.lineWidth = Math.max(1, T*.06); c.setLineDash([T*.25, T*.2]);
+      c.beginPath(); c.arc(ex, ey, MAGNET_R*T, 0, 7); c.stroke(); c.restore();
+    }
+    if (r.turbo > 0){                                            // Turbo: Leuchtspur
+      c.save(); c.globalAlpha = .45; c.fillStyle = POWER.turbo.col;
+      for (let i=1;i<=3;i++){ c.beginPath(); c.arc(ex - DX[r.dir||"l"]*T*.32*i, ey - DY[r.dir||"l"]*T*.32*i, T*(.22 - i*.05), 0, 7); c.fill(); }
+      c.restore();
+    }
+    if (r.rush > 0){                                             // Versus-Zuckerrausch: pulsierender Ring in Spielerfarbe
+      c.save(); c.strokeStyle = PCOL[r.k]; c.shadowColor = PCOL[r.k]; c.shadowBlur = T*.6; c.lineWidth = Math.max(2, T*.1);
+      c.globalAlpha = r.rush < 1.6 && Math.floor(t*6) % 2 ? .3 : .9;
+      c.beginPath(); c.arc(ex, ey, T*(.62 + .06*Math.sin(t*12)), 0, 7); c.stroke(); c.restore();
     }
     drawElf(c, posX(r), posY(r), r.k, r.dir, r.moving ? t : 0, blink);
     if (r.next && r.dir && r.next !== r.dir) drawTurnMark(c, r, t);
@@ -620,14 +960,22 @@ function draw(t){
   c.font = `${Math.max(9, T*.42)}px "Press Start 2P",monospace`; c.textBaseline = "middle";
   for (const p of G.pops){
     const w = c.measureText(p.text).width / 2, x = Math.min(MW*T - w - 4, Math.max(w + 4, (p.x+.5)*T));
-    c.globalAlpha = Math.min(1, p.t*2); c.fillStyle = p.color; c.fillText(p.text, x, Math.max(T*.6, (p.y+.5)*T - (1.2-p.t)*T)); }
+    const y = Math.max(T*.6, (p.y+.5)*T - (1.2-p.t)*T);
+    c.globalAlpha = Math.min(1, p.t*2); c.lineWidth = Math.max(3, T*.16); c.strokeStyle = "#0f050d"; c.strokeText(p.text, x, y);   // dunkle Kontur: lesbar über Wänden und Figuren
+    c.fillStyle = p.color; c.fillText(p.text, x, y); }
   c.globalAlpha = 1;
   // Ansagen
-  if (G.phase === "ready" || G.phase === "clear"){
-    const big = G.phase === "clear" ? "GESCHAFFT!" : G.t > .8 ? `LEVEL ${G.level}` : "LOS!";
+  // Versus: die letzten 5 Sekunden groß und blass mitten im Labyrinth
+  if (G.vs && G.phase === "play" && G.timeLeft <= 5){
+    const n = Math.ceil(G.timeLeft), f = G.timeLeft % 1;
+    c.save(); c.globalAlpha = .25 + .5*f; c.fillStyle = "#ff4f6d"; c.font = `${Math.max(30, T*6*(1.15 - f*.15))}px "Press Start 2P",monospace`;
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), MW*T/2, MH*T/2); c.restore();
+  }
+  if (G.phase === "ready" || G.phase === "clear" || G.phase === "timeup"){
+    const big = G.phase === "timeup" ? "ZEIT!" : G.phase === "clear" ? "GESCHAFFT!" : G.t > .8 ? (!G.vs ? `LEVEL ${G.level}` : G.level === 1 ? "VERSUS" : MAZES[G.maze].name.toUpperCase()) : "LOS!";
     c.font = `${Math.max(14, T*1.1)}px "Press Start 2P",monospace`;
     c.fillStyle = "rgba(15,5,13,.75)"; c.fillRect(0, (MH/2 - 1.6)*T + T*4, MW*T, T*2.6);
-    c.fillStyle = G.phase === "clear" || G.t <= .8 ? "#ffd84a" : "#5cf2c8";
+    c.fillStyle = G.phase === "timeup" ? "#ff4f6d" : G.phase === "clear" || G.t <= .8 ? "#ffd84a" : "#5cf2c8";
     c.shadowColor = c.fillStyle; c.shadowBlur = T*.6;
     c.fillText(big, MW*T/2, (MH/2 + 3.7)*T);
     c.shadowBlur = 0;
@@ -654,9 +1002,9 @@ function hostHome(){
     h("h1",{class:"title"},"Spieleabend"),
     h("div",{class:"tiles"},
       h("div",{class:"tile live"},
-        h("div",{class:"kicker"},"Spiel · 1 bis 4 Personen"),
+        h("div",{class:"kicker"},"Spiel · 1 bis 4 Personen · Versus ab 2"),
         h("h2",{},"Plätzchenjagd"),
-        h("p",{class:"muted"},"Labyrinth am Beamer, Joystick auf dem Handy. Sammelt alle Krümel, bevor die Schneemänner euch einfrieren. Eine Zuckerstange dreht den Spieß um."),
+        h("p",{class:"muted"},"Labyrinth am Beamer, Joystick auf dem Handy. Sammelt alle Krümel, bevor die Schneemänner euch einfrieren. Fünf Labyrinthe, Power-ups und ein Versus-Modus, in dem ihr euch gegenseitig Punkte klaut."),
         h("div",{class:"actions"},
           saved && saved.players && saved.players.length
             ? [h("button",{onclick:()=>hostStart(saved)},"Weiterspielen"),
@@ -669,7 +1017,8 @@ function hostHome(){
 }
 
 function hostStart(saved){
-  S = saved ? {code:saved.code, players:saved.players||[], kicked:saved.kicked||[], phase:"lobby"} : { code:newCode(), players:[], phase:"lobby" };
+  S = saved ? {code:saved.code, players:saved.players||[], kicked:saved.kicked||[], phase:"lobby", mode:saved.mode||null, mazeMode:saved.mazeMode||"order", vsMin:saved.vsMin||3}
+            : { code:newCode(), players:[], phase:"lobby", mode:null, mazeMode:"order", vsMin:3 };
   links = {}; seen = {}; G = null;
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
@@ -732,9 +1081,15 @@ function viewFor(pid){
   if (S.phase === "lobby" || !G) return { ...base, screen:"lobby", count:S.players.length };
   const r = G.players[pid];
   if (!r) return { ...base, screen:"late" };
-  const rank = ranking().findIndex(x=>x.id===pid) + 1;
-  if (G.phase === "over") return { ...base, screen:"over", score:r.score, rank, of:ranking().length, best:(G.bestPos||{})[pid] || 0 };
-  return { ...base, screen:"play", score:r.score, lives:r.lives, state:r.state, phase:G.phase, level:G.level, fright:G.fright > 0, caught:r.caught,
+  const rk = ranking(), rank = placeOf(rk, pid), nm = id => { const q = player(id); return q ? q.name : ""; };
+  if (G.phase === "over"){ const me = rk.find(x=>x.id===pid);
+    return { ...base, screen:"over", vs:G.vs, score:r.score, rank, of:rk.length, best:(G.bestPos||{})[pid] || 0, level:G.level,
+             tie: rk.filter(x=>x.score === rk[0].score).length > 1, winner: rk[0] ? rk[0].name : "",
+             st:{crumbs:me.crumbs, snow:me.snow, caught:me.caught, steals:me.steals, stolen:me.stolen, robbed:me.robbed, powerups:me.powerups} }; }
+  return { ...base, screen:"play", vs:G.vs, score:r.score, lives:r.lives, state:r.state, phase:G.phase, level:G.level, maze:MAZES[G.maze].name,
+           fright:G.fright > 0, caught:r.caught, hits:r.hits, rush:Math.ceil(r.rush), turbo:Math.ceil(r.turbo), magnet:Math.ceil(r.magnet),
+           ice:Math.ceil(r.ice), iceBy:r.iceBy ? nm(r.iceBy) : "", knockBy:r.state === "frozen" && r.knockBy ? nm(r.knockBy) : "",
+           time:G.vs ? Math.ceil(G.timeLeft) : 0, rank:G.vs ? rank : 0, of:rk.length, snowIce:G.snowIce > 0,
            dir:r.dir, nx:r.next, turns:r.turns };
 }
 function pushViews(){
@@ -771,13 +1126,25 @@ function netNote(){
   if (netStatus !== "ready") return h("div",{class:"muted"},"Verbinde …");
   return null;
 }
+// Modus: ohne eigene Wahl ab 2 Personen Versus, allein Klassisch
+function effMode(){ return S.mode || (S.players.length >= 2 ? "versus" : "classic"); }
+function seg(label, opts, cur, set){
+  return h("div",{class:"seg-row"}, h("span",{class:"seg-l"}, label),
+    h("div",{class:"seg",role:"group","aria-label":label}, opts.map(([v,t]) =>
+      h("button",{class:v === cur ? "on" : "", "data-opt":label+":"+v, "aria-pressed":v === cur ? "true" : "false", onclick:()=>{ set(v); save(); renderHost(); }}, t))));
+}
+const RULES = {
+  classic: "Gemeinsam gegen die Schneemänner: Krümel sammeln (10 Punkte). Erwischt dich ein Schneemann, frierst du kurz ein und verlierst eins von 3 Leben. Nach einer Zuckerstange schmelzen die Schneemänner: fangen bringt 200 bis 1600 Punkte. Alle Krümel weg: nächstes Labyrinth. Sind alle Leben weg, ist Schluss.",
+  versus: "Jeder gegen jeden auf Zeit. Krümel sammeln, Schneemänner meiden (erwischt: 100 Punkte weg). Wer eine Zuckerstange isst, ist im Zuckerrausch: Er kann Schneemänner fangen und Mitspielenden 20 % ihrer Punkte klauen. Die Geklauten frieren ein und müssen zurück an den Start. Am Ende der Zeit gewinnen die meisten Punkte.",
+};
 function hostLobby(){
   const qr = h("div",{class:"qr"});
   const url = joinUrl();
   try{ if (window.qrcode && url.length < 1500){ const q = qrcode(0,"M"); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true}); } }catch(e){}
   if (!qr.innerHTML) qr.append(h("div",{class:"muted",style:"color:#14110d;display:grid;place-items:center;height:100%;text-align:center;padding:20px"},"Kein QR-Code in dieser Vorschau. Für echte Handys die Seite online öffnen."));
-  const ready = S.players.some(p=>online(p.id));
-  const best = ls.get(bestKey()) || [];
+  const nOn = S.players.filter(p=>online(p.id)).length, mode = effMode();
+  const ready = nOn >= (mode === "versus" ? 2 : 1);
+  const best = ls.get(bestKey(mode === "versus")) || [];
   return h("div",{class:"lobby"},
     h("div",{class:"stack"},
       qr,
@@ -793,20 +1160,27 @@ function hostLobby(){
         return p ? h("div",{class:"slot"}, h("span",{class:"swatch",style:`background:${PCOL[k]};color:${PCOL[k]}`}), h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name)
                  : h("div",{class:"slot empty"}, `Wichtel ${PCOL_NAME[k]} frei`);
       })),
-      h("p",{class:"muted",style:"font-size:18px;max-width:680px;line-height:1.5"},
-        "Jede Person steuert ihren Wichtel mit dem Joystick am Handy und sammelt Krümel (10 Punkte). Erwischt dich ein Schneemann, frierst du kurz ein und verlierst eins von 3 Leben. Nach einer Zuckerstange schmelzen die Schneemänner: jetzt fangen bringt 200 bis 1600 Punkte. Alle Krümel weg: nächstes Level. Sind alle Leben weg, ist Schluss. Die meisten Punkte gewinnen."),
+      h("div",{class:"opts"},
+        seg("Modus", [["classic","Klassisch"],["versus","Versus"]], mode, v=>{ S.mode = v; }),
+        seg("Labyrinthe", [["order","Reihenfolge"],["random","Zufall"]], S.mazeMode, v=>{ S.mazeMode = v; }),
+        mode === "versus" ? seg("Zeit", VS_TIMES.map(m=>[m, m+" Min"]), S.vsMin, v=>{ S.vsMin = v; }) : null),
+      h("p",{class:"muted",style:"font-size:18px;max-width:680px;line-height:1.5"}, RULES[mode]),
+      h("p",{class:"muted",style:"font-size:16px;max-width:680px;line-height:1.5"},
+        "Power-ups: ", h("b",{style:"color:var(--ink)"},"🧊 Eisblock"), mode === "versus" ? " friert alle anderen 2 s ein, " : " friert die Schneemänner 3 s ein, ",
+        h("b",{style:"color:var(--ink)"},"⚡ Turbo"), " macht 5 s schneller, ", h("b",{style:"color:var(--ink)"},"🧲 Magnet"), " zieht 7 s lang Krümel in der Nähe an."),
       h("div",{class:"row"},
-        h("button",{class:"gold","data-start":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"},"Spiel starten"),
-        !ready ? h("span",{class:"muted"},"Wartet auf das erste Handy") : null,
+        h("button",{class:"gold","data-start":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"}, mode === "versus" ? "Versus starten" : "Spiel starten"),
+        !ready ? h("span",{class:"muted"}, mode === "versus" && nOn === 1 ? "Versus braucht mindestens 2 Handys" : "Wartet auf das erste Handy") : null,
         S.players.length ? h("button",{class:"ghost",onclick:()=>{ if(confirm("Alle Plätze freigeben?")){ S.kicked = [...new Set([...(S.kicked||[]), ...S.players.map(p=>p.id)])]; S.players=[]; save(); renderHost(); pushViews(); } }},"Plätze freigeben") : null
       ),
-      best.length ? h("div",{class:"stack"}, h("div",{class:"kicker"},"Bestenliste"),
+      best.length ? h("div",{class:"stack"}, h("div",{class:"kicker"}, mode === "versus" ? "Bestenliste Versus" : "Bestenliste"),
         h("ol",{class:"best"}, best.map((b,i)=>h("li",{}, h("span",{},`${i+1}.`), h("span",{}, b.name), h("b",{}, fmt(b.score)))))) : null
     )
   );
 }
 function startGame(){
-  if (!S.players.some(p=>online(p.id))) return;
+  const n = S.players.filter(p=>online(p.id)).length;
+  if (!n || (effMode() === "versus" && n < 2)) return;
   S.phase = "game"; newGame(); save(); renderHost(); pushViews();
 }
 
@@ -823,43 +1197,99 @@ function faceIcon(k){
   const keep = T; T = 64; x.translate(8, 18); drawElf(x, 0, 0, k, "r", 0, false); T = keep;
   return c;
 }
+const clock = sec => { const t = Math.max(0, Math.ceil(sec)); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); };
+function fxChips(r){   // aktive Power-ups als kleine Marken (Beamer und Handy)
+  const out = [];
+  if (r.rush > 0) out.push(["🍬", "Rausch", r.rush]);
+  if (r.turbo > 0) out.push([POWER.turbo.icon, "Turbo", r.turbo]);
+  if (r.magnet > 0) out.push([POWER.magnet.icon, "Magnet", r.magnet]);
+  if (r.ice > 0) out.push([POWER.ice.icon, "Eis", r.ice]);
+  return out.map(([i,n,t]) => [i, n, Math.ceil(t)]);
+}
 function renderHud(){
   if (!stageRefs || !G) return;
-  const rows = S.players.filter(p=>G.players[p.id]).map(p=>{ const r=G.players[p.id]; return [p.id,p.name,r.k,r.score,r.lives,r.state,online(p.id)]; });
-  const key = JSON.stringify([rows, G.level, G.crumbs.size + G.canes.size]);
+  const rows = S.players.filter(p=>G.players[p.id]).map(p=>{ const r=G.players[p.id]; return [p.id,p.name,r.k,r.score,r.lives,r.state,online(p.id),fxChips(r)]; });
+  const lead = G.vs ? ranking() : [];
+  const key = JSON.stringify([rows, G.level, G.maze, G.crumbs.size + G.canes.size, G.vs ? Math.ceil(G.timeLeft) : 0, G.snowIce > 0]);
   if (key === hudKey) return;
   hudKey = key;
   const left = G.crumbs.size + G.canes.size;
-  stageRefs.hud.replaceChildren(
-    h("div",{class:"lvl"}, `LEVEL ${G.level}`, h("br"), `KRÜMEL ${left}`),
-    ...rows.map(([id,name,k,score,lives,state,on]) => h("div",{class:"pcard"+(state==="out"?" out":""),style:`border-color:${PCOL[k]}`},
+  const sorted = G.vs ? lead.map(x=>rows.find(r=>r[0]===x.id)) : rows;
+  stageRefs.hud.replaceChildren(...[
+    G.vs ? h("div",{class:"vclock"+(G.timeLeft <= 10 ? " hot" : "")}, clock(G.timeLeft)) : null,
+    h("div",{class:"lvl"}, G.vs ? "VERSUS" : `LEVEL ${G.level}`, h("br"), MAZES[G.maze].name.toUpperCase(), h("br"), `KRÜMEL ${left}`),
+    ...sorted.map(([id,name,k,score,lives,state,on,chips],i) => h("div",{class:"pcard"+(state==="out"?" out":"")+(G.vs && i===0 && score>0 ? " lead" : ""),style:`border-color:${PCOL[k]}`},
       faceIcon(k),
-      h("div",{class:"nm"}, h("span",{class:"dot"+(on?" on":"")}), h("span",{}, name)),
+      h("div",{class:"nm"}, h("span",{class:"dot"+(on?" on":"")}), h("span",{}, name), G.vs && i===0 && score>0 ? h("span",{class:"crown"},"👑") : null),
       h("div",{class:"sc"}, fmt(score)),
-      h("div",{class:"lv"}, state === "out" ? "Raus" : state === "frozen" ? "Eingefroren …" : hearts(lives)))),
+      h("div",{class:"lv"}, state === "out" ? "Raus" : state === "frozen" ? "Eingefroren …" : chips.length ? chips.map(([ic,n,t])=>h("span",{class:"chip-fx"}, `${ic} ${n} ${t}`)) : G.vs ? " " : hearts(lives)))),
     h("div",{class:"legend"},
       h("div",{}, h("b",{},"Krümel"), " 10 · ", h("b",{},"Zuckerstange"), " 50"),
       h("div",{}, h("b",{},"Schneemann fangen"), " 200 → 1600"),
-      h("div",{}, h("b",{},"Geschenk"), " Bonus, taucht kurz auf"))
-  );
+      G.vs ? h("div",{}, h("b",{},"Im Rausch rempeln"), " 20 % klauen") : h("div",{}, h("b",{},"Geschenk"), " Bonus, taucht kurz auf"),
+      h("div",{}, "🧊 ⚡ 🧲 ", h("b",{},"Power-ups"), " einsammeln"))
+  ].filter(Boolean));
+}
+function statLine(x){
+  const parts = [`${x.crumbs} Krümel`, `${x.snow} Schneemänner`];
+  if (G.vs) parts.push(`${x.steals}× geklaut`);
+  parts.push(`${x.caught}× erwischt`);
+  return parts.join(" · ");
 }
 function renderOver(){
   if (!stageRefs) return;
   if (stageRefs.over){ stageRefs.over.remove(); stageRefs.over = null; }
   if (G.phase !== "over") return;
   const rk = ranking();
-  stageRefs.over = h("div",{class:"over"}, h("div",{class:"box"},
-    h("div",{class:"big code"},"GAME OVER"),
-    h("div",{class:"muted",style:"font-size:20px;margin-top:10px"},`Bis Level ${G.level} gekommen`),
-    h("ol",{class:"rank"}, rk.map((x,i)=>{ const bp = (G.bestPos||{})[x.id];
-      return h("li",{class:i===0?"win":""}, h("span",{},`${i+1}.`), h("span",{class:"swatch",style:`background:${PCOL[x.k]};color:${PCOL[x.k]}`}),
-        h("span",{}, x.name, bp ? h("small",{class:"muted",style:"font-size:15px;margin-left:10px"},bp === 1 ? "Neuer Rekord!" : `Bestenliste #${bp}`) : null), h("span",{class:"s"}, fmt(x.score))); })),
-    h("div",{class:"row",style:"justify-content:center"},
-      h("button",{class:"gold","data-again":"",onclick:()=>{ newGame(); hudKey=""; lastSeq=-1; pushViews(); }},"Nochmal spielen"),
-      h("button",{class:"ghost",onclick:toLobby},"Zur Lobby"))));
+  const tie = rk.length > 1 && rk[0].score === rk[1].score;
+  const row = (x) => { const bp = (G.bestPos||{})[x.id], pl = placeOf(rk, x.id);
+    return h("li",{class:pl===1?"win":""}, h("span",{},`${pl}.`), h("span",{class:"swatch",style:`background:${PCOL[x.k]};color:${PCOL[x.k]}`}),
+      h("span",{class:"nmcol"}, h("span",{}, x.name, bp ? h("small",{class:"muted",style:"font-size:15px;margin-left:10px"},bp === 1 ? "Neuer Rekord!" : `Bestenliste #${bp}`) : null),
+        h("small",{class:"stats"}, statLine(x))),
+      h("span",{class:"s"}, fmt(x.score))); };
+  const again = h("div",{class:"row",style:"justify-content:center"},
+    h("button",{class:"gold","data-again":"",onclick:()=>{ newGame(); hudKey=""; lastSeq=-1; pushViews(); }}, G.vs ? "Revanche" : "Nochmal spielen"),
+    h("button",{class:"ghost",onclick:toLobby},"Zur Lobby"));
+  let box;
+  if (G.vs){
+    const w = rk[0];
+    box = h("div",{class:"box finale"},
+      h("div",{class:"kicker"}, tie ? "Gleichstand" : "Sieg im Versus"),
+      tie ? h("div",{class:"big code"},"UNENTSCHIEDEN")
+          : h("div",{class:"winner",style:`color:${PCOL[w.k]}`}, h("div",{class:"crown-big"},"👑"), h("div",{class:"wname"}, w.name), h("div",{class:"wsub"}, `gewinnt mit ${fmt(w.score)} Punkten`)),
+      h("ol",{class:"rank"}, rk.map(row)),
+      again);
+  } else {
+    box = h("div",{class:"box"},
+      h("div",{class:"big code"},"GAME OVER"),
+      h("div",{class:"muted",style:"font-size:20px;margin-top:10px"},`Bis Level ${G.level} gekommen (${MAZES[G.maze].name})`),
+      h("ol",{class:"rank"}, rk.map(row)),
+      again);
+  }
+  stageRefs.over = h("div",{class:"over"}, G.vs && !tie ? confetti() : null, box);
   stageRefs.stage.append(stageRefs.over);
+  try{ if (G.vs && window.PartyFX && typeof PartyFX.confetti === "function") PartyFX.confetti(); }catch(e){}
 }
-
+// Kleines Konfetti hinter der Siegerehrung (eigenes Canvas, endet von selbst)
+function confetti(){
+  const c = h("canvas",{class:"confetti"}), x = c.getContext("2d");
+  const cols = [...PCOL, "#ffffff", "#ff7ad9"], N = 140, bits = [];
+  let w = 0, hgt = 0, t0 = performance.now();
+  const fit = () => { const b = c.getBoundingClientRect(); w = c.width = Math.max(1, b.width|0); hgt = c.height = Math.max(1, b.height|0); };
+  for (let i=0;i<N;i++) bits.push({x:Math.random(), y:-Math.random()*.6, vy:.12+Math.random()*.2, vx:(Math.random()-.5)*.08, r:Math.random()*6, s:4+Math.random()*6, c:cols[i%cols.length]});
+  const step = now => {
+    if (!c.isConnected){ if (now - t0 > 500) return; requestAnimationFrame(step); return; }
+    if (!w) fit();
+    const dt = .016, age = (now - t0)/1000;
+    x.clearRect(0, 0, w, hgt);
+    for (const b of bits){ b.y += b.vy*dt; b.x += b.vx*dt + Math.sin(age*3 + b.r)*.0015; b.r += .1;
+      if (b.y > 1.05 && age < 4){ b.y = -.05; b.x = Math.random(); }
+      x.save(); x.translate(b.x*w, b.y*hgt); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-b.s/2, -b.s/4, b.s, b.s/2); x.restore(); }
+    if (age < 9) requestAnimationFrame(step); else x.clearRect(0, 0, w, hgt);
+  };
+  requestAnimationFrame(step);
+  return c;
+}
 let lastMs = 0;
 function frame(ms){
   requestAnimationFrame(frame);          // zuerst: ein Fehler darf die Schleife nie anhalten
@@ -909,13 +1339,20 @@ function demoTransport(code, pid, onMsg, onStatus){
 // Bot: Breitensuche zum nächsten Krümel, meidet Schneemänner
 function botSteer(r){
   const danger = new Set();
-  for (const s of G.snow) if (s.mode === "chase" && !s.fr) for (let dx=-2;dx<=2;dx++) for (let dy=-2;dy<=2;dy++) if (Math.abs(dx)+Math.abs(dy) <= 2) danger.add((s.iy+dy)*MW + wrapX(s.ix+dx));
+  const near = (x, y) => { for (let dx=-2;dx<=2;dx++) for (let dy=-2;dy<=2;dy++) if (Math.abs(dx)+Math.abs(dy) <= 2) danger.add((y+dy)*MW + wrapX(x+dx)); };
+  for (const s of G.snow) if (s.mode === "chase" && (!s.fr || (G.vs && r.rush <= 0)) && !(G.snowIce > 0)) near(s.ix, s.iy);
+  const prey = new Set();
+  if (G.vs) for (const o of activeRunners()) if (o !== r){
+    if (o.rush > 0 && r.rush <= 0) near(o.ix, o.iy);                       // Gegner im Rausch: weg da
+    else if (r.rush > 0 && o.rush <= 0 && o.inv <= 0) prey.add(o.iy*MW + o.ix);   // selbst im Rausch: hinterher
+  }
+  if (G.item) prey.add(G.item.y*MW + G.item.x);
   // plant vom Feld aus, auf das der Wichtel gerade zuläuft
   const ax = r.p > 0 ? wrapX(r.ix+DX[r.dir]) : r.ix, ay = r.p > 0 ? r.iy+DY[r.dir] : r.iy;
   const start = ay*MW + ax, prev = new Map([[start, null]]), q = [[ax, ay]];
   while (q.length){
     const [x,y] = q.shift(), i = y*MW + x;
-    if (i !== start && (G.crumbs.has(i) || G.canes.has(i))){
+    if (i !== start && (prey.has(i) || (!prey.size && (G.crumbs.has(i) || G.canes.has(i))))){
       let cur = i, first = null; while (prev.get(cur) !== start && prev.get(cur) != null) cur = prev.get(cur);
       first = cur; const fx = first % MW, fy = (first / MW) | 0;
       const d = DIRS.find(d => wrapX(ax+DX[d]) === fx && ay+DY[d] === fy);
@@ -938,6 +1375,7 @@ function playerApp(code, opt={}){
   let name = opt.name || ps.get("pj-name") || "";
   let view = null, connected = false, client = null, scr = "", pad = null, dir = null, lastCaught = null, wake = null;
   let lastTurns = null, guess = null, guessUntil = 0;   // Anzeige der vorgemerkten Abbiegung
+  let endBuzzed = false, lastPower = null;
 
   function shell(...content){
     return h("div",{class:"phone"},
@@ -999,24 +1437,44 @@ function playerApp(code, opt={}){
       h("p",{style:"font-size:18px"},"Halte das Handy quer. Links ist dein Joystick: in die Laufrichtung ziehen oder auf einen Pfeil tippen."),
       h("p",{class:"muted",style:"font-size:16px"},"Das Spiel wird am Beamer gestartet."),
       opt.demo ? null : h("button",{class:"ghost",onclick:()=>{ ps.del("pj-name"); location.reload(); }},"Namen ändern"))));
-    if (v.screen === "over") return root.replaceChildren(shell(h("div",{class:"stack"},
-      h("h1",{class:"title"}, v.rank === 1 && v.of > 1 ? "Gewonnen! 🏆" : "Game over"),
-      h("p",{style:"font-size:20px"}, `${fmt(v.score)} Punkte`, v.of > 1 ? ` · Platz ${v.rank} von ${v.of}` : ""),
-      v.best ? h("p",{style:"font-size:18px;color:var(--gold)"}, v.best === 1 ? "Neuer Rekord!" : `Platz ${v.best} der Bestenliste`) : null,
-      h("p",{class:"muted",style:"font-size:17px"},"Die nächste Runde wird am Beamer gestartet."))));
-    if (v.screen === "play"){ buildPad(); updatePad(); }
+    if (v.screen === "over") return showEnd(v);
+    if (v.screen === "play"){ endBuzzed = false; buildPad(); updatePad(); }
+  }
+
+  // Ergebnis am Handy: Sieg oder Niederlage, Platz, eigene Werte. Vibriert einmal beim Erscheinen.
+  function showEnd(v){
+    const multi = v.of > 1, won = multi && v.rank === 1 && !v.tie, tie = multi && v.rank === 1 && v.tie;
+    const kind = won ? "win" : tie ? "tie" : multi ? "lose" : "solo";
+    const head = won ? (v.vs ? "SIEG!" : "Gewonnen!") : tie ? "Gleichstand!" : multi ? `Platz ${v.rank}` : "Game over";
+    const sub = won ? (v.vs ? "Du hast das Versus gewonnen." : "Die meisten Punkte am Tisch.")
+              : tie ? "Punktgleich an der Spitze."
+              : multi ? `Sieg für ${v.winner}. Revanche?` : `Bis Level ${v.level} gekommen.`;
+    const stats = [["Krümel", v.st.crumbs], ["Schneemänner", v.st.snow]];
+    if (v.vs) stats.push(["Geklaut", v.st.steals], ["Beklaut", v.st.robbed]);
+    stats.push(["Erwischt", v.st.caught], ["Power-ups", v.st.powerups]);
+    root.replaceChildren(h("div",{class:"endcard "+kind, style:`--pc:${PCOL[v.k]}`},
+      h("div",{class:"end-top"}, h("span",{class:"swatch",style:`background:${PCOL[v.k]};color:${PCOL[v.k]}`}), h("span",{}, v.name)),
+      h("div",{class:"end-main"},
+        h("div",{class:"end-head"}, won ? "👑 " : "", head),
+        h("div",{class:"end-sub"}, sub),
+        h("div",{class:"end-score"}, fmt(v.score), h("small",{}," Punkte"), multi ? h("small",{}, ` · Platz ${v.rank} von ${v.of}`) : null),
+        v.best ? h("div",{class:"end-best"}, v.best === 1 ? "Neuer Rekord!" : `Platz ${v.best} der Bestenliste`) : null),
+      h("div",{class:"end-stats"}, stats.map(([l,n])=>h("div",{}, h("b",{}, String(n)), h("span",{}, l)))),
+      h("div",{class:"end-foot"},"Die nächste Runde wird am Beamer gestartet.")));
+    if (!endBuzzed && navigator.vibrate && !opt.demo) navigator.vibrate(won ? [80,60,80,60,320] : tie ? [120,80,120] : [260]);
+    endBuzzed = true;
   }
 
   function buildPad(){
-    dir = null; lastCaught = view.caught; lastTurns = view.turns; guess = null;
+    dir = null; lastCaught = view.hits; lastTurns = view.turns; guess = null;
     const knob = h("div",{class:"knob",style:`--kc:${PCOL[view.k]}`});
     const stick = h("div",{class:"stick",role:"application","aria-label":"Joystick: ziehen oder auf einen Pfeil tippen"},
       ["u","d","l","r"].map(d=>h("i",{class:"arr "+d,"data-d":d})), knob);
-    const f = {who:h("div",{class:"who"}), pts:h("div",{class:"pts"}), lives:h("div",{class:"lives"}), st:h("div",{class:"st"})};
+    const f = {who:h("div",{class:"who"}), pts:h("div",{class:"pts"}), lives:h("div",{class:"lives"}), st:h("div",{class:"st"}), fx:h("div",{class:"fxrow"})};
     const tools = h("div",{class:"tools"},
       opt.demo ? null : h("button",{class:"ghost small",onclick:goFull},"Vollbild"));
     pad = h("div",{class:"pad-root"},
-      h("div",{class:"pad"}, stick, h("div",{class:"info"}, f.who, f.pts, f.lives, f.st, tools), h("div",{class:"turnhint"},"↻ Handy quer halten")));
+      h("div",{class:"pad"}, stick, h("div",{class:"info"}, f.who, f.pts, f.lives, f.st, f.fx, tools), h("div",{class:"turnhint"},"↻ Handy quer halten")));
     pad._f = f;
     // Joystick: Richtung aus dem Winkel zur Mitte, Totzone in der Mitte
     // Schräg (ca. 27° bis 63°, mit Hysterese gegen Flattern) werden beide Richtungen geschickt.
@@ -1045,20 +1503,35 @@ function playerApp(code, opt={}){
     const v = view, f = pad._f;
     f.who.replaceChildren(h("span",{class:"swatch",style:`background:${PCOL[v.k]};color:${PCOL[v.k]}`}), h("span",{}, v.name), h("span",{class:"dot"+(connected?" on":"")}));
     f.pts.textContent = fmt(v.score);
-    f.lives.textContent = hearts(v.lives);
+    if (v.vs){ const t = Math.max(0, v.time); f.lives.textContent = `⏱ ${Math.floor(t/60)}:${String(t%60).padStart(2,"0")} · Platz ${v.rank}`; f.lives.className = "lives vs" + (t <= 10 ? " hot" : ""); }
+    else { f.lives.textContent = hearts(v.lives); f.lives.className = "lives"; }
     let st = "", cls = "st";
-    if (v.phase === "ready"){ st = `LEVEL ${v.level} · GLEICH GEHT'S LOS`; cls += " hot"; }
-    else if (v.phase === "clear"){ st = "GESCHAFFT!"; cls += " hot"; }
-    else if (v.state === "frozen"){ st = v.lives > 0 ? "Eingefroren! Gleich geht's weiter." : "Erwischt. Keine Leben mehr."; cls += " bad"; }
+    if (v.phase === "ready"){ st = v.vs && v.level === 1 ? "VERSUS · GLEICH GEHT'S LOS" : `${v.vs ? v.maze.toUpperCase() : "LEVEL " + v.level} · GLEICH GEHT'S LOS`; cls += " hot"; }
+    else if (v.phase === "clear"){ st = "GESCHAFFT! NÄCHSTES LABYRINTH"; cls += " hot"; }
+    else if (v.phase === "timeup"){ st = "ZEIT! GLEICH KOMMT DIE SIEGEREHRUNG"; cls += " hot"; }
+    else if (v.state === "frozen"){ st = v.knockBy ? `${v.knockBy} hat dir Punkte geklaut!` : v.vs ? "Erwischt! 100 Punkte weg." : v.lives > 0 ? "Eingefroren! Gleich geht's weiter." : "Erwischt. Keine Leben mehr."; cls += " bad"; }
     else if (v.state === "out"){ st = "Raus. Schau den anderen zu!"; cls += " bad"; }
-    else if (v.fright){ st = "ZUCKERRAUSCH! FANG DIE SCHNEEMÄNNER"; cls += " hot"; }
-    else st = `Level ${v.level}`;
+    else if (v.ice){ st = v.iceBy ? `Eisblock von ${v.iceBy}!` : "Eingefroren!"; cls += " bad"; }
+    else if (v.rush){ st = "ZUCKERRAUSCH! RAMM DIE ANDEREN"; cls += " hot"; }
+    else if (v.fright && !v.vs){ st = "ZUCKERRAUSCH! FANG DIE SCHNEEMÄNNER"; cls += " hot"; }
+    else if (v.fright && v.vs){ st = "Jemand ist im Zuckerrausch: Abstand halten!"; cls += " bad"; }
+    else st = v.vs ? v.maze : `Level ${v.level} · ${v.maze}`;
     f.st.className = cls; f.st.textContent = st;
-    if (lastCaught != null && v.caught > lastCaught){
+    // aktive Power-ups mit Restsekunden
+    const chips = [];
+    if (v.rush) chips.push(`🍬 ${v.rush}`);
+    if (v.turbo) chips.push(`⚡ Turbo ${v.turbo}`);
+    if (v.magnet) chips.push(`🧲 Magnet ${v.magnet}`);
+    if (v.snowIce && !v.vs) chips.push("🧊 Schneemänner eingefroren");
+    const chipKey = chips.join("|");
+    if (f.fx._k !== chipKey){ f.fx._k = chipKey; f.fx.replaceChildren(...chips.map(c=>h("span",{class:"chip-fx"}, c))); }
+    if (lastPower != null && chips.length > lastPower && navigator.vibrate && !opt.demo) navigator.vibrate(40);
+    lastPower = chips.length;
+    if (lastCaught != null && v.hits > lastCaught){
       pad.classList.remove("flash"); void pad.offsetWidth; pad.classList.add("flash");
       if (navigator.vibrate && !opt.demo) navigator.vibrate([90,50,160]);
     }
-    lastCaught = v.caught;
+    lastCaught = v.hits;
     // vorgemerkte Abbiegung: Pfeil leuchtet, blinkt bis zur Kreuzung; beim echten Abbiegen kurz vibrieren
     if (guess && (v.nx === guess || Date.now() >= guessUntil)) guess = null;   // Laptop hat's bestätigt (oder Antwort bleibt aus)
     if (!guess) showArrows(v.nx, v.nx && v.dir && v.nx !== v.dir);

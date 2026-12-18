@@ -74,6 +74,48 @@ with sync_playwright() as p:
     check(pg.evaluate("localStorage.getItem('pp-stats')") is None, "Demo schreibt nicht in pp-stats")
     check(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('pp-stats-demo')||'{}')).length") >= 1, "Demo-Tabelle pp-stats-demo gefüllt")
     check(pg.evaluate("localStorage.getItem('pp-host-v1-demo') !== null"), "Demo speichert in pp-host-v1-demo")
+
+    # --- Ansagen: MATCHBALL, COMEBACK!, UNAUFHALTSAM (Serie 3), ZU NULL!, Ergebnis am Handy ---
+    pg.locator(".pos button[data-v='duell']").click(); pg.wait_for_timeout(150)
+    pg.locator(".pos button[data-v='5']").first.click(); pg.wait_for_timeout(150)
+    pg.locator("[data-start]").click(); pg.wait_for_timeout(300)
+    check(wait(pg, "PPEngine.summary(G).phase !== 'countdown'", 8000), "Ansagen: Match läuft")
+    a = pg.evaluate("courtSlotOf('demo-0')"); o = "R" if a == "L" else "L"
+    def goal(me, op, gegen):
+        sc = {a: me, o: op}
+        pg.evaluate("([l, r, g]) => { G.score = {L:l, R:r}; handleEvents([{t:'tor', gegen:g, von:null}]); }", [sc["L"], sc["R"], gegen])
+    for me, op, g in ((0, 1, a), (0, 2, a), (1, 2, o), (2, 2, o), (3, 2, o), (4, 2, o)):
+        goal(me, op, g)
+    calls = pg.evaluate("G.fx.calls.map(c => c.txt + '|' + c.sub)")
+    check(any(c.startswith("MATCHBALL|ANNA") for c in calls), f"MATCHBALL bei 4:2 für Anna ({calls})")
+    pg.wait_for_timeout(1700); pg.screenshot(path=str(SHOTS / "pp_5_matchball.png"))
+    pg.evaluate("S.streak['demo-0'] = 2")
+    win = {a: 5, o: 2}
+    pg.evaluate("([l, r, w]) => { G.score = {L:l, R:r}; G.phase = 'ende'; G.phaseT = 0; G.winner = [w]; G.balls = []; handleEvents([{t:'ende', sieger:[w]}]); }", [win["L"], win["R"], a])
+    calls = pg.evaluate("G.fx.calls.map(c => c.txt)")
+    check(calls == ["COMEBACK!", "UNAUFHALTSAM"], f"Ende: COMEBACK! und UNAUFHALTSAM, MATCHBALL verdrängt ({calls})")
+    pg.wait_for_timeout(900); pg.screenshot(path=str(SHOTS / "pp_6_comeback.png"))
+    t0 = pg.locator(".mini").nth(0).inner_text(); t1 = pg.locator(".mini").nth(1).inner_text()
+    check("SIEG!" in t0 and "COMEBACK!" in t0 and "UNAUFHALTSAM" in t0, "Handy Sieger: SIEG! mit Ansagen")
+    check("VERLOREN" in t1 and "verspielt" in t1, "Handy Verlierer: VERLOREN mit Grund")
+    pg.locator(".mini").nth(0).screenshot(path=str(SHOTS / "pp_7_phone_sieg.png"))
+    pg.locator(".mini").nth(1).screenshot(path=str(SHOTS / "pp_7_phone_niederlage.png"))
+    check(wait(pg, "S.phase==='next'", 8000), "Nach den Ansagen kommt das nächste Match")
+    pg.wait_for_timeout(400)
+    check("letztes match" in pg.locator(".mini").nth(1).inner_text().lower(), "Handy zeigt das letzte Ergebnis weiter")
+    check("null" not in pg.locator(".deck").inner_text() if pg.locator(".deck").count() else True, "Kanalleiste ohne 'null'")
+    pg.locator("[data-skip]").click(); pg.wait_for_timeout(300)
+    check(wait(pg, "PPEngine.summary(G).phase !== 'countdown'", 8000), "Zweites Match läuft")
+    w = pg.evaluate("courtSlotOf('demo-0')")
+    pg.evaluate("([w]) => { G.score = {L: w === 'L' ? 5 : 0, R: w === 'L' ? 0 : 5}; G.phase = 'ende'; G.phaseT = 0; G.winner = [w]; G.balls = []; handleEvents([{t:'ende', sieger:[w]}]); }", [w])
+    check(pg.evaluate("G.fx.calls.map(c => c.txt)") == ["ZU NULL!"], "ZU NULL! bei 5:0")
+    pg.wait_for_timeout(400)
+    check("zu null" in pg.locator(".mini").nth(1).inner_text().lower(), "Verlierer-Handy: Zu null verloren")
+    # gemeinsamer Stumm-Schalter sa-sound
+    pg.evaluate("localStorage.setItem('sa-sound','off')")
+    check(pg.evaluate("soundOn()") is False, "sa-sound=off schaltet Pixelpuck stumm")
+    pg.evaluate("setSound(true)")
+    check(pg.evaluate("localStorage.getItem('sa-sound')") == "on" and pg.evaluate("soundOn()"), "Ton-Schalter schreibt sa-sound")
     b.close()
 
 print("\n" + ("ALLES OK" if not errors else f"{len(errors)} FEHLER:\n  " + "\n  ".join(errors)))

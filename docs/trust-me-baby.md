@@ -1,6 +1,6 @@
 # Trust Me Baby! – Übergabe
 
-Stand: 8. Dezember 2026 · Prototyp v0.2 (mit Demo-Modus)
+Stand: 16. Dezember 2026 · v0.3 (Spielende mit Siegerehrung, Duell zu zweit, 111 Begriffe)
 
 Eine Web-App für den Weihnachts-Spieleabend. Ein Laptop hängt am Beamer und ist die Spielzentrale, jede Person spielt mit dem eigenen Handy. Die Handys treten per QR-Code bei. Es muss nichts installiert werden, alles läuft im Browser.
 
@@ -41,6 +41,18 @@ Ein Bluffspiel nach dem Prinzip von „Nobody is perfect“ bzw. „Balderdash�
 
 Die Lobby zeigt vor dem ersten Start eine Kurzregel („So geht's“, drei Schritte plus Punkte), unter dem QR-Code den Code und die Beitrittsadresse zum Abtippen. Eine Ansage-Karte gibt es nur zum Rundenstart („Anna liest vor“), nicht bei Abstimmung und Auflösung. „Pause“ (oben) führt zurück in die Lobby mit Zwischenstand nach Punkten; mitten in einer Runde nur nach Rückfrage, weil die Runde dann ohne Punkte abgebrochen wird. „Zur Startseite“ führt zur Spieleauswahl.
 
+### Spiellänge, Finalrunde und Siegerehrung (seit v0.3)
+
+- **Lobby → Spiellänge:** „1× / 2× / 3× vorlesen“ (Runden = n × Personen beim Start), „10 / 15 / 20 Punkte“ (wer nach einer Auflösung das Ziel erreicht, beendet das Spiel) oder „Endlos“ (wie früher; alte Spielstände starten so). Häkchen „Letzte Runde mit doppelten Punkten“.
+- **Finalrunde:** große Ansage „Finalrunde! Doppelte Punkte!“, gelbes Schild in der Werkzeugleiste und auf den Handys, alle Punkte ×2.
+- **Siegerehrung:** Nach der letzten Auflösung „Zur Siegerehrung“. Am Beamer läuft „Siegerehrung.exe“: Fortschrittsbalken, dann steigt das Podest (3., 2., 1.), Konfetti, Sieger-Zeile, Titel, weitere Plätze. Die Handys zeigen erst „Trommelwirbel“ und nach der Show das Ergebnis: Platz 1 als Glückwunsch-Fenster mit Konfetti, Mittelfeld als Windows-Fehlermeldung, letzter Platz als Bluescreen.
+- **Titel:** 🤥 Bester Lügner (meiste Stimmen auf Erfundenes), 🔍 Spürnase (am häufigsten die Wahrheit erkannt), 🐑 Leichtgläubig (am häufigsten reingefallen), 🎭 Pokerface (beim Vorlesen hat niemand die Wahrheit gefunden).
+- „Spiel beenden“ (Werkzeugleiste, nach einer Auflösung) springt vorzeitig zur Siegerehrung. „Neues Spiel mit denselben Leuten“ setzt Punkte zurück, gespielte Begriffe bleiben gesperrt.
+
+### Duell zu zweit
+
+Sind beim Rundenstart genau zwei Personen verbunden, wird die Runde als Duell gespielt: Die Vorleserin sieht die Wahrheit und erfindet **einen** Bluff. Dazu mischt das Spiel zwei **Lockvögel**, echte Erklärungen anderer Begriffe mit möglichst gleichem Fragenanfang. Die Vorleserin liest alle vier vor, die andere Person tippt die Farbe. Punkte: +2 fürs richtige Raten, +2 für die Vorleserin, wenn ihr Bluff gewählt wird, +1, wenn es ein Lockvogel war. Die Rollen wechseln jede Runde. Demo zu zweit: `index.html?demo=2`.
+
 ### Punkte
 
 | Wer | Wofür | Punkte |
@@ -51,7 +63,7 @@ Die Lobby zeigt vor dem ersten Start eine Kurzregel („So geht's“, drei Schri
 
 ### Rahmen
 
-- 3 bis 10 Personen (`MIN_PLAYERS = 3`, 10 Farben/Buchstaben vorhanden).
+- 2 bis 10 Personen (`MIN_PLAYERS = 2`, zu zweit als Duell; 10 Farben/Buchstaben vorhanden).
 - Bis zu 100 Runden, verteilt über mehrere Tage. Der Spielstand bleibt auf dem Laptop gespeichert, Begriffe wiederholen sich nicht.
 - Zielgruppe: Erwachsene.
 
@@ -74,13 +86,13 @@ Die Lobby zeigt vor dem ersten Start eine Kurzregel („So geht's“, drei Schri
 
 ### Aktueller Stand
 
-21 Testbegriffe in `terms.js`. Jeder Eintrag:
+172 Begriffe in `terms.js`, alle mit Quelle. Jeder Eintrag:
 
 ```js
 {"id":"e1", "cat":"Ereignis", "q":"Was geschah am 17. Oktober 1814 in London?", "a":"In einer Brauerei platzte …", "src":"https://en.wikipedia.org/wiki/London_Beer_Flood"}
 ```
 
-`id` muss eindeutig sein und darf nie geändert werden, darüber merkt sich das Spiel, was schon dran war. Präfixe: `w` Wort, `g` Geschichte, `e` Ereignis, `b` Brauch, `p` Beruf, `f` Fachbegriff, `x` Erfindung. Die Datei ist in JSON-Schreibweise gehalten, damit `python3 tests/check_terms.py` sie prüfen kann. 20 von 21 Begriffen haben eine Quelle, offen ist `b1` (Treppefegen).
+`id` muss eindeutig sein und darf nie geändert werden, darüber merkt sich das Spiel, was schon dran war. Präfixe: `w` Wort, `g` Geschichte, `e` Ereignis, `b` Brauch, `p` Beruf, `f` Fachbegriff, `x` Erfindung. Die Datei ist in JSON-Schreibweise gehalten, damit `python3 tests/check_terms.py` sie prüfen kann. Alle Begriffe haben eine Quelle (`--strict` läuft durch).
 
 ### Ziel
 
@@ -269,7 +281,7 @@ Die Datei muss `index.html` heißen bleiben oder der QR-Link muss passen. `joinU
 | Netzwerke ohne Direktverbindung | Kein Thema mehr: alles läuft über den Relay-Server, auch im Mobilfunk. | – |
 | Laptop ist alleiniger Speicher | Spielstand liegt nur im Browser des Laptops (localStorage). Anderer Browser oder gelöschte Daten = Spielstand weg. | Optional Export/Import als JSON-Datei. |
 | Handy im Standby | iOS trennt die Verbindung, wenn das Handy gesperrt wird. Die App verbindet sich beim Entsperren neu, die Person ist nach 9 s ohne Ping „offline“. | Testen, ggf. Hinweis „Bildschirm anlassen“ in der Lobby. |
-| Nur 21 Begriffe | Für einen Abend zu wenig. | 500 Begriffe erstellen (Abschnitt 4). |
+| 172 Begriffe | Reicht für mehrere Spiele, aber nicht für 100 Runden. | Weiter Richtung 500 (Abschnitt 4). |
 | Spielerverwaltung | Laptop kann niemanden entfernen oder umbenennen, Namen sind nicht eindeutig. | Kleine Verwaltung in der Lobby. |
 | Gleiche Bluffs | Zwei identische Bluffs oder ein Bluff, der die Wahrheit trifft, werden nicht erkannt. | Vor dem Mischen prüfen und zusammenfassen. |
 | Plan B ohne Beamer | Nicht gebaut. | Siehe Abschnitt 3. |

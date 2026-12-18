@@ -2,6 +2,7 @@
 
 Startet einen lokalen Server, öffnet den Laptop und drei Handy-Tabs, spielt eine
 Runde und prüft Ablauf, Timer und das Fortsetzen des Spielstands.
+Danach ein Duell zu zweit (Laptop + 2 Handy-Tabs) bis zur Siegerehrung.
 
     pip install playwright && playwright install chromium
     python3 tests/e2e_tabs.py
@@ -97,7 +98,62 @@ def main():
             host.click('button:has-text("Nächste Runde")')
             host.wait_for_selector("text=Runde 2")
             host.reload()
-            assert "weiterspielen" in host.inner_text(".tile.live .actions").lower(), "Spielstand wurde nicht gespeichert"
+            assert "weiterspielen" in host.inner_text(".tile[data-game=tmb] .actions").lower(), "Spielstand wurde nicht gespeichert"
+
+            # --- Duell zu zweit, eigener Browser-Kontext (eigener Speicher) ---
+            ctx2 = browser.new_context(viewport={"width": 1440, "height": 900})
+            route_offline(ctx2)
+
+            def page2(url, phone=False):
+                x = ctx2.new_page()
+                if phone:
+                    x.set_viewport_size({"width": 390, "height": 844})
+                x.on("pageerror", lambda e: errors.append(str(e)))
+                x.goto(url)
+                return x
+
+            host = page2(BASE + "?local=1")
+            host.click('.tile button:has-text("Spiel öffnen")')
+            code = host.inner_text(".code").strip()
+            duo = []
+            for name in ["Anna", "Ben"]:
+                ph = page2(f"{BASE}?join={code}&local=1", phone=True)
+                ph.fill("input", name)
+                ph.click("text=Beitreten")
+                duo.append(ph)
+            host.wait_for_selector("text=2 von 2 verbunden")
+            host.click('.seg button:has-text("1× vorlesen")')
+            host.click('button:has-text("Duell starten")')
+            for rnd in (1, 2):
+                time.sleep(1)
+                rd = [ph for ph in duo if ph.query_selector("textarea")]
+                assert len(rd) == 1, "Im Duell schreibt genau eine Person (die Vorleserin)"
+                rd = rd[0]
+                gs = [ph for ph in duo if ph is not rd][0]
+                assert "nur für dich" in rd.inner_text("body").lower()
+                assert "erfindet gerade einen Bluff" in gs.inner_text("body")
+                rd.fill("textarea", f"Duell-Bluff {rnd}.")
+                rd.click("text=Antwort abschicken")
+                host.wait_for_selector(".ctile")
+                assert len(host.query_selector_all(".ctile")) == 4, "Wahrheit + Bluff + 2 Lockvögel"
+                rd.wait_for_selector("text=Lies alle Antworten vor")
+                assert f"Duell-Bluff {rnd}." in rd.inner_text("body")
+                gs.wait_for_selector(".vote.colors button")
+                assert "Duell-Bluff" not in gs.inner_text("body"), "Ratende sieht keine Texte"
+                if rnd == 1:
+                    gs.screenshot(path=str(SHOTS / "tabs_duel_phone_vote.png"))
+                gs.query_selector_all(".vote button:not([disabled])")[0].click()
+                host.wait_for_selector('button:has-text("Nächste Runde"), button:has-text("Zur Siegerehrung")')
+                if rnd == 1:
+                    host.click('button:has-text("Nächste Runde")')
+            host.click('button:has-text("Zur Siegerehrung")')
+            host.wait_for_selector(".podium")
+            time.sleep(7)
+            host.screenshot(path=str(SHOTS / "tabs_duel_final.png"))
+            texts = [ph.inner_text("body") for ph in duo]
+            assert any("gewonnen" in t.lower() or "Geteilter Sieg" in t for t in texts), "Ein Handy zeigt den Sieg"
+            for i, ph in enumerate(duo):
+                ph.screenshot(path=str(SHOTS / f"tabs_duel_phone_final_{i + 1}.png"))
             browser.close()
     finally:
         srv.terminate()

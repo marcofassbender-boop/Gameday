@@ -8,6 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
+<script src="party-fx.js"></script>
 <style>
 :root{
   --bg:#1a0b17; --bg2:#241020; --card:#220d1d; --line:#5a2a4e;
@@ -177,6 +179,44 @@ kbd{font-family:var(--sans);font-size:.8em;opacity:.7;margin-left:6px}
 .mini .wait .sub{font-size:13px}
 .mini .wait .count{font-size:60px}
 .mini .lockmsg{font-size:12px;min-height:16px}
+/* ---------- Serien, Trostpunkt, Tauziehen ---------- */
+.fx-layer{position:fixed;left:0;top:0;bottom:0;right:620px;pointer-events:none;z-index:60}
+.score .pfx-flame{margin-left:6px;font-size:.85em}
+.fire{display:inline-block;background:linear-gradient(90deg,#ff4f1f,#ffb02e);color:#2a0a00;border-radius:6px;padding:2px 10px;font-weight:800;letter-spacing:.06em;margin-left:10px}
+.second{font-family:var(--display);text-align:center;font-size:clamp(24px,2.4vw,40px);color:#cfd8e3;margin-top:6px;overflow-wrap:anywhere}
+.window{text-align:center;font-size:clamp(20px,1.8vw,30px);color:var(--ok);font-weight:700}
+.stage.solo{grid-template-columns:minmax(0,1fr)}
+.tug{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);gap:18px;align-items:center;margin:6px 0 18px}
+.tug .tside{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tug .tside.r{align-items:flex-end;text-align:right}
+.tug .tname{font-family:var(--display);font-size:clamp(26px,2.6vw,46px);font-weight:800;overflow-wrap:anywhere;line-height:1.05}
+.tug .tside.l .tname{color:var(--red)}
+.tug .tside.r .tname{color:#5cf2e0}
+.tug .wins{display:flex;gap:6px}
+.tug .wins i{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;opacity:.5}
+.tug .wins i.on{background:currentColor;opacity:1}
+.tug .tside.l .wins{color:var(--red)} .tug .tside.r .wins{color:#5cf2e0}
+.track{position:relative;height:72px;border-radius:12px;background:linear-gradient(90deg,rgba(255,79,168,.35) 0 12.5%,transparent 12.5% 87.5%,rgba(92,242,224,.35) 87.5%);box-shadow:inset 0 0 0 2px var(--line)}
+.track .rope{position:absolute;left:2%;right:2%;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:repeating-linear-gradient(60deg,#c9925a 0 8px,#8a5a2e 8px 16px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.track .tick{position:absolute;top:14px;bottom:14px;width:2px;background:rgba(255,255,255,.18)}
+.track .tick.mid{background:rgba(255,255,255,.55);top:6px;bottom:6px}
+.track .knot{position:absolute;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px #1a0b17,0 0 24px rgba(255,216,74,.7);display:grid;place-items:center;font-size:24px;transition:left .7s cubic-bezier(.3,1.5,.5,1)}
+.track .goal{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--display);font-size:13px;letter-spacing:.1em;opacity:.8}
+.track .goal.l{left:8px;color:var(--red)} .track .goal.r{right:8px;color:#5cf2e0}
+.tug.small{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);gap:6px;margin:4px 0 6px}
+.tug.small .tname{font-size:14px}
+.tug.small .wins i{width:9px;height:9px;border-width:1px}
+.tug.small .track{height:30px}
+.tug.small .track .knot{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:11px;box-shadow:0 0 0 2px #1a0b17}
+.tug.small .track .goal{display:none}
+.tug.small .track .rope{height:4px;margin-top:-2px}
+.roundwin{font-family:var(--display);text-align:center;font-size:clamp(50px,7vw,120px);line-height:1.05;margin-top:3vh;overflow-wrap:anywhere}
+.roundwin b{color:var(--gold)}
+.mini .pfx-result{padding:14px 8px}
+.mini .pfx-result .pfx-r-t{font-size:30px}
+.mini .pfx-result .pfx-r-l{font-size:13px}
+.mini .second{font-size:16px}
+@media (max-width:1400px){ .fx-layer{right:0} }
 @media (max-width:1400px){ .demo{grid-template-columns:1fr} .demo-side{height:auto;position:static;border-left:0;border-top:1px solid var(--line)} .mini{height:560px} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -188,7 +228,7 @@ kbd{font-family:var(--sans);font-size:.8em;opacity:.7;margin-left:6px}
 .pad button,.seg button{text-transform:none}
 .seg button{font-family:"Press Start 2P",ui-monospace,monospace!important;font-weight:400!important;font-size:12px;letter-spacing:0;white-space:nowrap;padding:10px 12px}
 /* Zahlen in Press Start 2P: in Pixelify sieht die 5 aus wie ein S */
-.task,.disp,.cd,.big-count,.lvl-big,.wait .count,.pad button,.num,.score b,.lvl-ex,.steps .chip,.result-sub b{font-family:"Press Start 2P",ui-monospace,monospace!important;font-weight:400!important;letter-spacing:0}
+.task,.disp,.cd,.big-count,.lvl-big,.wait .count,.pad button,.num,.score b,.lvl-ex,.steps .chip,.result-sub b,.pfx-hp-val{font-family:"Press Start 2P",ui-monospace,monospace!important;font-weight:400!important;letter-spacing:0}
 .taskwrap{container-type:inline-size;width:100%}
 .task{white-space:nowrap;line-height:1.3;font-size:min(var(--max,120px), calc(96cqi / var(--n,10)))}
 .task.stacked{--max:84px}
@@ -228,6 +268,10 @@ kbd{font-family:var(--sans);font-size:.8em;opacity:.7;margin-left:6px}
    Wer zuerst die richtige Zahl schickt, bekommt die Punkte (= Level).
    Fünf Level, von 7 × 6 bis zu verketteten Gleichungen mit x, y, z.
    Falsch getippt: 2 Sekunden Sperre, dann darf man nochmal.
+   Serie: ab 3 gewonnenen Aufgaben in Folge ×2 („ON FIRE“). Trostpunkt: wer als
+   Zweite/r richtig liegt (Zeitfenster SECOND_MS), bekommt 1 Punkt.
+   Modus „Tauziehen“: zwei Personen, jede schnellste Lösung zieht das Seil ein Feld
+   zu sich (ON FIRE: zwei Felder). Wer das Ende erreicht, gewinnt die Runde, Best of 3.
    ===================================================================== */
 const PREFIX = "blitzrechner-xmas-";
 const STORE = "br-host-v1";
@@ -236,6 +280,11 @@ const READY_MS = 3000;      // 3 – 2 – 1 vor jeder Aufgabe
 const RESULT_MS = 5000;     // Auflösung, dann geht's von selbst weiter
 const LEVEL_MS = 5000;      // Level-Vorstellung
 const MAXLEN = 6;           // Ziffern auf dem Handy
+const SECOND_MS = 3000;     // nach der ersten richtigen Lösung: so lange gibt's noch den Trostpunkt
+const FIRE_AT = 3;          // ab so vielen Siegen in Folge: Punkte ×2
+const TUG_STEPS = 4;        // Tauziehen: Felder bis zum Ende
+const TUG_RESULT_MS = 2600, ROUND_MS = 4500, TUG_WINS = 2;
+const OVER_SHOW = 4800, TUG_HOLD = 2200;   // so lange zeigen die Handys „Schau auf den Beamer“
 
 const LEVELS = [null,
   {n:1, name:"Aufwärmen",      secs:15, desc:"Einmaleins, Plus und Minus bis 150, einfaches Teilen", ex:"7 × 6   ·   110 − 15"},
@@ -284,7 +333,7 @@ const plural = (n, one, many) => `${n} ${n===1?one:many}`;
 const secStr = ms => (ms/1000).toFixed(1).replace(".", ",") + " s";
 function scoreList(scores, meName){
   return h("div",{}, scores.map(s=>h("div",{class:"score"+(meName && s.name===meName ? " me" : "")},
-    h("span",{}, `${s.rank}. ${s.name}`), h("b",{}, s.pts))));
+    h("span",{}, `${s.rank}. ${s.name}`, PartyFX.flame(s.streak)), h("b",{}, s.pts))));
 }
 
 /* Countdown: Elemente mit data-end (lokale Zeit in ms) werden laufend aktualisiert */
@@ -293,7 +342,12 @@ setInterval(() => {
   document.querySelectorAll("[data-end]").forEach(el => {
     const end = +el.dataset.end, total = +el.dataset.total || 1, left = Math.max(0, end - now);
     if (el.classList.contains("bar")) { const i = el.firstChild; if (i) i.style.width = (100*left/total).toFixed(1) + "%"; }
-    else { el.textContent = Math.max(el.dataset.min ? +el.dataset.min : 0, Math.ceil(left/1000)); el.classList.toggle("low", left <= 5000 && !el.dataset.quiet); }
+    else {
+      const sec = Math.max(el.dataset.min ? +el.dataset.min : 0, Math.ceil(left/1000));
+      if (el.dataset.sfx && el.textContent !== String(sec) && left > 0)
+        el.dataset.sfx === "count" ? PartyFX.play("countdown") : sec <= 5 && PartyFX.play("tick");   // nur Beamer
+      el.textContent = sec; el.classList.toggle("low", left <= 5000 && !el.dataset.quiet);
+    }
   });
 }, 100);
 
@@ -450,7 +504,8 @@ function hostHome(){
             ? [h("button",{onclick:()=>hostStart(saved)},"Weiterspielen"),
                h("button",{class:"ghost",onclick:()=>{ if(confirm("Neues Spiel starten? Der alte Spielstand wird gelöscht.")) hostStart(null); }},"Neues Spiel")]
             : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
-          h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys"))
+          h("button",{class:"ghost",onclick:()=>startDemo(4)},"Demo ohne Handys"),
+          h("button",{class:"ghost",onclick:()=>startDemo(2)},"Demo zu zweit"))
       )
     )
   ))));
@@ -459,11 +514,13 @@ function hostHome(){
 function hostStart(saved){
   S = saved || { code:newCode(), players:[], phase:"lobby", levels:[1,2,3,4,5], per:4, tempo:1,
                  plan:[], idx:0, cur:null, scores:{}, log:[], used:[], hold:false };
+  if (!S.mode) S.mode = "classic";              // ältere Stände: Alle gegen alle
+  if (!S.streak) S.streak = {};
   links = {}; seen = {};
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
   if (!ticking){ ticking = true; setInterval(presenceTick, 2000); }
-  arm(); save(); renderHost();
+  arm(); save(); lastFx = fxKey(); renderHost();
 }
 let takenTries = 0, graced = false;
 function openTransport(){
@@ -512,8 +569,9 @@ function onHostMsg(pid, msg, reply){
   else if (msg.t === "try" && S.phase === "task"){
     const c = S.cur, now = Date.now();
     const digits = String(msg.n ?? "").replace(/\D/g,"").slice(0, MAXLEN);
-    if (digits && (c.lock[pid]||0) <= now){
-      if (+digits === c.task.ans){ finish(pid, now); all = true; }
+    const done = c.winner === pid || c.second === pid;
+    if (digits && (c.lock[pid]||0) <= now && !done && fighter(pid)){
+      if (+digits === c.task.ans){ gotRight(pid, now); all = true; }
       else { c.wrong[pid] = (c.wrong[pid]||0) + 1; c.lock[pid] = now + LOCK_MS; }
       changed = true;
     }
@@ -523,33 +581,85 @@ function onHostMsg(pid, msg, reply){
 }
 
 /* --- Spielablauf --- */
+const isTug = () => S.mode === "tug" && S.tug && Array.isArray(S.tug.duel);
+const fighter = pid => !isTug() || S.tug.duel.includes(pid);
+const mult = st => st >= FIRE_AT ? 2 : 1;
 function startGame(){
   const lv = S.levels.slice().sort();
-  if (S.players.length < 1 || !lv.length) return;
+  if (S.players.length < (S.mode === "tug" ? 2 : 1) || !lv.length) return;
   S.plan = lv.flatMap(l => Array(S.per).fill(l));
-  S.idx = 0; S.scores = {}; S.log = []; S.used = []; S.hold = false;
+  S.idx = 0; S.scores = {}; S.log = []; S.used = []; S.hold = false; S.streak = {}; S.overAt = 0; S.tug = null;
   S.players.forEach(p=>S.scores[p.id]=0);
+  if (S.mode === "tug"){
+    // Tauziehen: die ersten beiden der Liste ziehen, alle anderen schauen zu
+    const duel = S.players.slice(0,2).map(p=>p.id);
+    S.tug = {duel, pos:0, wins:{[duel[0]]:0, [duel[1]]:0}, round:1, n:0, last:null};
+    S.plan = [];
+  }
   prepare();
   save(); renderHost(); broadcast();
 }
+function tugLevel(){                        // Tauziehen: jede Runde leicht anfangen, alle 3 Aufgaben ein Level schwerer
+  const L = S.levels.slice().sort();
+  return L[Math.min(L.length - 1, Math.floor(S.tug.n / 3))];
+}
 function prepare(){                         // nächste Aufgabe vorbereiten, bei neuem Level erst vorstellen
+  if (isTug()){
+    const lvl = tugLevel();
+    S.cur = { lvl, no:S.tug.n + 1, of:0, task:makeTask(lvl, S.used), wrong:{}, lock:{}, winner:null, second:null, ms:0, t0:0, t1:0 };
+    if (S.used.length > 400) S.used = S.used.slice(-200);
+    phaseTo("ready", READY_MS); return;
+  }
   const lvl = S.plan[S.idx];
   const before = S.plan.slice(0, S.idx).filter(l=>l===lvl).length;
   S.cur = { lvl, no:before+1, of:S.plan.filter(l=>l===lvl).length, task:makeTask(lvl, S.used),
-            wrong:{}, lock:{}, winner:null, ms:0, t0:0, t1:0 };
+            wrong:{}, lock:{}, winner:null, second:null, ms:0, t0:0, t1:0 };
   if (S.used.length > 400) S.used = S.used.slice(-200);
   phaseTo(before === 0 ? "level" : "ready", before === 0 ? LEVEL_MS : READY_MS);
 }
 function phaseTo(ph, ms){ S.phase = ph; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + ms; arm(); }
-function finish(pid, now){
+/* Richtige Lösung: die erste holt Level-Punkte (×2 ab 3 in Folge), die zweite 1 Trostpunkt */
+function gotRight(pid, now){
   const c = S.cur;
-  c.winner = pid || null;
-  if (pid){ c.ms = now - c.t0; S.scores[pid] = (S.scores[pid]||0) + c.lvl; }
-  S.log.push({lvl:c.lvl, text:c.task.lines.join(" · ") + " " + c.task.ask, ans:c.task.ans, winner:c.winner, ms:c.ms});
-  phaseTo("result", RESULT_MS);
+  if (!c.winner){
+    c.winner = pid; c.ms = now - c.t0;
+    for (const p of S.players) if (p.id !== pid) S.streak[p.id] = 0;
+    const st = S.streak[pid] = (S.streak[pid]||0) + 1;
+    c.streak = st; c.mult = mult(st);
+    if (isTug()){
+      c.pull = c.mult;                               // ON FIRE: zwei Felder
+      S.tug.pos = Math.max(-TUG_STEPS, Math.min(TUG_STEPS, S.tug.pos + (pid === S.tug.duel[0] ? -1 : 1) * c.pull));
+      S.scores[pid] = (S.scores[pid]||0) + 1;
+      return finish();
+    }
+    c.pts = c.lvl * c.mult; S.scores[pid] = (S.scores[pid]||0) + c.pts;
+    // Gibt es noch jemanden, der den Trostpunkt holen kann? Sonst gleich auflösen.
+    if (!S.players.some(p => p.id !== pid && online(p.id))) return finish();
+    c.t1 = Math.min(c.t1, now + SECOND_MS); arm();
+  } else if (!c.second && pid !== c.winner){
+    c.second = pid; S.scores[pid] = (S.scores[pid]||0) + 1;
+    finish();
+  }
+}
+function finish(){
+  const c = S.cur;
+  S.log.push({lvl:c.lvl, text:c.task.lines.join(" · ") + " " + c.task.ask, ans:c.task.ans, winner:c.winner, ms:c.ms, pts:c.pts||0, second:c.second||null});
+  phaseTo("result", isTug() ? TUG_RESULT_MS : RESULT_MS);
 }
 function next(){
   S.hold = false;
+  if (isTug()){
+    const t = S.tug;
+    if (S.phase === "round"){ t.round++; t.pos = 0; t.n = 0; S.streak = {}; prepare(); return; }
+    S.idx++; t.n++;
+    if (Math.abs(t.pos) >= TUG_STEPS){
+      const w = t.pos < 0 ? t.duel[0] : t.duel[1];
+      t.wins[w]++; t.last = w;
+      if (t.wins[w] >= TUG_WINS){ S.phase = "over"; S.overAt = 0; arm(); return; }
+      S.phase = "round"; S.cur.t0 = Date.now(); S.cur.t1 = S.cur.t0 + ROUND_MS; arm(); return;
+    }
+    prepare(); return;
+  }
   S.idx++;
   if (S.idx >= S.plan.length){ S.phase = "over"; S.cur = null; arm(); return; }
   prepare();
@@ -557,21 +667,21 @@ function next(){
 /* Zeitsteuerung: ein Timer, der zur aktuellen Phase passt (auch nach Neuladen) */
 function arm(){
   clearTimeout(timer); timer = null;
-  if (!S || !S.cur || !["level","ready","task","result"].includes(S.phase)) return;
+  if (!S || !S.cur || !["level","ready","task","result","round"].includes(S.phase)) return;
   if (S.phase === "result" && S.hold) return;
   timer = setTimeout(() => {
     if (S.phase === "level") phaseTo("ready", READY_MS);
     else if (S.phase === "ready") phaseTo("task", secsFor(S.cur.lvl, S.tempo)*1000);
     else if (S.phase === "task") finish(null);
-    else if (S.phase === "result") next();
+    else if (S.phase === "result" || S.phase === "round") next();
     save(); renderHost(); broadcast();
   }, Math.max(0, S.cur.t1 - Date.now()));
 }
-function toLobby(){ S.phase = "lobby"; S.cur = null; S.scores = {}; S.plan = []; S.idx = 0; S.hold = false; arm(); save(); renderHost(); broadcast(); }
+function toLobby(){ S.phase = "lobby"; S.cur = null; S.scores = {}; S.plan = []; S.idx = 0; S.hold = false; S.tug = null; S.overAt = 0; arm(); save(); renderHost(); broadcast(); }
 function act(fn){ return () => { fn(); save(); renderHost(); broadcast(); }; }
 
 function scoreboard(){
-  const list = S.players.map(p=>({name:p.name, id:p.id, pts:S.scores[p.id]||0})).sort((a,b)=>b.pts-a.pts);
+  const list = S.players.map(p=>({name:p.name, id:p.id, pts:S.scores[p.id]||0, streak:(S.streak||{})[p.id]||0})).sort((a,b)=>b.pts-a.pts);
   list.forEach((s,k) => s.rank = k && s.pts === list[k-1].pts ? list[k-1].rank : k+1);
   return list;
 }
@@ -582,26 +692,38 @@ function viewFor(pid){
   if (!me) return S.phase === "over" ? {screen:"late"} : {screen:"join"};
   const base = {name:me.name};
   const sb = scoreboard(), mine = sb.find(s=>s.id===pid);
-  const scores = sb.map(({name,pts,rank})=>({name,pts,rank}));
-  if (S.phase === "lobby") return {...base, screen:"lobby", count:S.players.length};
-  if (S.phase === "over") return {...base, screen:"over", scores};
+  const scores = sb.map(({name,pts,rank,streak})=>({name,pts,rank,streak}));
+  if (S.phase === "lobby") return {...base, screen:"lobby", count:S.players.length, mode:S.mode};
+  const tug = isTug() ? tugView(pid) : null;
+  if (S.phase === "over"){
+    const show = tug ? TUG_HOLD : OVER_SHOW;
+    return {...base, screen:"over", scores, tug, at:S.overAt||0, hold: S.overAt ? Math.max(0, S.overAt + show - Date.now()) : show};
+  }
   const c = S.cur, L = LEVELS[c.lvl];
   const v = {...base, screen:"game", phase:S.phase, lvl:c.lvl, lvlName:L.name, no:c.no, of:c.of,
-    idx:S.idx+1, total:S.plan.length, pts:mine.pts, rank:mine.rank, players:sb.length,
+    idx:S.idx+1, total:S.plan.length, pts:mine.pts, rank:mine.rank, players:sb.length, streak:mine.streak, tug,
     left:Math.max(0, c.t1 - Date.now()), dur:c.t1 - c.t0};
+  if (S.phase === "round") return v;
   if (S.phase === "level"){ v.desc = L.desc; v.secs = secsFor(c.lvl, S.tempo); return v; }
   if (S.phase === "ready") v.secs = secsFor(c.lvl, S.tempo);
   if (S.phase === "task"){
     v.task = {lines:c.task.lines, ask:c.task.ask};
     v.tries = c.wrong[pid] || 0;
     v.lockLeft = Math.max(0, (c.lock[pid]||0) - Date.now());
+    if (c.winner){ v.first = nameOf(c.winner); v.solvedFirst = c.winner === pid; v.pts1 = c.pts; }
   }
   if (S.phase === "result"){
     v.task = c.task; v.winner = c.winner ? nameOf(c.winner) : null; v.me = c.winner === pid;
-    v.ms = c.ms; v.hold = S.hold; v.scores = scores.slice(0, 5); v.next = upcoming();
+    v.second = c.second ? nameOf(c.second) : null; v.meSecond = c.second === pid; v.gain = c.pts || c.lvl; v.mult = c.mult || 1; v.cstreak = c.streak || 0; v.pull = c.pull || 0;
+    v.ms = c.ms; v.hold = S.hold; v.scores = scores.slice(0, 5); v.next = tug ? null : upcoming();
     if (mine.rank > 5 || !v.scores.some(s=>s.name===me.name)) v.scores.push({name:me.name, pts:mine.pts, rank:mine.rank});
   }
   return v;
+}
+function tugView(pid){
+  const t = S.tug;
+  return {names:t.duel.map(nameOf), me:t.duel.indexOf(pid), pos:t.pos, steps:TUG_STEPS, wins:t.duel.map(id => t.wins[id]||0), round:t.round,
+          last:t.last ? nameOf(t.last) : null, winner: Object.keys(t.wins).find(id => t.wins[id] >= TUG_WINS) ? nameOf(Object.keys(t.wins).find(id => t.wins[id] >= TUG_WINS)) : null};
 }
 function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)}); }
 function broadcast(){ for (const pid of Object.keys(links)) sendView(pid); }
@@ -613,14 +735,48 @@ function renderHost(){
     h("div",{class:"brand"},"Blitz", h("span",{},"rechner")),
     h("div",{class:"row"},
       h("span",{class:"chip"},`Code ${S.code}`),
+      PartyFX.muteButton(),
       S.phase !== "lobby" ? h("button",{class:"ghost",onclick:()=>{ if(confirm("Zurück in die Lobby? Das laufende Spiel wird abgebrochen.")) toLobby(); }},"Lobby") : null,
       h("button",{class:"ghost",onclick:()=>location.reload()},"Menü")
     )
   );
   const body = S.phase === "lobby" ? hostLobby() : S.phase === "over" ? hostOver()
-    : S.phase === "level" ? hostLevel() : hostTask();
+    : S.phase === "level" ? hostLevel() : S.phase === "round" ? hostRound() : hostTask();
   // Statuszeile nur in der Lobby, im Spiel zeigt die Bühne selbst, was los ist
   hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, S.phase === "lobby" ? nowLine() : null, body)));
+  hostFx();
+}
+
+/* --- Töne und Effekte am Beamer: einmal pro Spielmoment --- */
+let lastFx = "", fxLayer = null;
+const fxIn = () => DEMO ? fxLayer : undefined;
+function fxKey(){ return S ? [S.phase, S.idx, S.tug ? S.tug.round : "", S.cur && S.cur.winner ? "w" : "", S.overAt ? "o" : ""].join("|") : ""; }
+function hostFx(){
+  const key = fxKey();
+  if (key === lastFx) return;
+  lastFx = key;
+  const c = S.cur, FX = PartyFX;
+  if (S.phase === "ready") FX.play("countdown");
+  else if (S.phase === "task" && !c.winner) FX.play("countdown", true);
+  else if (S.phase === "task" && c.winner) FX.play("coin");                       // erste Lösung, Fenster für Platz 2 läuft
+  else if (S.phase === "result" && c){
+    if (!c.winner){ FX.play("buzzer"); return; }
+    if (isTug()){ FX.play("whoosh"); FX.shake(hostRoot, c.pull > 1 ? 1.2 : .6); }
+    else if (!S.players.some(p => p.id !== c.winner && online(p.id))) FX.play("coin");
+    else if (c.second) FX.play("correct");
+    if (c.streak >= FIRE_AT){
+      setTimeout(() => FX.play("streak", c.streak), 250);
+      if (c.streak === FIRE_AT || c.streak % 3 === 0)
+        FX.banner(isTug() ? "DOPPELZUG!" : "ON FIRE!", {tone:"hot", sub:`${nameOf(c.winner)}: ${c.streak} in Folge · ` + (isTug() ? "zieht 2 Felder" : "Punkte ×2"), within:fxIn(), ms:2000});
+    }
+  }
+  else if (S.phase === "round"){
+    FX.play("streak", 3);
+    FX.banner(`RUNDE AN ${nameOf(S.tug.last).toUpperCase()}!`, {tone:"cool", size:"clamp(44px,7vw,120px)", within:fxIn(), ms:2200});
+  }
+  else if (S.phase === "over" && isTug()){
+    FX.play("win"); FX.confetti({within:fxIn()});
+  }
 }
 
 function nowInfo(){                       // nur Lobby
@@ -652,7 +808,8 @@ function hostLobby(){
   if (!qr.innerHTML) qr.append(h("div",{class:"muted",style:"color:#14110d;display:grid;place-items:center;height:100%;text-align:center;padding:20px"},"Kein QR-Code in dieser Vorschau. Für echte Handys die Seite online öffnen."));
   const n = S.players.length;
   const offline = S.players.filter(p=>!online(p.id));
-  const ready = n >= 1 && !offline.length && S.levels.length > 0;
+  const tug = S.mode === "tug";
+  const ready = n >= (tug ? 2 : 1) && !offline.length && S.levels.length > 0;
   const seg = (opts, cur, set) => h("div",{class:"seg"}, opts.map(([val,label]) => h("button",{class:cur===val?"on":"", "aria-pressed":cur===val?"true":"false", onclick:act(()=>set(val))}, label)));
   const lvlToggle = h("div",{class:"seg"}, [1,2,3,4,5].map(l => {
     const on = S.levels.includes(l);
@@ -674,19 +831,26 @@ function hostLobby(){
       netNote(),
       h("div",{class:"row",style:"gap:20px;align-items:flex-end"},
         h("div",{class:"setting"}, h("span",{},"Level"), lvlToggle),
-        h("div",{class:"setting"}, h("span",{},"Aufgaben pro Level"), seg([[3,"3"],[4,"4"],[6,"6"],[8,"8"]], S.per, v=>S.per=v)),
+        tug ? null : h("div",{class:"setting"}, h("span",{},"Aufgaben pro Level"), seg([[3,"3"],[4,"4"],[6,"6"],[8,"8"]], S.per, v=>S.per=v)),
         h("div",{class:"setting"}, h("span",{},"Zeit"), seg(TEMPOS, S.tempo, v=>S.tempo=v))),
+      h("div",{class:"row",style:"gap:20px;align-items:flex-end"},
+        h("div",{class:"setting"}, h("span",{},"Modus"), seg([["classic","Alle gegen alle"],["tug","Tauziehen 1 gegen 1"]], S.mode, v=>S.mode=v))),
       h("div",{class:"levels-help"}, [1,2,3,4,5].filter(l=>S.levels.includes(l)).map(l =>
         h("div",{}, B(`Level ${l} · ${LEVELS[l].name}`), ` – ${LEVELS[l].desc}. ${secsFor(l,S.tempo)} s, ${plural(l,"Punkt","Punkte")}.`))),
-      h("p",{class:"muted rules"}, `Auf dem Beamer erscheint eine Aufgabe, alle tippen das Ergebnis aufs Zahlenfeld am Handy und drücken Enter. Wer zuerst richtig liegt, bekommt die Punkte (Level 1 = 1 Punkt … Level 5 = 5 Punkte). Falsch getippt: ${LOCK_MS/1000} Sekunden Pause, kein Abzug, dann nochmal.`),
-      n ? h("p",{class:"muted",style:"font-size:16px"}, `${plural(total,"Aufgabe","Aufgaben")} insgesamt.`) : null,
+      tug ? h("p",{class:"muted rules"}, `Tauziehen 1 gegen 1: Das Seil steht in der Mitte. Wer eine Aufgabe zuerst richtig löst, zieht es ein Feld zu sich, ab ${FIRE_AT} in Folge sogar zwei. Wer das Seil ${TUG_STEPS} Felder weit bis ans Ende zieht, gewinnt die Runde. Best of 3: zwei Runden gewonnen = Sieg. Jede Runde beginnt leicht und wird alle 3 Aufgaben schwerer. Falsch getippt: ${LOCK_MS/1000} Sekunden Pause.`)
+        : h("p",{class:"muted rules"}, `Auf dem Beamer erscheint eine Aufgabe, alle tippen das Ergebnis aufs Zahlenfeld am Handy und drücken Enter. Wer zuerst richtig liegt, bekommt die Punkte (Level 1 = 1 Punkt … Level 5 = 5 Punkte), ab ${FIRE_AT} Siegen in Folge doppelt („ON FIRE“). Wer danach innerhalb von ${SECOND_MS/1000} Sekunden als Zweite/r richtig liegt, bekommt 1 Trostpunkt. Falsch getippt: ${LOCK_MS/1000} Sekunden Pause, kein Abzug, dann nochmal.`),
+      tug && n >= 2 ? h("p",{class:"tuginfo",style:"font-size:20px;font-weight:700"}, "🪢 ", B(S.players[0].name), " gegen ", B(S.players[1].name),
+        n > 2 ? ` · die anderen schauen zu (es ziehen die ersten beiden der Liste).` : "") : null,
+      !tug && n === 2 ? h("div",{class:"row duelhint"}, h("span",{class:"muted"},"Ihr seid zu zweit: Wie wär's mit Tauziehen?"),
+        h("button",{class:"ghost small",onclick:act(()=>{ S.mode = "tug"; })},"🪢 Tauziehen wählen")) : null,
+      n && !tug ? h("p",{class:"muted",style:"font-size:16px"}, `${plural(total,"Aufgabe","Aufgaben")} insgesamt.`) : null,
       h("div",{class:"slots"},
         S.players.map(p => h("div",{class:"slot"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name,
           h("button",{class:"x",title:`${p.name} entfernen`,"aria-label":`${p.name} entfernen`,onclick:act(()=>{ S.players = S.players.filter(q=>q.id!==p.id); })},"×"))),
         n < 2 ? h("div",{class:"slot empty"},"Wartet auf Leute …") : null),
       h("div",{class:"row"},
         h("button",{class:"gold","data-enter":"",disabled:!ready,onclick:startGame,style:"font-size:22px;padding:18px 30px"}, "Los geht's", h("kbd",{},"⏎")),
-        !n ? h("span",{class:"muted"},"Mindestens eine Person nötig")
+        !n || (tug && n < 2) ? h("span",{class:"muted"}, tug ? "Fürs Tauziehen braucht es 2 Personen" : "Mindestens eine Person nötig")
           : !S.levels.length ? h("span",{class:"muted"},"Mindestens ein Level wählen")
           : offline.length ? h("span",{class:"muted"},`Offline: ${offline.map(p=>p.name).join(", ")}`) : null)
     )
@@ -701,6 +865,40 @@ function sidePanel(){
   return h("div",{class:"stack"},
     h("div",{class:"panel"}, h("div",{class:"kicker"},"Punkte"), scoreList(scoreboard())),
     h("div",{class:"panel"}, h("div",{class:"kicker"},`Insgesamt ${S.idx+1} von ${S.plan.length}`), dots));
+}
+
+/* Tauziehen: Seil mit Knoten, Enden = Ziel, Punkte für gewonnene Runden */
+function tugEl(t, o={}){
+  const x = p => 50 + (p / t.steps) * 46;
+  const knot = h("div",{class:"knot",style:`left:${x(o.from == null ? t.pos : o.from)}%`}, "🎀");
+  const ticks = [];
+  for (let k = -t.steps; k <= t.steps; k++) ticks.push(h("i",{class:"tick"+(k===0?" mid":""),style:`left:${x(k)}%`}));
+  const side = (i, cls) => h("div",{class:"tside "+cls},
+    h("div",{class:"tname"}, t.names[i], t.me === i && o.small ? " (du)" : ""),
+    h("div",{class:"wins","aria-label":`${t.wins[i]} Runden gewonnen`}, Array.from({length:TUG_WINS}, (_,k) => h("i",{class:k < t.wins[i] ? "on" : ""}))));
+  const el = h("div",{class:"tug"+(o.small ? " small" : "")}, side(0,"l"),
+    h("div",{class:"track",role:"img","aria-label":`Seil: ${t.pos === 0 ? "Mitte" : (t.pos < 0 ? t.names[0] : t.names[1]) + " führt mit " + Math.abs(t.pos)}`},
+      h("span",{class:"goal l"},"ZIEL"), h("span",{class:"goal r"},"ZIEL"), ticks, h("div",{class:"rope"}), knot),
+    side(1,"r"));
+  if (o.from != null && o.from !== t.pos) requestAnimationFrame(() => requestAnimationFrame(() => { knot.style.left = x(t.pos) + "%"; }));
+  return el;
+}
+let lastTugPos = null;
+function hostTug(){
+  const t = tugView(null), el = tugEl(t, {from: lastTugPos});
+  lastTugPos = t.pos;
+  return el;
+}
+function hostRound(){
+  const t = S.tug, c = S.cur;
+  return h("div",{class:"stage solo"}, h("div",{},
+    h("div",{class:"kicker",style:"text-align:center"}, `Runde ${t.round} geschafft`),
+    hostTug(),
+    h("div",{class:"roundwin"}, "Runde an ", B(nameOf(t.last)), "!"),
+    h("p",{class:"result-sub"}, `Stand ${t.wins[t.duel[0]]} : ${t.wins[t.duel[1]]} · zwei gewonnene Runden = Sieg`),
+    h("div",{class:"bar soft","data-end":c.t1,"data-total":c.t1-c.t0,style:"margin-top:22px"}, h("i")),
+    h("div",{class:"row",style:"justify-content:center;margin-top:16px"},
+      h("button",{class:"gold","data-enter":"",onclick:act(next),style:"font-size:20px;padding:16px 28px"}, `Runde ${t.round + 1} starten`, h("kbd",{},"⏎")))));
 }
 
 function hostLevel(){
@@ -722,24 +920,29 @@ function hostTask(){
   const c = S.cur, total = c.t1 - c.t0;
   const head = h("div",{class:"qhead"},
     h("div",{}, h("div",{class:"kicker"}, `Level ${c.lvl} · ${LEVELS[c.lvl].name}`),
-      h("div",{class:"muted",style:"margin-top:4px;font-size:18px"}, `Aufgabe ${c.no} von ${c.of} · ${plural(c.lvl,"Punkt","Punkte")}`)),
-    S.phase === "task" ? h("div",{class:"timer"}, h("div",{class:"cd","data-end":c.t1,"data-total":total}, Math.ceil(Math.max(0,c.t1-Date.now())/1000))) : null);
-  const parts = [head];
+      h("div",{class:"muted",style:"margin-top:4px;font-size:18px"}, isTug() ? `Tauziehen · Runde ${S.tug.round} · Aufgabe ${c.no}` : `Aufgabe ${c.no} von ${c.of} · ${plural(c.lvl,"Punkt","Punkte")}`)),
+    S.phase === "task" ? h("div",{class:"timer"}, h("div",{class:"cd","data-end":c.t1,"data-total":total,"data-sfx":"tick"}, Math.ceil(Math.max(0,c.t1-Date.now())/1000))) : null);
+  const parts = isTug() ? [hostTug(), head] : [head];
   if (S.phase === "ready"){
     parts.push(h("div",{class:"bar soft","data-end":c.t1,"data-total":total}, h("i")),
-      h("div",{class:"big-count","data-end":c.t1,"data-total":total,"data-quiet":"1","data-min":"1"}, Math.max(1, Math.ceil((c.t1-Date.now())/1000))),
+      h("div",{class:"big-count","data-end":c.t1,"data-total":total,"data-quiet":"1","data-min":"1","data-sfx":"count"}, Math.max(1, Math.ceil((c.t1-Date.now())/1000))),
       h("p",{class:"muted",style:"text-align:center;font-size:22px"},"Handys bereit halten …"));
   } else if (S.phase === "task"){
     const wrong = S.players.filter(p => c.wrong[p.id]);
     parts.push(h("div",{class:"bar","data-end":c.t1,"data-total":total}, h("i")),
       taskEl(c.task),
+      c.winner ? h("p",{class:"window"}, `🎯 ${nameOf(c.winner)} hat's (+${c.pts}${c.mult > 1 ? ", ON FIRE ×2" : ""})! Wer jetzt noch richtig tippt, holt 1 Trostpunkt.`) : null,
       h("div",{class:"row",style:"justify-content:space-between"},
         h("div",{class:"row",style:"gap:8px"}, wrong.length ? [h("span",{class:"muted"},"Daneben:"), wrong.map(p => h("span",{class:"chip bad"}, `✗ ${p.name}${c.wrong[p.id]>1?" ×"+c.wrong[p.id]:""}`))] : h("span",{class:"muted"},`Falsch getippt: ${LOCK_MS/1000} s Pause, dann nochmal`)),
         h("button",{class:"ghost small",title:"Aufgabe ohne Punkte beenden und Lösung zeigen",onclick:act(()=>finish(null))},"Auflösen")));
   } else {   // result
     parts.push(
-      h("div",{class:"result-who"+(c.winner?"":" none")}, c.winner ? `🎯 ${nameOf(c.winner)}` : "⏰ Zeit um"),
-      h("div",{class:"result-sub"}, c.winner ? [B(`+${plural(c.lvl,"Punkt","Punkte")}`), ` · in ${secStr(c.ms)}`] : `Niemand hatte die richtige Zahl, kein Punkt.`),
+      h("div",{class:"result-who"+(c.winner?"":" none")}, c.winner ? `🎯 ${nameOf(c.winner)}` : "⏰ Zeit um",
+        c.winner && c.mult > 1 ? h("span",{class:"fire",style:"font-size:.35em;vertical-align:middle"}, "🔥 ON FIRE") : null),
+      h("div",{class:"result-sub"}, !c.winner ? (isTug() ? "Niemand hatte die richtige Zahl, das Seil bleibt stehen." : `Niemand hatte die richtige Zahl, kein Punkt.`)
+        : isTug() ? [B(c.pull > 1 ? "zieht 2 Felder!" : "zieht 1 Feld"), ` · in ${secStr(c.ms)}`]
+        : [B(`+${plural(c.pts||c.lvl,"Punkt","Punkte")}`), c.mult > 1 ? ` (${c.lvl} × 2, ${c.streak} in Folge)` : "", ` · in ${secStr(c.ms)}`]),
+      c.second ? h("div",{class:"second"}, `🥈 ${nameOf(c.second)} +1 Trostpunkt`) : null,
       taskEl(c.task, true),
       c.task.steps ? h("div",{class:"steps"}, h("span",{class:"muted"},"Lösungsweg:"), c.task.steps.map(s=>h("span",{class:"chip"}, mathLine(s)))) : null,
       S.hold ? null : h("div",{class:"bar soft","data-end":c.t1,"data-total":total,style:"margin-top:22px"}, h("i")),
@@ -748,6 +951,7 @@ function hostTask(){
           nextLabel(), h("kbd",{},"⏎")),
         S.hold ? h("span",{class:"muted"},"Pausiert") : h("button",{class:"ghost",onclick:act(()=>{ S.hold = true; arm(); })},"Pause")));
   }
+  if (isTug()) return h("div",{class:"stage solo"}, h("div",{}, parts));
   return h("div",{class:"stage"}, h("div",{}, parts), sidePanel());
 }
 
@@ -757,20 +961,45 @@ function upcoming(){
   const l = S.plan[S.idx+1];
   return l !== S.cur.lvl ? {lvl:l} : {no:S.cur.no + 1, of:S.cur.of};
 }
-function nextLabel(){ const u = upcoming(); return u.over ? "Zur Siegerehrung" : u.lvl ? `Weiter zu Level ${u.lvl}` : "Nächste Aufgabe"; }
+function nextLabel(){ if (isTug()) return Math.abs(S.tug.pos) >= TUG_STEPS ? "Runde auswerten" : "Nächste Aufgabe"; const u = upcoming(); return u.over ? "Zur Siegerehrung" : u.lvl ? `Weiter zu Level ${u.lvl}` : "Nächste Aufgabe"; }
 
+/* Abend-Pass: Ergebnis einmal pro Spielende melden (key = S.overAt, Neuzeichnen/Neuladen zählt nicht doppelt).
+   Tauziehen: Duell Sieger/Verlierer, Punkte = gewonnene Runden. Klassisch: Plätze aus dem Punktestand. */
+function abendReport(){
+  try {
+    if (!window.AbendPass) return;
+    let ranking, duel;
+    if (isTug()){ const t = S.tug, w = t.last, l = t.duel.find(id => id !== w);
+      ranking = [{name:nameOf(w), rank:1, points:t.wins[w]||0}, {name:nameOf(l), rank:2, points:t.wins[l]||0}]; duel = true; }
+    else { ranking = scoreboard().map(s => ({name:s.name, rank:s.rank, points:s.pts})); duel = ranking.length === 2; }
+    AbendPass.report({game:"blitzrechner", title:"Blitzrechner", key:S.code + "|" + S.overAt, demo:DEMO, ranking, duel, overlay:{delay:isTug() ? 2500 : 6000, when:() => S && S.phase === "over"}});
+  } catch(e){ console.warn("AbendPass", e); }
+}
 function hostOver(){
+  if (!S.overAt){ S.overAt = Date.now(); save(); }
+  abendReport();
+  if (isTug()){
+    const t = S.tug, w = t.last, l = t.duel.find(id => id !== w);
+    return h("div",{class:"stack",style:"margin-top:3vh"},
+      hostTug(),
+      h("div",{class:"win title"}, "🏆 ", nameOf(w), " gewinnt das Tauziehen!"),
+      h("p",{class:"result-sub"}, `${t.wins[w]} : ${t.wins[l]} Runden gegen ${nameOf(l)} · ${S.log.filter(x=>x.winner).length} Aufgaben gelöst`),
+      h("div",{class:"row",style:"justify-content:center;margin-top:10px"},
+        h("button",{class:"gold",onclick:startGame,style:"font-size:20px;padding:16px 28px"},"Revanche!"),
+        h("button",{class:"ghost",onclick:toLobby},"Zur Lobby")));
+  }
   const sc = scoreboard(), winners = sc.filter(s=>s.rank===1).map(s=>s.name);
   const solved = S.log.filter(l=>l.winner);
   const fast = solved.slice().sort((a,b)=>a.ms-b.ms)[0];
   const hard = solved.filter(l=>l.lvl===5).length;
-  return h("div",{class:"stack",style:"margin-top:4vh"},
+  return h("div",{class:"stack",style:"margin-top:2vh"},
     h("div",{class:"win title"}, "🏆 ", winners.join(" und "), winners.length>1 ? " gewinnen!" : " gewinnt!"),
     h("p",{class:"muted",style:"text-align:center;font-size:20px"},
       `${solved.length} von ${S.log.length} Aufgaben gelöst.`,
       fast ? [" Am schnellsten: ", B(nameOf(fast.winner)), ` mit ${secStr(fast.ms)} (${fast.text.replace("?", fast.ans)}).`] : null,
       hard ? ` ${plural(hard,"Rätselkette","Rätselketten")} geknackt.` : null),
-    h("div",{class:"podium panel"}, scoreList(sc)),
+    PartyFX.podium(sc, {startAt:S.overAt, height:"360px"}),
+    sc.length > 3 ? h("div",{class:"podium panel"}, scoreList(sc)) : null,
     h("div",{class:"row",style:"justify-content:center"},
       h("button",{class:"gold",onclick:startGame,style:"font-size:20px;padding:16px 28px"},"Nochmal spielen"),
       h("button",{class:"ghost",onclick:toLobby},"Zur Lobby")));
@@ -787,11 +1016,12 @@ document.addEventListener("keydown", e => {
 /* =====================================================================
    DEMO: Laptop-Ansicht plus vier simulierte Handys
    ===================================================================== */
-function startDemo(){
+function startDemo(count){
   DEMO = true;
+  const who = ["Anna","Ben","Clara","David"].slice(0, count === 2 ? 2 : 4);
   const aside = h("aside",{class:"demo-side"},
     h("div",{class:"demo-head"},
-      h("div",{}, h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},"Links der Beamer, rechts vier simulierte Handys.")),
+      h("div",{}, h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},`Links der Beamer, rechts ${who.length === 2 ? "zwei" : "vier"} simulierte Handys.`)),
       h("div",{class:"row",style:"gap:8px"},
         h("button",{class:"ghost small",onclick:botWrong},"Bot: falsch"),
         h("button",{class:"ghost small",onclick:botSolve},"Bot: lösen"),
@@ -800,10 +1030,11 @@ function startDemo(){
     h("div",{class:"phones",id:"phones"})
   );
   hostRoot = h("div",{class:"demo-main"});
-  app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside));
+  fxLayer = h("div",{class:"fx-layer","aria-hidden":"true"});
+  app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside), fxLayer);
   hostStart(null);
   const grid = aside.querySelector("#phones");
-  demoPhones = ["Anna","Ben","Clara","David"].map((n,i)=>{
+  demoPhones = who.map((n,i)=>{
     const box = h("div",{class:"mini"}); grid.append(box);
     return playerApp(S.code, {root:box, pid:"demo-"+i, name:n, demo:true, transport:demoTransport});
   });
@@ -817,9 +1048,13 @@ function demoNext(){
   if (S && S.phase === "task") return botSolve();
   const b = hostRoot.querySelector("[data-enter]:not([disabled])"); if (b) b.click();
 }
-function randomBot(){ return demoPhones[Math.floor(Math.random()*demoPhones.length)]; }
-function botSolve(){ if (S && S.phase === "task") randomBot().send({t:"try", n:String(S.cur.task.ans)}); }
-function botWrong(){ if (S && S.phase === "task") randomBot().send({t:"try", n:String(S.cur.task.ans + R(1,9))}); }
+// Bots, die noch lösen dürfen (nicht schon gelöst, im Tauziehen nur die beiden am Seil)
+function randomBot(){
+  const c = S.cur, ok = demoPhones.filter(p => fighter(p.pid) && p.pid !== c.winner && p.pid !== c.second);
+  return ok[Math.floor(Math.random()*ok.length)];
+}
+function botSolve(){ const b = S && S.phase === "task" && randomBot(); if (b) b.send({t:"try", n:String(S.cur.task.ans)}); }
+function botWrong(){ if (S && S.phase === "task" && randomBot()) randomBot().send({t:"try", n:String(S.cur.task.ans + R(1,9))}); }
 
 /* =====================================================================
    SPIELER (Handy)
@@ -830,13 +1065,15 @@ function playerApp(code, opt={}){
   let name = opt.name || ps.get("br-name") || "";
   let view = null, lastKey = "", connected = false, client = null;
   let stepKey = "", endLocal = 0, typed = "", sending = false, lastTries = 0, lockEnd = 0, shake = false, lockTimer = null;
-  let dispEl = null, enterEl = null;
+  let dispEl = null, enterEl = null, tugPos = null, holdT = null;
+  const snd = !opt.demo;                    // Demo: nur der Beamer macht Töne
+  function myTug(v){ const el = tugEl(v.tug, {small:true, from:tugPos}); tugPos = v.tug.pos; return el; }
 
   function shell(...content){
     return h("div",{class:"phone"},
       h("div",{class:"top"},
         h("div",{class:"brand"},"Blitz",h("span",{},"rechner")),
-        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"))
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"), opt.demo ? null : PartyFX.muteButton())
       ),
       h("div",{style:"flex:1;display:flex;flex-direction:column"}, ...content)
     );
@@ -872,10 +1109,17 @@ function playerApp(code, opt={}){
     if (k !== stepKey){
       stepKey = k; typed = ""; lastTries = 0; lockEnd = 0; shake = false;
       if (!opt.demo && navigator.vibrate && v.phase === "task") navigator.vibrate(60);
+      if (v.phase === "result" && (v.me || v.meSecond)){
+        if (snd){ PartyFX.play(v.me ? "coin" : "correct"); PartyFX.vibrate(50); }
+        if (v.me && v.cstreak >= FIRE_AT && (v.cstreak === FIRE_AT || v.cstreak % 3 === 0)){
+          if (snd) setTimeout(() => PartyFX.play("streak", v.cstreak), 250);
+          setTimeout(() => PartyFX.banner(v.tug ? "DOPPELZUG!" : "ON FIRE!", {within:root, tone:"hot", size:"clamp(30px,11vw,60px)", ms:1700}), 80);
+        }
+      }
     }
     if (v.phase === "task"){
       if (v.tries > lastTries){                       // falsch: Feld leeren, schütteln, kurz sperren
-        lastTries = v.tries; typed = ""; shake = true;
+        lastTries = v.tries; typed = ""; shake = true; if (snd) PartyFX.play("wrong");
         if (!opt.demo && navigator.vibrate) navigator.vibrate([70,50,70]);
       }
       lockEnd = v.lockLeft ? Date.now() + v.lockLeft : 0;
@@ -892,7 +1136,7 @@ function playerApp(code, opt={}){
     return h("div",{class:"phone"},
       h("div",{class:"top"},
         h("div",{class:"brand"},"Blitz",h("span",{},"rechner")),
-        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : "")
+        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : "", opt.demo ? null : PartyFX.muteButton())
       ),
       h("div",{class:"wait",role:"status"},
         h("div",{class:"who"}, who), what ? h("div",{class:"what"}, what) : null, sub ? h("div",{class:"sub"}, sub) : null, ...extra)
@@ -907,41 +1151,73 @@ function playerApp(code, opt={}){
     if (v.screen === "join"){ hello(); return; }
     if (v.screen === "late") return paint(shell(h("div",{class:"stack"}, h("h1",{class:"title"},"Gleich wieder"), h("p",{class:"muted",style:"font-size:18px"},"Die Partie ist gerade zu Ende. Sobald die nächste in der Lobby startet, bist du dabei."))));
     if (v.screen === "lobby") return paint(waitShell(`Hallo ${v.name}!`, "Du bist dabei",
-      `${plural(v.count,"Person","Personen")} dabei. Gestartet wird am Laptop. Dann: Aufgabe lesen, Ergebnis hier tippen, Enter. Falsch getippt: ${LOCK_MS/1000} Sekunden Pause, dann nochmal.`,
+      `${plural(v.count,"Person","Personen")} dabei. Gestartet wird am Laptop. Dann: Aufgabe lesen, Ergebnis hier tippen, Enter. ` +
+      (v.mode === "tug" ? "Tauziehen: jede schnellste Lösung zieht das Seil zu dir." : `${FIRE_AT} Siege in Folge = doppelte Punkte, als Zweite/r gibt's 1 Trostpunkt.`),
       opt.demo ? null : h("button",{class:"ghost small",style:"margin-top:18px",onclick:()=>{ ps.del("br-name"); location.reload(); }},"Namen ändern")));
-    if (v.screen === "over") return paint(shell(h("div",{class:"stack"},
-      h("div",{class:"kicker"},"Ende"),
-      h("h1",{class:"title"}, "🏆 " + v.scores.filter(s=>s.rank===1).map(s=>s.name).join(" & ")),
-      scoreList(v.scores, v.name),
-      h("p",{class:"muted"},"Eine neue Runde startet am Laptop."))));
+    if (v.screen === "over" && v.hold > 0){
+      clearTimeout(holdT); holdT = setTimeout(() => { if (view === v){ v.hold = 0; draw(); } }, v.hold);
+      return paint(waitShell(v.tug ? "Geschafft!" : "Siegerehrung", "Schau auf den Beamer!", "Gleich siehst du hier dein Ergebnis."));
+    }
+    if (v.screen === "over" && v.tug){
+      const t = v.tug, won = t.me >= 0 && t.names[t.me] === t.winner, other = t.names[1 - t.me];
+      return paint(shell(h("div",{class:"stack"},
+        t.me < 0 ? h("h1",{class:"title"}, `🏆 ${t.winner} gewinnt das Tauziehen`)
+          : PartyFX.resultCard({win:won, rank:won ? 1 : 2, kicker:"Tauziehen", title:won ? "SIEG!" : "VERLOREN",
+              detail:`${t.wins[t.me]} : ${t.wins[1 - t.me]} Runden gegen ${other}`, line: won ? null : "Knapp daneben – Revanche?", key:`br-tug|${pid}|${v.at}`, silent:opt.demo}),
+        myTug(v),
+        h("p",{class:"muted"},"Revanche? Die startet am Laptop."))));
+    }
+    if (v.screen === "over"){
+      const me = v.scores.find(s => s.name === v.name);
+      return paint(shell(h("div",{class:"stack"},
+        h("div",{class:"kicker"},"Ende"),
+        me ? PartyFX.resultCard({win:me.rank === 1, rank:me.rank, of:v.scores.length, pts:me.pts, title: me.rank === 1 ? "SIEG! 👑" : `Platz ${me.rank}`,
+               kicker: me.rank === 1 ? "Du hast gewonnen!" : `Platz ${me.rank} von ${v.scores.length}`, key:`br-over|${pid}|${v.at}`, silent:opt.demo})
+           : h("h1",{class:"title"}, "🏆 " + v.scores.filter(s=>s.rank===1).map(s=>s.name).join(" & ")),
+        scoreList(v.scores, v.name),
+        h("p",{class:"muted"},"Eine neue Runde startet am Laptop."))));
+    }
     if (v.screen === "game") return drawGame(v);
   }
 
   function drawGame(v){
     const rule = `${v.secs} Sekunden pro Aufgabe · ${plural(v.lvl,"Punkt","Punkte")} für die schnellste richtige Lösung`;
+    if (v.phase === "round"){ const t = v.tug;
+      return paint(waitShell(`Runde an ${t.last}!`, `Stand ${t.wins[0]} : ${t.wins[1]}`, t.me >= 0 && t.names[t.me] === t.last ? "Stark gezogen! Noch eine Runde zum Sieg?" : "Gleich startet die nächste Runde.", myTug(v))); }
+    if (v.tug && v.phase === "ready") return paint(waitShell(`Aufgabe ${v.no}`, `Tauziehen · Runde ${v.tug.round} · Level ${v.lvl}`, v.tug.me < 0 ? "Du schaust zu." : "Die Aufgabe erscheint auch hier.",
+      myTug(v), h("div",{class:"count","data-end":endLocal,"data-total":v.dur,"data-quiet":"1","data-min":"1"}, Math.max(1, Math.ceil(v.left/1000)))));
     if (v.phase === "level") return paint(waitShell(["Level ", N(v.lvl)], v.lvlName, `${v.desc}. ${plural(v.of,"Aufgabe","Aufgaben")} · ${rule}.`));
     if (v.phase === "ready") return paint(waitShell(`Aufgabe ${v.no} von ${v.of}`, `Level ${v.lvl} · ${plural(v.lvl,"Punkt","Punkte")}`, "Die Aufgabe erscheint auch hier.",
       h("div",{class:"count","data-end":endLocal,"data-total":v.dur,"data-quiet":"1","data-min":"1"}, Math.max(1, Math.ceil(v.left/1000)))));
     if (v.phase === "result"){
       const n = v.next || {};
       const then = v.hold ? "Pause am Laptop." : n.over ? "Gleich kommt die Siegerehrung." : n.lvl ? `Gleich geht's mit Level ${n.lvl} weiter.` : `Gleich kommt Aufgabe ${n.no} von ${n.of}.`;
+      const then2 = v.tug ? (v.hold ? "Pause am Laptop." : "Gleich geht's weiter.") : then;
+      const big = v.tug ? (v.me ? `Gezogen! ${v.pull > 1 ? "2 Felder" : "1 Feld"}` : v.winner ? `${v.winner} zieht` : "Zeit um, das Seil bleibt")
+        : v.me ? ["Du warst's! ", N("+"+v.gain), v.mult > 1 ? " 🔥" : ""] : v.meSecond ? ["Platz 2! ", N("+1"), " Trostpunkt"] : v.winner ? `${v.winner} war schneller` : "Zeit um, niemand hatte es";
       return paint(shell(h("div",{class:"stack"},
-        h("div",{class:"big-res "+(v.me ? "ok" : "no")}, v.me ? ["Du warst's! ", N("+"+v.lvl)] : v.winner ? `${v.winner} war schneller` : "Zeit um, niemand hatte es"),
+        v.tug ? myTug(v) : null,
+        h("div",{class:"big-res "+(v.me || v.meSecond ? "ok" : "no")}, big),
+        v.me && v.mult > 1 && !v.tug ? h("p",{class:"muted",style:"text-align:center"}, `ON FIRE: ${v.cstreak} in Folge, Punkte ×2`) : null,
+        !v.me && !v.meSecond && v.second && !v.tug ? h("p",{class:"muted",style:"text-align:center"}, `Trostpunkt: ${v.second}`) : null,
         taskEl(v.task, true),
         v.me ? h("p",{class:"muted",style:"text-align:center"}, `in ${secStr(v.ms)}`) : null,
-        scoreList(v.scores, v.name),
-        h("p",{class:"muted"}, then))));
+        v.tug ? null : scoreList(v.scores, v.name),
+        h("p",{class:"muted"}, then2))));
     }
+    if (v.tug && v.tug.me < 0) return paint(waitShell("Du schaust zu", `${v.tug.names[0]} gegen ${v.tug.names[1]}`, null, myTug(v), taskEl(v.task)));
+    if (v.solvedFirst) return paint(waitShell(["Richtig! ", N("+" + v.pts1)], "Du warst am schnellsten", "Die anderen haben noch kurz Zeit für den Trostpunkt.", taskEl(v.task, false)));
     // task: Aufgabe + Zahlenfeld
     const locked = lockEnd > Date.now();
     dispEl = h("div",{class:"disp","aria-live":"polite"});
-    const lockMsg = h("div",{class:"lockmsg"}, locked ? `Falsch! ${LOCK_MS/1000} Sekunden Pause …` : v.tries ? "Nochmal versuchen" : "");
+    const lockMsg = h("div",{class:"lockmsg"}, locked ? `Falsch! ${LOCK_MS/1000} Sekunden Pause …` : v.first ? `${v.first} hat's! Schnell: 1 Trostpunkt` : v.tries ? "Nochmal versuchen" : "");
     const key = (label, cls, fn, aria) => h("button",{class:cls,"aria-label":aria||label,onclick:fn}, label);
     const digits = [1,2,3,4,5,6,7,8,9].map(d => key(String(d), "key", ()=>press(String(d))));
     enterEl = key("Enter", "enter", ()=>press("enter"), "Ergebnis senden");
     paint(shell(h("div",{class:"calc"},
+      v.tug ? myTug(v) : null,
       h("div",{class:"info"},
-        h("span",{class:"kicker"}, `Level ${v.lvl} · ${v.no}/${v.of}`),
+        h("span",{class:"kicker"}, v.tug ? `Level ${v.lvl} · Runde ${v.tug.round}` : `Level ${v.lvl} · ${v.no}/${v.of}`, " ", PartyFX.flame(v.streak)),
         h("span",{class:"cd","data-end":endLocal,"data-total":v.dur}, Math.ceil(Math.max(0,endLocal-Date.now())/1000))),
       h("div",{class:"bar","data-end":endLocal,"data-total":v.dur}, h("i")),
       taskEl(v.task),

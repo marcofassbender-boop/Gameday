@@ -112,5 +112,33 @@ for (const r of cat.raetsel){
 }
 expect("alle Katalog-Antworten werden erkannt", allOk, true);
 
+// --- Neue Rätsel (Runde 1): typische Eingaben ---
+t("musik-031", "Grönemeier", "richtig");
+t("film-035", "Kevin allein zu Hause", "richtig");
+t("film-034", "Aschenbroedel", "richtig");
+t("orte-028", "Pisa Turm", "falsch");
+t("gegenstaende-019", "Kuli", "richtig");
+t("personen-027", "Lorio", "richtig");
+
+// --- Katalog-Hygiene: Pflichtfelder, eindeutige IDs und Lösungen, Lösung steht nicht im Hinweis ---
+const ids = new Set(), sols = new Set();
+let hyg = true;
+for (const r of cat.raetsel){
+  const why = [];
+  if (ids.has(r.id)) why.push("ID doppelt"); ids.add(r.id);
+  if (sols.has(norm(r.loesung))) why.push("Lösung doppelt"); sols.add(norm(r.loesung));
+  if (!cat.kategorien.includes(r.kategorie)) why.push("Kategorie unbekannt");
+  if (!Array.isArray(r.hinweise) || r.hinweise.length !== 7) why.push("nicht 7 Hinweise");
+  else r.hinweise.forEach((x, k) => {
+    if (x.nr !== k + 1) why.push(`Hinweis ${k+1}: nr`);
+    if (!["fakt","zitat","bild","emoji"].includes(x.typ)) why.push(`Hinweis ${k+1}: typ`);
+    const n = norm(r.loesung);
+    if (n.length >= 4 && (norm(x.text).includes(n) || norm(x.stichwort).includes(n))) why.push(`Hinweis ${k+1} verrät die Lösung`);
+  });
+  if (why.length){ hyg = false; console.log("✗ Katalog:", r.id, why.join(", ")); }
+}
+expect(`Katalog sauber (${cat.raetsel.length} Rätsel)`, hyg, true);
+expect("Katalog hat 250 Rätsel", cat.raetsel.length, 250);
+
 console.log(`${pass} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail ? 1 : 0);

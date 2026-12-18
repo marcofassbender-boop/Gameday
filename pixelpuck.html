@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
 <style>
 /* ---------- Grundgerüst (Aufbau). Farben und Look stehen in <style id="vektor"> weiter unten. ---------- */
 :root{ --sans:"DM Sans",system-ui,sans-serif; }
@@ -88,7 +89,7 @@ a{color:inherit}
 @media (max-width:1000px){ .lobby{grid-template-columns:1fr} .rig{padding:14px} }
 
 /* ---------- Handy ---------- */
-.handset{max-width:520px;margin:0 auto;padding:16px 16px 32px;min-height:100vh;display:flex;flex-direction:column}
+.handset{max-width:520px;margin:0 auto;padding:16px 16px 32px;min-height:100vh;display:flex;flex-direction:column;container-type:inline-size}
 .handset .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;font-size:14px;gap:8px}
 .handset h1{font-size:34px;line-height:1.1}
 .handset button.wide{width:100%;padding:16px;font-size:18px}
@@ -287,6 +288,25 @@ input:focus{border-color:var(--phos);box-shadow:0 0 18px rgba(57,255,136,.25)}
 @keyframes padflash{0%{opacity:.55}100%{opacity:0}}
 @supports not (color:color-mix(in srgb,red 50%,blue)){ .thumb{box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 18px var(--pc)} }
 
+/* Ergebnis am Handy (Matchende): Phosphor-Grün für Sieg, Bernstein für Niederlage, Strichschrift-Optik */
+.res{--rc:var(--phos);border-radius:12px;padding:14px 16px;background:#060806;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rc) 55%,transparent),0 0 24px color-mix(in srgb,var(--rc) 22%,transparent);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.res.lose{--rc:var(--amber)}
+.res-k{font:700 12px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--engrave-dk)}
+.res-t{font-family:"Press Start 2P",monospace;font-size:24px;font-size:clamp(14px,7.4cqw,30px);line-height:1.1;color:var(--rc);text-shadow:0 0 8px var(--rc),0 0 22px color-mix(in srgb,var(--rc) 60%,transparent);letter-spacing:.04em}
+.res-s{font-family:"Press Start 2P",monospace;font-size:18px;font-size:clamp(13px,6cqw,22px);color:var(--ink)}
+.res-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.res-tags span{font:700 11px/1.2 "Press Start 2P",monospace;font-size:clamp(8px,3.3cqw,13px);color:#060806;background:var(--rc);padding:7px 9px;border-radius:4px;box-shadow:0 0 12px var(--rc)}
+.res-l{font-family:var(--sans);font-weight:500;font-size:16px;font-size:clamp(12px,4.4cqw,17px);line-height:1.4;color:var(--ink);margin:0}
+.resov{position:absolute;inset:0;z-index:3;display:none;place-items:center;padding:24px 8%;background:rgba(6,8,6,.82);pointer-events:none}
+.pad.ended .resov{display:grid}
+.res.big{width:100%;max-width:340px;padding:22px 18px;gap:10px;animation:res-in .35s cubic-bezier(.2,1.4,.4,1) both}
+.res.big .res-t{font-size:clamp(18px,8.4cqw,44px)}
+.res.big.win .res-t{animation:res-flick 1.2s steps(2,end) 2}
+@keyframes res-in{from{opacity:0;transform:scale(.7)}}
+@keyframes res-flick{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){ .res.big,.res.big .res-t{animation:none!important} }
+@supports not (color:color-mix(in srgb,red 50%,blue)){ .res{box-shadow:inset 0 0 0 2px var(--rc)} }
+
 /* Demo */
 .demo-side{background:linear-gradient(180deg,#2a2d2a,#1c1e1c);border-left:1px solid #0c0d0c}
 .mini{border-radius:26px!important;background:#121412!important;box-shadow:0 0 0 6px #0c0d0c,0 0 0 8px #4a4f4a!important}
@@ -423,7 +443,7 @@ input:focus{border-color:var(--phos);box-shadow:0 0 18px rgba(57,255,136,.25)}
       balls: [], items: [], powers: [], walls: [], bumpers: [], bars: [], spawns: [],
       itemT: 6, slow: false,
       stats: { hits: 0, walls: 0, goals: 0, esc: 0, nan: 0, maxNoTouch: 0 },
-      fx: { goal: null, ann: null, sweep: null, outAt: {}, snow: null, bursts: [] }
+      fx: { goal: null, ann: null, sweep: null, outAt: {}, snow: null, bursts: [], calls: [] }
     };
     var W, H;
     if (layout === 'vier') {
@@ -1700,7 +1720,9 @@ input:focus{border-color:var(--phos);box-shadow:0 0 18px rgba(57,255,136,.25)}
       // aufblitzende Torlinie
       var gl = goalLine(G, g.side);
       if (gl) line(g.col, 2.2 * Math.max(0, 1 - e / 0.8), 2, gl[0], gl[1], gl[2], gl[3], false);
-      if (g.big) {
+      if (G.phase === 'ende') {
+        // Siegtor: kein TOR!-Text, sonst liegt er über SIEG! (Sieg-Anzeige weiter unten)
+      } else if (g.big) {
         var pop2 = 1 + Math.max(0, 0.2 - e) * 2;
         var title = G.layout === 'vier' ? (g.raus ? 'RAUS!' : 'TREFFER!') : 'TOR!';
         text(title, W / 2, H / 2 - 95 * pop2, 170 * pop2, g.col, 1.1, 'c', true, 2);
@@ -1736,6 +1758,41 @@ input:focus{border-color:var(--phos);box-shadow:0 0 18px rgba(57,255,136,.25)}
       text(names.length > 1 ? 'GEWINNEN' : 'GEWINNT', W / 2, H / 2 + sz2 + 30, 44, FIELD, 0.8, 'c', true);
       drawBursts(G, R, wc);
     }
+    drawCallouts(G);
+  }
+
+  /* Ansagen der Shell (ZU NULL!, COMEBACK!, MATCHBALL, UNAUFHALTSAM): groß, kurz, im unteren Feld-Drittel,
+     damit Spielstand (oben) und Siegtext (Mitte) frei bleiben. Mehrere laufen nacheinander. */
+  function drawCallouts(G) {
+    var L = G.fx.calls; if (!L || !L.length) return;
+    var W = G.W, H = G.H, t = G.t;
+    for (var i = L.length - 1; i >= 0; i--) if (t > L[i].t0 + L[i].dur + 0.1) L.splice(i, 1);
+    for (var j = 0; j < L.length; j++) {
+      var c = L[j], e = t - c.t0;
+      if (e < 0) continue;
+      var f = e > c.dur - 0.3 ? Math.max(0, (c.dur - e) / 0.3) : 1;
+      var pop = 1 + Math.max(0, 0.18 - e) * 2.2;
+      var size = Math.min(c.size || 92, (W * 0.86) / Math.max(1, c.txt.length) / 0.98);
+      var y0 = H * (G.phase === 'ende' ? 0.705 : 0.76);
+      text(c.txt, W / 2, y0 - (size * pop - size) / 2, size * pop, c.col, 1.15 * f, 'c', true, 2);
+      if (c.sub) text(c.sub, W / 2, y0 + size + 18, 32, c.col, 0.8 * f, 'c', true);
+      // zwei kurze Striche links und rechts als Rahmen
+      var hw = textW(c.txt, size) / 2 + 36;
+      line(c.col, 0.9 * f, 1, W / 2 - hw - 70, y0 + size / 2, W / 2 - hw, y0 + size / 2, true);
+      line(c.col, 0.9 * f, 1, W / 2 + hw, y0 + size / 2, W / 2 + hw + 70, y0 + size / 2, true);
+    }
+  }
+  // Shell-Schnittstelle: callout(G, "ZU NULL!", {sub, col, delay, dur, clear}); läuft in Spielzeit (G.t), Pause hält sie an
+  function callout(G, txt, o) {
+    if (!G) return;
+    o = o || {};
+    if (o.clear) G.fx.calls = [];                                       // z. B. Matchende verdrängt einen laufenden MATCHBALL
+    if (!txt) return;
+    var L = G.fx.calls || (G.fx.calls = []), last = L.length ? L[L.length - 1] : null;
+    var t0 = G.t + num(o.delay, 0);
+    if (last && t0 < last.t0 + last.dur) t0 = last.t0 + last.dur;      // nacheinander, nie übereinander
+    var up = function (v) { return String(v).toUpperCase().replace(/ß/g, 'SS'); };   // Strichschrift kennt nur Großbuchstaben
+    L.push({ txt: up(txt), sub: o.sub ? up(o.sub) : '', col: o.col || FIELD, t0: t0, dur: num(o.dur, 1.4), size: o.size });
   }
 
   function goalLine(G, side) {
@@ -1860,7 +1917,8 @@ input:focus{border-color:var(--phos);box-shadow:0 0 18px rgba(57,255,136,.25)}
     step: step,
     draw: draw,
     summary: summary,
-    drawAttract: drawAttract
+    drawAttract: drawAttract,
+    callout: callout
   };
 })(typeof window !== 'undefined' ? window : this);
 </script>
@@ -1965,8 +2023,12 @@ function clientTransport(code, pid, onMsg, onStatus){
    TÖNE (nur Host): kurze WebAudio-Pieptöne, mit Stumm-Schalter
    ===================================================================== */
 let AC = null, lastBeep = {};
+// Ton an = eigener Schalter UND gemeinsamer Stumm-Schalter aller Spiele (localStorage sa-sound, siehe docs/party-fx.md)
+function sharedMuted(){ try{ return localStorage.getItem("sa-sound") === "off"; }catch(e){ return false; } }
+function soundOn(){ return !!(S && S.cfg.sound) && !sharedMuted(); }
+function setSound(on){ S.cfg.sound = on; try{ localStorage.setItem("sa-sound", on ? "on" : "off"); }catch(e){} save(); }
 function audio(){
-  if (!S || !S.cfg.sound) return null;
+  if (!soundOn()) return null;
   if (!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
   if (AC.state === "suspended") AC.resume().catch(()=>{});
   return AC;
@@ -1989,6 +2051,8 @@ function sfx(kind){
   else if (kind === "power"){ [784, 988, 1175, 1568].forEach((f,i)=>beep(f, .06, "sine", .05, i*.05)); }
   else if (kind === "raus") beep(140, .35, "sawtooth", .04);
   else if (kind === "ende"){ [523, 659, 784, 1047].forEach((f,i)=>beep(f, .14, "square", .045, i*.13)); }
+  else if (kind === "ansage"){ [392, 523, 659, 784, 1047].forEach((f,i)=>beep(f, .08, "square", .04, i*.06)); beep(1568, .25, "sine", .05, .32); }
+  else if (kind === "matchball"){ beep(880, .12, "sine", .055); beep(880, .12, "sine", .055, .18); beep(1175, .22, "sine", .05, .36); }
 }
 
 /* =====================================================================
@@ -1997,6 +2061,7 @@ function sfx(kind){
 let S = null, links = {}, seen = {}, transport = null, netStatus = "connecting", lastOnline = "";
 let DEMO = false, hostRoot = null, demoPhones = [], ticking = false;
 let G = null, sum = null, sumKey = "", matchEnded = false, endDelay = 0, winSlots = [], outOrder = [];
+let calls = null, lastTags = {};       // Ansagen im Match (ZU NULL!, COMEBACK!, MATCHBALL, UNAUFHALTSAM) und Ergebnis-Zusätze fürs Handy
 let botted = {}, paused = false, nextT = 0, nextPaused = false, sentView = {}, buzzAt = {};
 let cv = null, ctx = null, screenRO = null, refs = {}, deckKey = "", lastResult = null;
 
@@ -2155,6 +2220,7 @@ function viewFor(pid){
   const p = player(pid);
   if (!p) return (S.kicked||[]).includes(pid) ? { screen:"freed" } : { screen:"full" };
   const base = { name:p.name, streak:S.streak[pid]||0, last: lastResult && pid in lastResult ? lastResult[pid] : null,
+                 tags: lastResult && lastTags[pid] && lastTags[pid].tags || [], loseLine: lastResult && lastTags[pid] && lastTags[pid].line || null,
                  played: !!(S.played||{})[pid], goal: goalText(S.cfg) };
   const n = slotsNow().length;
   if (S.phase === "lobby"){
@@ -2286,7 +2352,7 @@ function hostLobby(){
              : knob("Ziel", [3,5,7,11].map(n=>[n,`${n} Tore`]), c.target, v=>setCfg("target", v)),
         toggle("Bots", c.bots, ()=>setCfg("bots", !c.bots), "bots"),
         knob("Bot-Stärke", LEVELS, c.level, v=>setCfg("level", v), !c.bots),
-        toggle("Ton", c.sound, ()=>setCfg("sound", !c.sound), "sound"),
+        toggle("Ton", soundOn(), ()=>{ setSound(!soundOn()); renderHost(); pushViews(); }, "sound"),
         h("p",{class:"modeinfo"}, MODE_INFO[c.mode] || "", c.spin ? " Drall: Wer den Schläger beim Treffen bewegt, gibt dem Ball Effet." : "")),
       h("div",{class:"go"},
         h("button",{class:"gold","data-start":"",disabled:!ready,onclick:()=>{ audio(); startMatch(); },style:"font-size:22px;padding:18px 34px"},"Match starten"),
@@ -2343,6 +2409,7 @@ function startMatch(){
   G = E.create(cfg);
   S.played = S.played || {}; slots.forEach(s => { if (S.court[s]) S.played[S.court[s]] = 1; });
   sum = null; sumKey = ""; matchEnded = false; endDelay = 0; winSlots = []; outOrder = []; botted = {}; paused = false; lastResult = null;
+  calls = { worst:{}, mb:{}, vierMb:false }; lastTags = {};
   S.phase = "game"; S.match = (S.match||0) + 1;
   save(); renderHost(); presenceTick(); pushViews();
 }
@@ -2362,15 +2429,75 @@ function handleEvents(ev){
         buzzSlot(e.von, "tor");
         const p = player(S.court[e.von]); if (p && !p.sim) bump(p.name, x => x.g++);
       }
+      afterGoal(e);
     }
     else if (e.t === "power"){
       sfx("power"); buzzSlot(e.slot, "power", {pw:e.art});
       // MINI trifft die Gegner: deren Handy sagt, warum der Schläger schrumpft
       if (e.art === "MINI") slotsNow().filter(s => teamOf(L, s) !== teamOf(L, String(e.slot))).forEach(s => buzzSlot(s, "mini", {pw:"MINI"}));
     }
-    else if (e.t === "raus"){ sfx("raus"); if (!outOrder.includes(e.slot)) outOrder.push(e.slot); buzzSlot(e.slot, "raus"); }
+    else if (e.t === "raus"){ sfx("raus"); if (!outOrder.includes(e.slot)) outOrder.push(e.slot); buzzSlot(e.slot, "raus"); afterGoal(e); }
     else if (e.t === "ende") endMatch(e.sieger);
   }
+}
+/* ---------- Ansagen: MATCHBALL nach einem Tor, am Ende ZU NULL! / COMEBACK! / UNAUFHALTSAM ----------
+   Die Engine zeichnet sie (PPEngine.callout) im unteren Feld-Drittel, Spielstand und Siegtext bleiben frei. */
+const TEAM_COLOR = { L:"#39ff88", R:"#ffb000", T:"#3ef0ff", B:"#ff4fd8" };
+function teamNames(team){
+  const L = S.cfg.layout, slots = slotsNow();
+  return slots.filter(s => teamOf(L, s) === team).map(s => nameOf(s, slots.indexOf(s))).join(" + ");
+}
+function say(txt, o){ const E = PE(); if (E && E.callout && G) E.callout(G, txt, o); }
+function afterGoal(e){
+  if (!calls || !G) return;
+  const s = PE().summary(G) || {}, L = S.cfg.layout;
+  if (L === "vier"){
+    const lv = s.lives || {}, alive = Object.keys(lv).filter(k => lv[k] > 0);
+    if (!calls.vierMb && alive.length === 2 && alive.some(k => lv[k] === 1)){
+      calls.vierMb = true;
+      say("MATCHBALL", {sub:"Nächster Treffer entscheidet", col:"#ffffff", delay:1.25, dur:1.6});
+      setTimeout(() => sfx("matchball"), 1250);
+    }
+    return;
+  }
+  const sc = s.score || {}, T = S.cfg.target;
+  for (const t of ["L","R"]){
+    const o = t === "L" ? "R" : "L", d = (sc[o]||0) - (sc[t]||0);
+    if (d > (calls.worst[t] ? calls.worst[t].d : 0)) calls.worst[t] = { d, at:`${sc[t]||0}:${sc[o]||0}` };
+  }
+  const scorer = String(e.gegen)[0] === "L" ? "R" : "L";
+  if ((sc.L||0) >= T || (sc.R||0) >= T) return;                 // Match ist entschieden
+  if ((sc[scorer]||0) === T - 1){
+    const both = (sc.L||0) === T - 1 && (sc.R||0) === T - 1;
+    say("MATCHBALL", {sub: both ? "für beide Seiten" : teamNames(scorer), col: both ? "#ffffff" : TEAM_COLOR[scorer], delay:1.25, dur:1.6});
+    setTimeout(() => { if (S.phase === "game" && !matchEnded) sfx("matchball"); }, 1250);
+  }
+}
+// Am Matchende: Ansagen für die Sieger, kurze Zeile für die Verlierer (Handy)
+function endCallouts(){
+  const L = S.cfg.layout, s = PE().summary(G) || {}, out = [], slots = slotsNow();
+  if (!winSlots.length) return out;
+  const wTeam = teamOf(L, winSlots[0]), col = TEAM_COLOR[wTeam] || "#39ff88";
+  let loseLine = null;
+  if (L === "vier"){
+    const lv = s.lives || {};
+    if (lv[wTeam] === S.cfg.lives){ out.push({txt:"ZU NULL!", sub:"kein Leben verloren", col}); loseLine = "Kein einziges Leben genommen. Revanche?"; }
+  } else {
+    const sc = s.score || {}, lTeam = wTeam === "L" ? "R" : "L", ws = sc[wTeam]||0, lsc = sc[lTeam]||0;
+    if (lsc === 0){ out.push({txt:"ZU NULL!", sub:`${ws}:0`, col}); loseLine = `Zu null verloren. Revanche?`; }
+    const w = calls && calls.worst[wTeam];
+    if (w && w.d >= 2){ out.push({txt:"COMEBACK!", sub:`nach ${w.at} Rückstand`, col}); loseLine = `${w.d} Tore Vorsprung verspielt.`; }
+    if (!loseLine && ws - lsc === 1) loseLine = "Knapp! Nur ein Tor hat gefehlt.";
+  }
+  // Serie des Königs der Platte (3, 5, dann alle 5)
+  const streaks = {};
+  for (const sl of winSlots){ const pid = S.court[sl], p = player(pid); if (!p || p.sim) continue;
+    const n = S.streak[pid]||0; if (n === 3 || n === 5 || (n > 5 && n % 5 === 0)) (streaks[n] = streaks[n] || []).push(p.name); }
+  for (const n of Object.keys(streaks)) out.push({txt:"UNAUFHALTSAM", sub:`${streaks[n].join(" + ")}: ${n} Siege in Folge`, col:"#ffffff", streak:+n});
+  // fürs Handy: Sieger sehen die Ansagen, Verlierer eine Zeile
+  for (const sl of slots){ const pid = S.court[sl]; if (!pid || !player(pid)) continue;
+    lastTags[pid] = winSlots.includes(sl) ? { tags: out.filter(c => !c.streak || streaks[c.streak].includes(player(pid).name)).map(c => c.txt) } : { line: loseLine }; }
+  return out;
 }
 function endMatch(sieger){
   if (matchEnded) return;
@@ -2387,9 +2514,28 @@ function endMatch(sieger){
     if (won){ S.streak[pid] = (S.streak[pid]||0) + 1; const n = S.streak[pid]; bump(p.name, x => { x.w++; x.best = Math.max(x.best, n); }); }
     else S.streak[pid] = 0;
   }
+  abendReport();
   sfx("ende");
-  endDelay = 2.8;                         // Engine zeigt kurz den Sieg, dann der Zwischenbildschirm
+  const cs = endCallouts();
+  cs.forEach((c, i) => say(c.txt, {sub:c.sub, col:c.col, delay:.5, dur:1.4, clear:i === 0}));
+  if (cs.length) setTimeout(() => sfx("ansage"), 500); else say("", {clear:true});
+  endDelay = Math.max(2.8, .5 + 1.4 * cs.length + .4);   // Engine zeigt kurz den Sieg (und die Ansagen), dann der Zwischenbildschirm
   save(); pushViews(); updateDeck();
+}
+/* Abend-Pass: jedes Match als leichtes Ergebnis (light: Sieg 3, Niederlage 1 Abend-Punkt), damit König der Platte
+   den Abend nicht flutet. Nur wenn mindestens zwei echte Personen (keine Bots) gespielt haben. endMatch läuft
+   pro Match genau einmal (matchEnded). Die Karte am Beamer nur bei neuem Abzeichen oder Level-Aufstieg. */
+function abendReport(){
+  try {
+    if (!window.AbendPass || !lastResult) return;
+    const humans = Object.keys(lastResult).map(pid => player(pid)).filter(p => p && !p.sim);
+    if (humans.length < 2) return;
+    const ranking = humans.map(p => ({name:p.name, rank:lastResult[p.id] === "sieg" ? 1 : 2, points:lastResult[p.id] === "sieg" ? 1 : 0}));
+    if (new Set(ranking.map(r => r.rank)).size < 2) return;     // alle Personen im selben Team gegen Bots: kein Abend-Ergebnis
+    const res = AbendPass.report({game:"pixelpuck", title:"Pixelpuck", key:S.code + "|" + Date.now(), demo:DEMO, light:true,
+      ranking, duel:humans.length === 2 && S.cfg.layout !== "doppel"});
+    if (res && res.ok && res.deltas.some(d => d.newBadges.length || d.levelUp)) setTimeout(() => AbendPass.overlay(null, res), 1500);
+  } catch(e){ console.warn("AbendPass", e); }
 }
 function rotate(){
   const slots = slotsNow();
@@ -2429,7 +2575,7 @@ function updateDeck(){
   const slots = slotsNow();
   const rows = slots.map((s,i)=>[s, nameOf(s,i), S.streak[S.court[s]]||0, !!botted[s] || !player(S.court[s]), S.court[s] ? online(S.court[s]) : true]);
   const up = S.line.filter(pid=>player(pid)).slice(0, 3).map(pid=>player(pid).name);
-  const key = JSON.stringify([rows, up, S.cfg.sound, paused, S.phase, netStatus, goalShort(S.cfg)]);
+  const key = JSON.stringify([rows, up, soundOn(), paused, S.phase, netStatus, goalShort(S.cfg)]);
   if (key === deckKey) return;
   deckKey = key;
   refs.deck.replaceChildren(
@@ -2438,12 +2584,12 @@ function updateDeck(){
       h("span",{class:"led"}), h("span",{class:"eng dim"},`CH${i+1}`), h("span",{class:"nm"}, name), isBotSlot(s) ? h("span",{class:"bot-tag"},"Bot") : null,
       streak > 0 ? h("span",{class:"crown",title:`${streak} Siege in Folge`},`♛${streak}`) : null,
       bot && player(S.court[s]) ? h("span",{class:"tag"},"Bot spielt") : null))),
-    up.length ? h("div",{class:"upnext"}, h("span",{class:"eng dim"},"Als Nächstes "), up.join(", ")) : null,
+    ...(up.length ? [h("div",{class:"upnext"}, h("span",{class:"eng dim"},"Als Nächstes "), up.join(", "))] : []),   // replaceChildren schreibt null sonst als Text
     h("div",{class:"row",style:"gap:8px"},
       DEMO ? null : netLamp(),
       h("span",{class:"chip eng"}, goalShort(S.cfg)),
       h("span",{class:"chip eng"},`Code ${S.code}`),
-      h("button",{class:"ghost small","aria-pressed":String(!!S.cfg.sound),onclick:()=>{ S.cfg.sound = !S.cfg.sound; save(); updateDeck(); }}, S.cfg.sound ? "Ton an" : "Ton aus"),
+      h("button",{class:"ghost small","aria-pressed":String(soundOn()),onclick:()=>{ setSound(!soundOn()); updateDeck(); }}, soundOn() ? "Ton an" : "Ton aus"),
       S.phase === "game" && !matchEnded ? h("button",{class:"ghost small","data-pause":"",onclick:togglePause}, paused ? "Weiter" : "Pause") : null,
       h("button",{class:"ghost small","data-lobby":"",onclick:toLobby},"Zur Lobby")));
 }
@@ -2626,6 +2772,21 @@ function playerApp(code, opt={}){
     pad.classList.remove("flash"); void pad.offsetWidth; pad.classList.add("flash");
   }
 
+  /* Ergebnis eines Matches im Vektor-Look: SIEG!/VERLOREN, Spielstand, Ansagen (ZU NULL!, COMEBACK!, UNAUFHALTSAM), Serie */
+  function resultCard(v, big){
+    if (v.last !== "sieg" && v.last !== "niederlage") return null;
+    const win = v.last === "sieg";
+    const sc = big ? (v.score ? `${v.score[0]}:${v.score[1]}` : v.lives != null ? `${v.lives} ♥ übrig` : "") : "";
+    const line = win
+      ? (v.streak > 1 ? `${v.streak} Siege in Folge. Du bleibst an der Platte.` : "Du bleibst an der Platte.")
+      : (v.loseLine || "Ab ans Ende der Schlange. Revanche?");
+    return h("div",{class:"res " + (win ? "win" : "lose") + (big ? " big" : "")},
+      h("div",{class:"res-k"}, big ? "Match vorbei" : "Letztes Match"),
+      h("div",{class:"res-t"}, win ? "SIEG!" : "VERLOREN"),
+      sc ? h("div",{class:"res-s"}, sc) : null,
+      win && v.tags && v.tags.length ? h("div",{class:"res-tags"}, v.tags.map(t => h("span",{}, t))) : null,
+      h("p",{class:"res-l"}, line));
+  }
   function render(){
     const v = view;
     const want = !v ? "wait:" + connected : v.screen === "play" ? "play" : v.screen + ":" + JSON.stringify(v);
@@ -2635,7 +2796,7 @@ function playerApp(code, opt={}){
     if (!v) return root.replaceChildren(shell(h("p",{class:"say muted"}, connected ? "Melde dich an …" : "Verbinde mit dem Spiel …")));
     if (v.screen === "full") return root.replaceChildren(shell(h("h1",{class:"title"},"Schon voll"), h("p",{class:"say muted"},"Die Schlange ist gerade voll. Sobald jemand geht, kommst du automatisch dazu.")));
     if (v.screen === "freed") return root.replaceChildren(shell(h("h1",{class:"title"},"Aus der Schlange genommen"), h("button",{class:"wide",onclick:()=>client.send({t:"hello", name, again:true})},"Wieder anstellen")));
-    const lastLine = v.last === "sieg" ? (v.streak > 1 ? `Letztes Match gewonnen, ${v.streak} Siege in Folge.` : "Letztes Match gewonnen.") : v.last === "niederlage" ? "Letztes Match verloren." : null;
+    const lastLine = resultCard(v, false);
     const howTo = v.played ? null : h("p",{class:"say muted"},"Im Match wird dein Handy zum Schieber: Finger hoch und runter, dein Schläger folgt.");
     if (v.screen === "lobby" || v.screen === "wait"){
       const say = v.screen === "lobby"
@@ -2647,7 +2808,7 @@ function playerApp(code, opt={}){
           h("span",{class:"eng"},"Dein Platz in der Schlange"),
           h("div",{class:"qpos"}, v.queuePos > 0 ? String(v.queuePos) : "–"),
           h("p",{class:"say"}, say)),
-        lastLine ? h("p",{class:"say muted"}, lastLine) : null,
+        lastLine,
         howTo,
         opt.demo ? null : h("button",{class:"ghost",onclick:()=>{ ps.del("pp-name"); location.reload(); }},"Namen ändern")));
     }
@@ -2658,7 +2819,7 @@ function playerApp(code, opt={}){
           h("p",{class:"say"}, h("span",{class:"swatch"}), "Du spielst ", h("b",{style:`color:${v.color}`}, v.side), v.colorName ? ` (${v.colorName})` : "", "."),
           v.mates ? h("p",{class:"say"}, "Mit ", v.mates, " gegen ", v.foes, ".") : v.foes ? h("p",{class:"say"}, "Gegen ", v.foes, ".") : null,
           h("p",{class:"say muted"}, v.goal, ".")),
-        lastLine ? h("p",{class:"say muted"}, lastLine) : null,
+        lastLine,
         howTo));
     }
     if (v.screen === "play") buildPad();
@@ -2672,7 +2833,9 @@ function playerApp(code, opt={}){
     const thumb = h("div",{class:"thumb"}), track = h("div",{class:"track"});
     const rail = h("div",{class:"rail"+(horiz?" h":""),role:"slider","aria-label":"Schläger","aria-valuemin":"0","aria-valuemax":"100","aria-orientation":horiz?"horizontal":"vertical"}, track, thumb);
     const f = { side:h("div",{class:"side"}), score:h("div",{class:"score"}), st:h("div",{class:"st"}) };
+    f.res = h("div",{class:"resov","aria-live":"polite"});
     pad = h("div",{class:"pad",style:`--pc:${v.color}`},
+      f.res,
       h("div",{class:"readout"}, f.side, f.score, f.st),
       rail,
       h("div",{class:"hint"}, horiz ? "Finger nach links und rechts" : "Finger hoch und runter"));
@@ -2721,6 +2884,10 @@ function playerApp(code, opt={}){
     else st = v.alive != null ? `Noch ${v.alive} im Spiel` : v.goal;
     f.st.className = cls; f.st.textContent = st;
     pad.classList.toggle("botted", !!v.bot);
+    // Matchende: großes Ergebnis über dem Schieber (bis der Zwischenbildschirm kommt)
+    const rk = v.result ? v.result + JSON.stringify(v.tags) + v.loseLine + (v.score||[]).join(":") + v.lives : "";
+    if (f.res._k !== rk){ f.res._k = rk; f.res.replaceChildren(...(v.result ? [resultCard({...v, last:v.result}, true)] : [])); }
+    pad.classList.toggle("ended", !!v.result);
   }
   function keepAwake(again){
     if (opt.demo || (wake && !again) || !navigator.wakeLock) return;

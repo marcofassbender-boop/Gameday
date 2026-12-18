@@ -39,6 +39,7 @@ window.PPEngine = {
   draw(ctx, G, w, h, tMs),     // zeichnet ALLES vom Spielfeld (inkl. Spielstand, Namen, Ansagen) in w×h Pixel
   summary(G) -> { phase, score, lives, winner, slots, powers }  // klein, JSON-tauglich, für Handys/HUD
   // Optional: drawAttract(ctx, w, h, tMs)  -> animiertes Vektor-Titelbild „PIXELPUCK“ (Bots spielen im Hintergrund) für Start/Lobby
+  callout(G, text, {sub?, col?, delay?, dur?, clear?})  // große Ansage in Strichschrift im unteren Feld-Drittel (Runde 3)
 };
 ```
 
@@ -95,6 +96,18 @@ Die Engine verwaltet Anstoß-Countdown (3-2-1), Torpause und Matchende selbst. D
 4. **Abend-Tabelle** (`pp-stats`): Siege, längste Serie, Tore je Name. Am Beamer in der Lobby/zwischen Matches.
 5. **Zurück in die Lobby** jederzeit (mit Rückfrage, wenn Match läuft).
 6. **Verbindung weg**: nach ~4 s übernimmt ein Bot („mittel“) den Schläger, kommt die Person zurück, übernimmt sie wieder.
+
+## Ansagen (Runde 3)
+Die Shell entscheidet, die Engine zeichnet (`PPEngine.callout`): groß, 1,4–1,6 s, im unteren Feld-Drittel (Spielstand oben und „SIEG!“ in der Mitte bleiben frei). Mehrere laufen nacheinander, `clear` verdrängt eine laufende Ansage. Läuft in Spielzeit, Pause hält sie an.
+
+| Ansage | Wann |
+|---|---|
+| `MATCHBALL` | nach einem Tor, wenn die treffende Seite nur noch ein Tor vom Sieg entfernt ist (Untertitel: Namen bzw. „für beide Seiten“). Vier Tore: einmal pro Match, wenn nur noch zwei im Spiel sind und eine Person nur noch 1 Leben hat. |
+| `ZU NULL!` | Sieg ohne Gegentor (Vier Tore: ohne verlorenes Leben) |
+| `COMEBACK!` | Sieg nach mindestens 2 Toren Rückstand (Untertitel „nach 0:2 Rückstand“) |
+| `UNAUFHALTSAM` | König der Platte gewinnt das 3., 5., 10., 15. … Match in Folge |
+
+Am Matchende verlängert sich die Siegpause, bis alle Ansagen gelaufen sind. Handys: großes Ergebnis über dem Schieber (SIEG! grün / VERLOREN bernstein, Spielstand, Ansagen als Marken, Verlierer bekommen eine Zeile wie „Knapp! Nur ein Tor hat gefehlt.“), danach als Karte „Letztes Match“ auf dem Warte- bzw. Du-bist-dran-Bildschirm. Töne: eigene WebAudio-Pieptöne `ansage` und `matchball`. Der Ton gilt nur, wenn der eigene Schalter an ist **und** der gemeinsame Stumm-Schalter `sa-sound` nicht `off` ist; der Ton-Schalter in Pixelpuck schreibt `sa-sound` mit.
 
 ## Handy
 - Name eingeben → Warteschirm (Platz in der Schlange, „Noch N vor dir“ bzw. „Du bist im nächsten Match dran“; Steuerungs-Erklärung nur, bis man einmal gespielt hat) → vor dem Match „Du bist dran!“ mit Seite, Farbname, Gegner (und Partner), Ziel → beim Match: **großer Schieber** über fast den ganzen Bildschirm in der eigenen Farbe, Spielstand oben, „Du spielst LINKS / OBEN“, darunter das Ziel („Sieg bei 5 Toren“) bzw. „Noch N im Spiel“. Bei einem Power-up steht 3 s lang, was es bewirkt (z. B. „GROSS: dein Schläger 10 s größer“; bei MINI auch auf den Handys der Gegner). Vier-Tore-Format mit T/B: Schieber waagerecht.

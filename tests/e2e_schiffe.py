@@ -18,6 +18,12 @@ with sync_playwright() as p:
     pg.goto(URL)
     pg.get_by_text("Demo ohne Handys").click()
     pg.wait_for_timeout(500)
+    # Lobby-Einstellungen: neues Spiel startet als Blitz 10x10, Best of 3
+    check(pg.evaluate("S.cfg.preset") == "blitz" and pg.evaluate("S.cfg.bestOf") == 3, "Neues Spiel: Blitz 10×10, Best of 3")
+    pg.screenshot(path=str(SHOTS / "bs_0_lobby.png"))
+    # Ursprünglicher Durchlauf auf Episch 20x20
+    pg.locator("[data-preset=episch]").click(); pg.wait_for_timeout(200)
+    check(pg.evaluate("N") == 20 and pg.evaluate("FLEET.length") == 12 and pg.evaluate("S.cfg.moves") == 2, "Preset Episch setzt 20×20, 12 Schiffe, 2 Verschieben")
     pg.get_by_text("Schiffe platzieren").click()
     pg.wait_for_timeout(400)
     pg.screenshot(path=str(SHOTS / "bs_1_place.png"))
@@ -138,6 +144,105 @@ with sync_playwright() as p:
     m.goto(URL + "?join=ABCD")
     check(m.locator("input").count() == 1, "Handy zeigt Namenseingabe")
     m.screenshot(path=str(SHOTS / "bs_5_phone_join.png"))
+
+    # ---------- Teil 2: Blitz 10x10, Best of 3, Radar, Seriensieg ----------
+    q = b.new_page(viewport={"width": 1700, "height": 1000})
+    q.on("pageerror", lambda e: errors.append(f"JS (Serie): {e}"))
+    q.goto(URL)
+    q.get_by_text("Demo ohne Handys").click(); q.wait_for_timeout(500)
+    q.evaluate("(()=>{ window.__arc=[]; const o=window.arcSay; window.arcSay=(l,r)=>{ __arc.push(...l.map(m=>m.text)); return o(l,r); }; })()")
+    q.locator("[data-bo='3']").click(); q.wait_for_timeout(150)
+    check(q.locator(".host .presets .preset.on").text_content().startswith("Blitz"), "Blitz ist in der Lobby gewählt")
+    check(q.evaluate("N") == 10 and q.evaluate("FLEET.length") == 5, "Blitz: 10×10 mit 5 Schiffen")
+    q.locator("[data-preset=standard]").click(); q.wait_for_timeout(150)
+    check(q.evaluate("N") == 14 and q.evaluate("S.cfg.jokers") == 2, "Standard: 14×14, 2 Joker")
+    q.locator("[data-preset=blitz]").click(); q.wait_for_timeout(150)
+    q.get_by_role("button", name="Joker mehr").click(); q.wait_for_timeout(150)
+    check(q.evaluate("S.cfg.jokers") == 2, "Joker-Anzahl einstellbar")
+    q.screenshot(path=str(SHOTS / "bs_6_lobby_blitz.png"))
+    phones = q.locator(".mini")
+    idx_of = lambda pid: int(pid.split("-")[1])
+    games = 0; radar_used = False
+    while games < 5:
+        if games == 0: q.get_by_text("Schiffe platzieren").click()
+        else: q.locator(".host button.gold").click()
+        q.wait_for_timeout(400)
+        if games == 0:
+            check(phones.nth(0).locator(".board .c").count() == 100, "Handy platziert auf 10×10")
+        q.get_by_text("Bots: Flotten").click(); q.wait_for_timeout(500)
+        check(q.evaluate("S.phase") == "battle", f"Spiel {games+1} beginnt")
+        if games == 0:
+            check(q.locator(".host .labx").first.locator("div").count() == 10, "Beamer zeigt 10 Spalten")
+        else:
+            check(q.evaluate("S.turn") == loser, f"Verlierer beginnt Spiel {games+1}")
+        for _ in range(400):
+            if q.evaluate("S.phase") == "over": break
+            t = q.evaluate("S.turn")
+            if not radar_used and q.evaluate(f"S.radar['{t}']") > 0:
+                ph = phones.nth(idx_of(t)); ph.get_by_role("tab").nth(1).click(); q.wait_for_timeout(400)
+                check(ph.locator(".rbtn").is_enabled(), "Radar-Knopf am Handy nach Versenken aktiv")
+                ph.locator(".rbtn").click(); ph.locator(".board").nth(1).locator(".c").nth(44).click()
+                check(ph.locator(".board").nth(1).locator(".c.pv, .c.tgt").count() == 9, "Radar-Vorschau zeigt 3×3")
+                ph.screenshot(path=str(SHOTS / "bs_7a_phone_radar_aim.png"))
+                ph.locator(".fire").click(); q.wait_for_timeout(300)
+                check(len(q.evaluate(f"S.scans['{t}']")) == 1 and q.evaluate("S.turn") == t, "Radar-Scan gespeichert, Zug bleibt")
+                check(ph.locator(".board").nth(1).locator(".scan").count() == 1, "Scan-Rahmen auf dem Handy")
+                check(q.locator(".host .scan").count() == 1, "Scan-Rahmen auf dem Beamer")
+                check("Radar" in q.locator(".shotmsg").inner_text(), "Beamer meldet Radar")
+                q.screenshot(path=str(SHOTS / "bs_7_radar.png")); ph.screenshot(path=str(SHOTS / "bs_7b_phone_radar.png"))
+                radar_used = True
+                continue
+            q.evaluate("botShot(false)"); q.wait_for_timeout(95)
+        check(q.evaluate("S.phase") == "over", f"Spiel {games+1} endet")
+        games += 1
+        w = q.evaluate("S.winner"); loser = q.evaluate("opp(S.winner)")
+        q.wait_for_timeout(400)
+        wp, lp = phones.nth(idx_of(w)), phones.nth(idx_of(loser))
+        check(wp.locator(".endcard.won").count() == 1 and "SIEG" in wp.locator(".endcard").inner_text(), f"Sieger-Handy zeigt Sieg (Spiel {games})")
+        check(lp.locator(".endcard.lost").count() == 1, f"Verlierer-Handy zeigt Niederlage (Spiel {games})")
+        check("Trefferquote" in lp.locator(".endcard").inner_text() and "längste Serie" in lp.locator(".endcard").inner_text(), "Endbildschirm mit Statistik")
+        check("Trefferquote" in q.locator(".host .stats").text_content(), "Beamer-Statistik am Spielende")
+        check("Best of 3" in q.locator(".host .serieschip").inner_text(), "Serienstand im Kopf des Beamers")
+        if games == 1:
+            check(sum(q.evaluate("Object.values(S.series.wins)")) == 1, "Serie zählt den Sieg")
+            check("Revanche · Spiel 2" in q.locator(".host button.gold").text_content(), "Revanche setzt die Serie fort")
+            q.wait_for_timeout(2600); q.screenshot(path=str(SHOTS / "bs_8_over_stats.png"))
+            wp.screenshot(path=str(SHOTS / "bs_8a_phone_win.png")); lp.screenshot(path=str(SHOTS / "bs_8b_phone_lose.png"))
+        if q.evaluate("S.series.done"): break
+    check(q.evaluate("S.series.done") and games in (2, 3), f"Serie nach {games} Spielen entschieden")
+    check("MATCH POINT" in q.evaluate("__arc"), "Ansage MATCH POINT")
+    check("SERIENSIEG!" in q.evaluate("__arc"), "Ansage SERIENSIEG")
+    check(q.locator(".host .finale").count() == 1, "Finale auf dem Beamer")
+    check("Neue Serie" in q.locator(".host button.gold").text_content(), "Nach Seriensieg: Neue Serie")
+    check("SERIENSIEG" in phones.nth(idx_of(q.evaluate("S.winner"))).locator(".endcard").inner_text(), "Handy zeigt Seriensieg")
+    q.wait_for_timeout(1200); q.screenshot(path=str(SHOTS / "bs_9_seriensieg.png"))
+    phones.nth(idx_of(q.evaluate("S.winner"))).screenshot(path=str(SHOTS / "bs_9a_phone_champ.png"))
+    q.locator(".host button.gold").click(); q.wait_for_timeout(300)
+    check(q.evaluate("S.series.games") == 0 and q.evaluate("S.phase") == "place", "Neue Serie startet bei 0:0")
+
+    # ---------- Teil 3: alter Spielstand (bs-host-v1 ohne cfg) wird übernommen ----------
+    r = b.new_page(viewport={"width": 1500, "height": 950})
+    r.on("pageerror", lambda e: errors.append(f"JS (Migration): {e}"))
+    r.goto(URL)
+    r.evaluate("""(()=>{ applyCfg(normCfg({preset:'episch'}));
+      const fa = validFleet(randomFleet()), fb = validFleet(randomFleet());
+      const old = {code:'QWER', players:[{id:'a',name:'Alt'},{id:'b',name:'Bea'}], phase:'battle', fleets:{a:fa,b:fb}, locked:{a:true,b:true},
+        shots:{a:{},b:{[fb[0][0]]:'h'}}, jokers:{a:3,b:2}, moves:{a:2,b:2}, turn:'a', last:null, winner:null, seq:1};
+      localStorage.setItem('bs-host-v1', JSON.stringify(old)); })()""")
+    r.reload(); r.get_by_text("Weiterspielen").click(); r.wait_for_timeout(500)
+    check(r.evaluate("S.cfg.preset") == "episch" and r.evaluate("N") == 20 and r.evaluate("S.cfg.bestOf") == 1, "Alter Spielstand: Episch 20×20, Einzelspiel")
+    check(r.evaluate("S.phase") == "battle" and r.locator(".host .board").first.locator(".c").count() == 400, "Alter Spielstand läuft weiter")
+    check(r.evaluate("JSON.parse(localStorage.getItem('bs-host-v1')).v") == 2, "Spielstand migriert (v2)")
+
+    # ---------- Teil 4: Tab-Testmodus ?local=1 ----------
+    ctx = b.new_context(viewport={"width": 1400, "height": 900})
+    lh = ctx.new_page(); lh.on("pageerror", lambda e: errors.append(f"JS (local): {e}"))
+    lh.goto(URL + "?local=1"); lh.get_by_text("Spiel öffnen").click(); lh.wait_for_timeout(400)
+    code = lh.evaluate("S.code")
+    lp2 = ctx.new_page(); lp2.on("pageerror", lambda e: errors.append(f"JS (local-Handy): {e}"))
+    lp2.goto(URL + f"?join={code}&local=1"); lp2.fill("input", "Tabby"); lp2.get_by_text("Beitreten").click(); lp2.wait_for_timeout(800)
+    check(lh.evaluate("S.players.length") == 1, "Tab-Testmodus: Handy-Tab tritt bei")
+    check("Blitz" in lp2.inner_text("body"), "Handy-Lobby zeigt die Einstellungen")
     b.close()
 
 print("\n" + ("Alles grün." if not errors else "Fehler:\n- " + "\n- ".join(errors)))

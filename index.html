@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
 <style>
 :root{
   --bg:#0d211b; --bg2:#132e26; --card:#18382f; --line:#2a4d42;
@@ -116,6 +117,76 @@ label{display:block;font-weight:700;margin-bottom:8px}
   a.btn:hover,button:not(:disabled):hover{transform:translateY(-1px)}
 }
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
+/* ---------- Startseite: Arena-Kachel (breit, ganz vorne) und Abend-Tabelle ---------- */
+.tile.wide{grid-column:1/-1;flex-direction:row}
+.tile.wide .motif{width:min(52%,640px);height:auto;min-height:230px}
+.tile.wide h2{font-size:clamp(34px,6cqi,64px)}
+.tile.wide p{font-size:19px;max-width:48ch}
+.m-arena{background:#1a0620;grid-template-columns:repeat(4,1fr);gap:8px;padding:18px}
+.m-arena i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-style:normal;background:#2c0f35;border-radius:6px;padding:8px 4px;min-height:62px}
+.m-arena i b{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--c);color:#fff;font:400 14px/1 "Press Start 2P",ui-monospace,monospace}
+.m-arena i span{font:400 13px/1 "Press Start 2P",ui-monospace,monospace;color:#ff4f6d;letter-spacing:1px}
+.m-arena i.ghost{opacity:.55}.m-arena i.ghost b{background:transparent;font-size:24px}.m-arena i.ghost span{color:#b9a7c9;font-size:9px}
+.m-arena i.fin{grid-column:1/-1;flex-direction:row;gap:14px;min-height:0;background:#ffd84a;color:#2a0a24;font:400 12px/1 "Press Start 2P",ui-monospace,monospace;padding:10px}
+.m-arena i.fin b{width:30px;height:30px;background:#ff4fa8;font-size:12px}
+@media (max-width:800px){.tile.wide{flex-direction:column}.tile.wide .motif{width:auto}}
+/* ---------- Startseite: Mini-Games ---------- */
+.minis{margin-top:clamp(28px,5vh,56px);background:rgba(20,6,22,.82);border-radius:6px;padding:22px 24px 26px}
+.mini-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 28px;flex-wrap:wrap}
+.mini-head h2{font-family:var(--display);font-size:clamp(30px,3.4vw,48px);line-height:1}
+.mini-head p{max-width:52ch;font-size:17px;line-height:1.45;opacity:.85}
+.mini-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 22px;margin-top:18px}
+.mini-k{font:400 12px/1 "Press Start 2P",ui-monospace,monospace;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.mini-list{display:flex;flex-direction:column;gap:8px}
+.mini-g{display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--card);color:var(--ink);border-radius:4px;text-decoration:none;min-height:56px}
+.mini-g:hover,.mini-g:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.mini-g .mi{font-size:28px;line-height:1;width:34px;text-align:center;flex:none}
+.mini-g b{display:block;font-size:18px}
+.mini-g small{display:block;font-size:14px;line-height:1.3;opacity:.75}
+.abend{margin-top:clamp(22px,4vh,40px);background:rgba(20,6,22,.82);border-radius:6px;padding:20px 24px}
+.ab-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 28px;flex-wrap:wrap}
+.ab-t{font-family:var(--display);font-size:clamp(28px,3vw,42px);line-height:1.05;margin-top:4px}
+.ab-sub{margin-top:6px;font-size:16px;max-width:60ch}
+.ab-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ab-link{color:var(--gold);font-size:15px}
+.ab-list{list-style:none;padding:0;margin-top:16px;display:grid;gap:6px}
+.ab-row{display:grid;grid-template-columns:48px minmax(160px,1.3fr) minmax(120px,1.4fr) auto 96px;gap:14px;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:4px}
+.ab-row.lead{background:rgba(255,216,74,.1);box-shadow:inset 3px 0 0 var(--gold)}
+.ab-pl{font:400 16px/1 "Press Start 2P",ui-monospace,monospace;text-align:center;color:var(--muted)}
+.ab-row.lead .ab-pl{font-size:24px}
+.ab-who{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ab-nm{font-weight:700;font-size:20px;overflow-wrap:anywhere}
+.ab-lv{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ab-xp{display:inline-block;width:70px;height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden}
+.ab-xp b{display:block;height:100%;background:var(--gold)}
+.ab-badges{display:flex;gap:4px;flex-wrap:wrap;font-size:24px;line-height:1}
+.ab-b{cursor:help;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.07)}
+.ab-none{font-size:14px}
+.ab-st{font-size:14px;color:var(--muted);white-space:nowrap}
+.ab-pts{text-align:right;font-size:14px;color:var(--muted);white-space:nowrap}
+.ab-pts b{font:400 20px/1 "Press Start 2P",ui-monospace,monospace;color:var(--gold)}
+@media (max-width:860px){.ab-row{grid-template-columns:40px 1fr auto;}.ab-badges{grid-column:2/-1}.ab-st{grid-column:2/-1}}
+.ab-show{position:fixed;inset:0;z-index:5000;background:#0a030c radial-gradient(ellipse 70% 55% at 50% 28%,#2b0d2e 0%,#14061a 55%,#0a030c 100%);overflow-y:auto;overscroll-behavior:contain;display:flex;justify-content:center;padding:4vh 24px}
+/* Show deckt die Startseite komplett ab (die Grain-Ebene von arcade.css hob vorher selbst 3 % Durchsicht hervor) */
+html.ab-open,html.ab-open body{overflow:hidden}
+html.ab-open .arcade-terrain{visibility:hidden}
+.ab-show-in{width:min(1100px,100%);text-align:center}
+.ab-show-t{font-family:var(--display);font-size:clamp(48px,7vw,110px);line-height:1;margin:6px 0 10px;color:#ffd9f2;text-shadow:0 3px 0 #c44a9f,0 6px 0 #7e2766,0 0 30px rgba(255,122,217,.5)}
+.ab-show .pfx-podium{margin:0 auto}
+.ab-crown,.ab-recap{opacity:0;animation:ab-up .7s cubic-bezier(.2,1.3,.4,1) forwards}
+.ab-cn{font-family:var(--display);font-size:clamp(34px,4.5vw,72px);color:var(--gold);line-height:1.1;margin-top:18px;overflow-wrap:anywhere}
+.ab-ct{font-size:clamp(18px,1.8vw,26px);margin-top:8px}
+.ab-ct b{color:var(--gold)}
+.ab-recap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:26px;text-align:left}
+.ab-rc{background:rgba(255,255,255,.06);border-radius:6px;padding:12px 14px}
+.ab-rc.lead{box-shadow:inset 0 0 0 2px var(--gold)}
+.ab-rc-n{font-weight:700;font-size:19px;overflow-wrap:anywhere}
+.ab-rc-t{font-size:14px;color:var(--gold);margin-top:2px}
+.ab-rc-b{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:14px}
+.ab-rc-s{font-size:13px;color:var(--muted);margin-top:8px}
+@keyframes ab-up{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ab-crown,.ab-recap{animation-duration:.01s}}
+
 @media (max-width:900px){.hub-intro{max-width:none}}
 @media (max-width:700px){.motif{height:auto;min-height:120px}.m-sea{padding:14px}.hub-head{align-items:flex-start}}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:14px;padding:14px 22px;font-weight:700;background:var(--red);color:#fff}
@@ -408,6 +479,109 @@ button.small{padding:8px 12px;font-size:13px;border-radius:10px}
 .w9 .mini .wait{margin:auto 6px}
 .w9 .mini .wait .who{font-size:26px}
 .w9 .mini .big{font-size:52px}
+/* ---------- Spiellänge in der Lobby ---------- */
+.w9 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.w9 .seg button{padding:8px 14px;font-size:16px;font-weight:400}
+.w9 .seg button[aria-pressed="true"]{font-weight:700;box-shadow:var(--sunken);background:repeating-conic-gradient(#fff 0 25%,var(--face) 0 50%) 0 0/2px 2px}
+.w9 .check{display:flex;align-items:center;gap:10px;font-weight:400;margin:10px 0 0;font-size:17px;cursor:pointer}
+.w9 .check input{width:20px;height:20px;padding:0;box-shadow:var(--field);accent-color:#000080}
+/* Finalrunde: gelbes Warnschild in der Werkzeugleiste, Hinweis am Handy, große Ansage */
+.w9 .chip.x2{background:#ffff00;color:#000;font-weight:700;box-shadow:0 0 0 2px #000}
+.w9 .x2-note{background:#ffff00;color:#000;font-weight:700;padding:8px 12px;box-shadow:0 0 0 2px #000;text-align:center}
+.w9 .ansage.x2,.w9 .ansage.x2 .card{animation-duration:3.4s}
+.w9 .ansage.x2 .card>.kicker{background:linear-gradient(90deg,#c00000,#ff6a00)}
+.w9 .ansage.x2 .t{color:#c00000;animation:x2-blink .5s steps(2,start) 4}
+@keyframes x2-blink{to{visibility:hidden}}
+
+/* ---------- Siegerehrung am Beamer ---------- */
+.w9 .final{position:relative;overflow:hidden;gap:22px;padding-bottom:8px}
+.fin-prog{background:var(--face);box-shadow:var(--raised);padding:4px 16px 14px;max-width:760px;width:100%;margin:0 auto}
+.fin-prog>.kicker{display:flex;background:var(--titlebar);color:#fff!important;padding:4px 8px;margin:0 -12px 12px!important}
+.fin-row{display:flex;flex-direction:column;gap:8px}
+.fin-lbl{position:relative;height:1.4em;font-size:18px}
+.fin-lbl>span{position:absolute;left:0;top:0}
+.fin-lbl .a{animation:fin-out .2s linear both;animation-delay:calc(2.5s - var(--el,0s))}
+.fin-lbl .b{animation:fin-in .2s linear both;animation-delay:calc(2.5s - var(--el,0s))}
+.fin-bar{height:30px;background:#fff;box-shadow:var(--sunken-sm);padding:4px}
+.fin-bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#000080 0 16px,transparent 16px 20px);animation:fin-fill 2.4s steps(16,end) both;animation-delay:calc(0s - var(--el,0s))}
+.fin-bar.small{width:100%;margin-top:14px}
+.fin-bar.small i{animation-duration:var(--run,5s);animation-delay:0s}
+@keyframes fin-fill{from{width:0}to{width:100%}}
+@keyframes fin-out{to{opacity:0;visibility:hidden}}
+@keyframes fin-in{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;min-height:330px}
+.pcol{display:flex;flex-direction:column;align-items:stretch;width:min(30%,300px);animation:pod-rise .7s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--d) - var(--el,0s))}
+.pcol .who{background:#fff;box-shadow:var(--field);padding:10px 12px 12px;text-align:center;margin-bottom:10px;position:relative}
+.pcol .nm{font-weight:700;font-size:clamp(20px,2.2vw,34px);line-height:1.1;overflow-wrap:anywhere}
+.pcol .pts{color:#3a3a3a;font-size:17px;margin-top:4px}
+.pcol .crown{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font-size:40px;animation:crown 1.2s ease-in-out infinite alternate}
+.pcol .blk{background:var(--face);box-shadow:var(--raised);display:grid;place-items:center}
+.pcol .blk span{font-family:var(--lcd);font-size:84px;line-height:1;color:#ff2a1a;background:#000;box-shadow:var(--sunken);padding:4px 18px 0;text-shadow:0 0 10px rgba(255,42,26,.55)}
+.pcol.r1 .blk{height:210px}.pcol.r2 .blk{height:150px}.pcol.r3 .blk{height:100px}
+.pcol.r1 .who{box-shadow:0 0 0 3px #000,0 0 0 7px #ffff00}
+@keyframes pod-rise{from{opacity:0;transform:translateY(140px)}}
+@keyframes crown{from{transform:translateX(-50%) rotate(-8deg)}to{transform:translateX(-50%) rotate(8deg) translateY(-4px)}}
+.fin-champ{text-align:center;font-size:clamp(26px,3vw,46px);font-weight:700;animation:fin-in .3s linear both;animation-delay:calc(4.9s - var(--el,0s))}
+.fin-champ b{color:var(--navy)}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.award{background:var(--face);box-shadow:var(--raised);padding:4px 14px 14px;animation:pod-pop .4s ease-out both;animation-delay:calc(var(--d) - var(--el,0s))}
+.award>.kicker,.fin-aw>.kicker{display:flex;background:var(--titlebar);color:#fff!important;padding:4px 8px;margin:0 -10px 10px!important}
+.aw{display:flex;gap:12px;align-items:center}
+.aw .ic{font-size:40px;line-height:1}
+.aw .nm{font-weight:700;font-size:22px}
+.aw .tx{color:#3a3a3a;font-size:16px;line-height:1.3}
+@keyframes pod-pop{from{opacity:0;transform:scale(.8)}}
+.fin-rest{max-width:520px;width:100%;margin:0 auto;animation:pod-pop .4s ease-out both;animation-delay:calc(6.4s - var(--el,0s))}
+.fin-actions{justify-content:center;margin-top:auto;animation:fin-in .3s linear both;animation-delay:calc(6s - var(--el,0s))}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.confetti i{position:absolute;top:-24px;width:10px;height:16px;opacity:0;animation:fall var(--dur) linear both;animation-delay:calc(var(--d) - var(--el,0s))}
+@keyframes fall{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:1;transform:translate(var(--x),110vh) rotate(900deg)}}
+.mini .podium{min-height:260px}.mini .pcol.r1 .blk{height:150px}
+
+/* ---------- Ergebnis am Handy ---------- */
+.w9 .phone{position:relative;overflow:hidden}
+.fin{background:var(--face);box-shadow:var(--raised),6px 6px 0 rgba(0,0,0,.25);padding:4px}
+.fin-t{background:var(--titlebar);color:#fff;font-weight:700;padding:6px 8px}
+.fin-b{padding:16px 12px 14px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.fin-b.err{flex-direction:row;align-items:flex-start;text-align:left}
+.fin-b.err .ic{font-size:44px;line-height:1}
+.w9 .fin .big{margin:0 auto}
+.fin-aw{background:var(--face);box-shadow:var(--raised);padding:4px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.fin-aw .ic{font-size:32px}
+.w9 .phone.bsod{background:#0000aa;color:#fff;box-shadow:none;font-family:var(--lcd);font-size:23px;line-height:1.25;padding:28px 18px;gap:16px}
+.phone.bsod .hd{align-self:center;background:#aaa;color:#0000aa;padding:0 8px}
+.phone.bsod .fin-aw{font-family:var(--sans);font-size:15px;color:#000}
+.mini .phone.bsod{font-size:18px;padding:18px 12px}
+@media (prefers-reduced-motion:reduce){ .confetti{display:none} .pcol,.award,.fin-champ,.fin-rest,.fin-actions,.fin-lbl span,.fin-bar i,.pcol .crown{animation:none!important} .fin-lbl .a{display:none} }
+/* Beamer mit wenig Höhe (1280×720, 1366×768): Siegerehrung passt ohne Scrollen auf eine Seite.
+   Der Fortschrittsbalken liegt dann über dem noch leeren Podest und blendet sich aus, bevor es aufsteigt. */
+@media (min-width:901px) and (max-height:920px){
+  .w9 .host main:has(> .final){padding:10px 24px 12px}
+  .w9 .host .final{gap:12px}
+  .w9 .host .final .fin-prog{position:absolute;left:50%;top:90px;transform:translateX(-50%);z-index:6;animation:fin-out .3s linear both;animation-delay:calc(2.7s - var(--el,0s))}
+  .w9 .host .final .podium{min-height:250px;margin-top:26px}
+  .w9 .host .final .pcol .who{padding:6px 10px 8px;margin-bottom:6px}
+  .w9 .host .final .pcol .nm{font-size:clamp(18px,1.9vw,28px)}
+  .w9 .host .final .pcol .pts{font-size:15px;margin-top:2px}
+  .w9 .host .final .pcol .crown{top:-30px;font-size:32px}
+  .w9 .host .final .pcol .blk span{font-size:56px;padding:2px 12px 0}
+  .w9 .host .final .pcol.r1 .blk{height:130px}.w9 .host .final .pcol.r2 .blk{height:92px}.w9 .host .final .pcol.r3 .blk{height:62px}
+  .w9 .host .final .fin-champ{font-size:clamp(24px,2.5vw,36px);line-height:1.15}
+  .w9 .host .final .awards{gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .w9 .host .final .award{padding:3px 10px 8px}
+  .w9 .host .final .award>.kicker{margin-bottom:6px!important;padding:2px 8px}
+  .w9 .host .final .aw{gap:8px}
+  .w9 .host .final .aw .ic{font-size:28px}
+  .w9 .host .final .aw .nm{font-size:18px;line-height:1.15}
+  .w9 .host .final .aw .tx{font-size:14px;line-height:1.25}
+  .w9 .host .final .fin-rest{max-width:none;padding:0;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:10px}
+  .w9 .host .final .fin-rest>.kicker{margin:0}
+  .w9 .host .final .fin-rest ol{display:flex;flex-wrap:wrap;gap:4px 18px;padding:4px 12px}
+  .w9 .host .final .fin-rest li{border:0;padding:2px 0;gap:8px;font-size:17px}
+  .w9 .host .final .fin-actions{margin-top:auto}
+  .w9 .host .final .fin-actions button.gold{font-size:18px!important;padding:12px 22px!important}
+}
+@media (min-width:901px) and (max-height:920px) and (prefers-reduced-motion:reduce){ .w9 .host .final .fin-prog{display:none} }
 @media (max-width:900px){ .w9 .host{margin:0 0 44px;min-height:calc(100vh - 44px)} .w9 .host main{padding:16px} .w9-menu{display:none} }
 </style>
 </head>
@@ -424,7 +598,12 @@ const LETTERS = "ABCDEFGHIJ";
 const PREFIX = "trustmebaby-xmas-";
 const STORE = "tmb-host-v1";
 const READER_BONUS = 3;      // Punkte für den Vorleser, wenn niemand die richtige Antwort findet
-const MIN_PLAYERS = 3;
+const MIN_PLAYERS = 2;       // zu zweit wird automatisch das Duell gespielt, ab 3 das normale Spiel
+const DUEL = {right:2, fooled:2, decoy:1};   // Duell: richtig geraten / auf den Bluff reingefallen / Lockvogel gewählt
+const DECOY = "~decoy";      // author eines Lockvogels (echte Erklärung eines anderen Begriffs)
+// Spiellänge in der Lobby: jede Person liest n-mal vor, Punkteziel oder endlos (alte Spielstände)
+const GOALS = [{mode:"rounds",n:1},{mode:"rounds",n:2},{mode:"rounds",n:3},{mode:"points",n:10},{mode:"points",n:15},{mode:"points",n:20},{mode:"none"}];
+const FINALE_MS = 5600;      // so lange dauert die Podest-Show, dann zeigen die Handys ihr Ergebnis
 
 const params = new URLSearchParams(location.search);
 const LOCAL = params.has("local");   // Testmodus: mehrere Tabs im selben Browser
@@ -463,6 +642,23 @@ const ps = {
   del(k){ try{ this.st().removeItem(k); }catch(e){} }
 };
 const letterBox = (i) => h("div",{class:"letter",style:`background:${COLORS[i]}`}, LETTERS[i]);
+
+/* Töne: nutzt party-fx.js, wenn vorhanden, sonst ein paar kleine Pieptöne (nur am Beamer) */
+let audioCtx = null;
+function fx(name){
+  try{ if (window.PartyFX && typeof PartyFX.sfx === "function"){ PartyFX.sfx(name); return; } }catch(e){}
+  const notes = {win:[523,659,784,1047], double:[440,880,440,880], lose:[392,330,262]}[name];
+  if (!notes) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    notes.forEach((f,i)=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i*0.16;
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.15);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+0.16);
+    });
+  }catch(e){}
+}
 
 /* =====================================================================
    Verbindung: eigener Relay-Server (relay.js, echte Handys) oder BroadcastChannel (Testmodus)
@@ -523,8 +719,11 @@ function hostHome(){
             h("h1",{class:"title"},"Spieleabend"),
             h("p",{class:"hub-intro"},"Weihnachten 2026 bei Marco. Der Laptop am Beamer ist die Spielzentrale, gespielt wird mit dem eigenen Handy: Spiel öffnen, QR-Code am Beamer scannen, Namen eintippen.")
           ),
+          abendPanel(),
           h("div",{class:"tiles"},
-            hubTile("tmb", "Trust Me Baby!", "Bluffen · 3–10 Personen.", " Eine Person kennt die wahre Erklärung, alle anderen erfinden eine. Wer fällt auf wen rein?",
+            hubTile("arena", "Arena", "Battle Royale · 2–8 Personen.", " Kurze Mini-Spiele am Stück, jede Runde kostet die/den Letzten ein Herz. Wer alle Herzen verliert, spukt als Geist weiter. Am Ende: Finale 1 gegen 1.",
+              h("div",{class:"actions"}, h("a",{class:"btn",href:"arena.html"},"Spiel öffnen")), "wide"),
+            hubTile("tmb", "Trust Me Baby!", "Bluffen · 2–10 Personen (zu zweit als Duell).", " Eine Person kennt die wahre Erklärung, alle anderen erfinden eine. Wer fällt auf wen rein?",
               h("div",{class:"actions"},
                 saved && saved.players && saved.players.length
                   ? [h("button",{onclick:()=>hostStart(saved)},saved.round ? `Weiterspielen · nach Runde ${saved.round}` : "Weiterspielen"),
@@ -532,30 +731,56 @@ function hostHome(){
                   : h("button",{onclick:()=>hostStart(null)},"Spiel öffnen"),
                 h("button",{class:"ghost",onclick:startDemo},"Demo ohne Handys")
               )),
-            hubTile("sea", "Schiffe versenken", "Duell · 2 Personen, alle schauen zu.", " Flotte geheim auf dem Handy platzieren, geschossen wird am Beamer.",
+            hubTile("sea", "Schiffe versenken", "Duell · 2 Personen, alle schauen zu.", " Flotte geheim auf dem Handy platzieren, geschossen wird am Beamer. Blitz 10×10 bis Episch 20×20, Best of 3, Radar für jedes versenkte Schiff.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"schiffe-versenken.html"},"Spiel öffnen"))),
-            hubTile("hue", "Farbenrausch", "Farben raten · ab 2 Personen.", " Ein Begriff, 540 Farbtöne: Wer trifft die Farbe am besten? Jeder für sich oder in ausgelosten Zweierteams (ab 4).",
+            hubTile("hue", "Farbenrausch", "Farben raten · ab 2 Personen.", " Ein Begriff, 540 Farbtöne: Wer trifft die Farbe am besten? Jeder für sich, in Zweierteams (ab 4) oder zu zweit als Farbgedächtnis-Duell. Bullseye, Serien, Finale ×2.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"farbenrausch.html"},"Spiel öffnen"))),
-            hubTile("quiz", "Besserwisser", "Quiz · ab 1 Person.", " Reihum eine Kategorie wählen, dann drei Fragen mit vier Antworten. Alle tippen gleichzeitig, jede richtige Antwort zählt.",
+            hubTile("quiz", "Besserwisser", "Quiz · ab 1 Person.", " Reihum eine Kategorie wählen, dann drei Fragen mit vier Antworten. Tempo-Bonus, Serien-Multiplikator, Finale „Alles oder nichts“. Zu zweit als K.O.-Duell mit Lebensbalken.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"besserwisser.html"},"Spiel öffnen"))),
-            hubTile("pj", "Plätzchenjagd", "Labyrinth · 1–4 Personen.", " Krümel sammeln, Schneemännern ausweichen. Das Handy wird quer gehalten und ist der Joystick.",
+            hubTile("pj", "Plätzchenjagd", "Labyrinth · 1–4 Personen, Versus ab 2.", " Krümel sammeln, Schneemännern ausweichen, im Versus Rivalen rempeln und Punkte klauen. Fünf Labyrinthe, Power-ups, das Handy ist der Joystick.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"plaetzchenjagd.html"},"Spiel öffnen"))),
-            hubTile("calc", "Blitzrechner", "Kopfrechnen · ab 1 Person.", " Fünf Level von 7 × 6 bis zu Rätseln mit x, y und z. Wer zuerst die richtige Zahl ins Handy tippt, holt die Punkte.",
+            hubTile("calc", "Blitzrechner", "Kopfrechnen · ab 1 Person.", " Fünf Level von 7 × 6 bis zu Rätseln mit x, y und z. Wer zuerst richtig tippt, holt die Punkte, drei in Folge heißt ON FIRE. Zu zweit als Tauziehen.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"blitzrechner.html"},"Spiel öffnen"))),
             hubTile("pp", "Pixelpuck", "Paddle-Duell · ab 1 Person.", " 1 gegen 1, 2 gegen 2 oder vier Tore, Bots füllen Lücken. Das Handy ist der Schieber, wer gewinnt, bleibt an der Platte.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"pixelpuck.html"},"Spiel öffnen"))),
-            hubTile("hint", "Hinweis-Ratespiel", "Raten · ab 2 Personen.", " Sieben Hinweise, vom schwersten zum leichtesten. Wer früh richtig tippt oder buzzert, holt mehr Punkte. Auch mit Quizmaster.",
+            hubTile("hint", "Hinweis-Ratespiel", "Raten · ab 2 Personen.", " Sieben Hinweise, vom schwersten zum leichtesten, 250 Rätsel. Wer früh richtig tippt, holt mehr Punkte, Genie-Bonus und Serien. Zu zweit „Duell bis 30“, ab 3 auch mit Quizmaster.",
               h("div",{class:"actions"}, h("a",{class:"btn",href:"hinweis-ratespiel.html"},"Spiel öffnen")))
-          )
+          ),
+          miniGames()
         )
       )
     )
   );
 }
 
+/* ---------- Startseite: Mini-Games = die Arena-Spiele einzeln (arena.html?mini=<id>) ----------
+   ids müssen zur Registry GAMES in arena.html passen. */
+const MINI_GAMES = [
+  ["Reflex", [["reaktion","🚦","Reaktion","Wer drückt bei Grün am schnellsten?"], ["zeit","⏱️","Zeitgefühl","Genau 7,00 Sekunden stoppen – blind."],
+              ["ziel","🎯","Tipp-Sturm","Springendes Ziel treffen, 30 Sekunden."], ["farbe","🎨","Farb-Schuss","Farbe merken und am Handy treffen."],
+              ["simon","🧠","Memory-Muster","Leuchtfolge nachtippen, sie wird länger."]]],
+  ["Wissen", [["rechnen","🧮","Rechen-Sprint","60 Sekunden Kopfrechnen, jede/r für sich."], ["quiz","⚡","Quiz-Blitz","5 schnelle Fragen, Tempo zählt."],
+              ["schaetzen","🤔","Schätz-Duell","Wer schätzt am nächsten dran?"]]],
+  ["Strategie", [["auktion","🔨","Auktion","100 Münzen, 5 Lose, geheime Gebote."], ["einzel","☝️","Einzelgänger","Die höchste Zahl, die nur du gewählt hast, punktet."],
+                 ["revier","🗺️","Revier","Felder erobern, Zusammenstöße sperren."]]],
+  ["Arcade", [["puck","🏒","Puck-Duell","Paddle-Duell 1 gegen 1, bei mehr Leuten reihum."]]],
+];
+function miniGames(){
+  return h("section",{class:"minis", id:"mini", "aria-labelledby":"mini-h"},
+    h("div",{class:"mini-head"},
+      h("h2",{id:"mini-h"},"Mini-Games"),
+      h("p",{},"Die Spiele aus der Arena einzeln: ein Spiel, mehrere Runden, Punkte nach Platz. Ab 2 Personen.")),
+    h("div",{class:"mini-cats"}, MINI_GAMES.map(([cat, list]) => h("div",{class:"mini-cat"},
+      h("div",{class:"mini-k"}, cat),
+      h("div",{class:"mini-list"}, list.map(([id, icon, title, line]) =>
+        h("a",{class:"mini-g", href:"arena.html?mini=" + id},
+          h("span",{class:"mi", "aria-hidden":"true"}, icon),
+          h("span",{}, h("b",{}, title), h("small",{}, line)))))))));
+}
+
 /* ---------- Startseite: Kacheln mit Motiv aus dem jeweiligen Spiel ---------- */
-function hubTile(kind, title, lead, text, actions){
-  return h("div",{class:"tile live"},
+function hubTile(kind, title, lead, text, actions, extra){
+  return h("div",{class:"tile live" + (extra ? " " + extra : ""), "data-game":kind},
     hubMotif(kind),
     h("div",{class:"body"},
       h("h2",{},title),
@@ -595,11 +820,104 @@ function hubMotif(kind){
     cells.push(h("i",{class:"txt"}, "Hat einen Bassisten namens Floh"));
     cells.push(h("i",{class:"pts"}, "5 Punkte"));
   }
+  else if (kind === "arena"){    // acht Kämpfer mit Herzen, zwei spuken schon als Geist, darüber das Finale
+    const fighters = [["A",3],["B",2],["C",0],["D",1],["E",3],["F",0],["G",2],["H",1]];
+    cells.push(h("i",{class:"fin"}, h("b",{},"A"), "FINALE · 1 GEGEN 1", h("b",{},"E")));
+    fighters.forEach(([l,hp],i)=>cells.push(h("i",{class:"f"+(hp?"":" ghost"),style:`--c:${COLORS[i]}`},
+      h("b",{}, hp ? l : "👻"), h("span",{}, hp ? "♥".repeat(hp) + "♡".repeat(3-hp) : "GEIST"))));
+  }
   else if (kind === "calc"){     // Aufgabe plus Zahlenfeld wie auf dem Handy
     cells.push(h("i",{class:"scr"}, "7 × 6 = ", h("b",{},"42")));
     ["1","2","3","4","5","6","7","8","9","⌫","0","⏎"].forEach(k=>cells.push(h("i",{class:k==="⏎"?"ent":""}, k)));
   }
   return h("div",{class:`motif m-${kind}`,"aria-hidden":"true"}, cells);
+}
+
+/* ---------- Startseite: Abend-Tabelle (Abend-Pass, abend-pass.js) ----------
+   Zeigt die spielübergreifende Wertung aus localStorage „sa-abend“. ?abend=demo zeigt die Demo-Tabelle („sa-abend-demo“). */
+const ABEND_DEMO = params.get("abend") === "demo";
+function abendPanel(){
+  if (!window.AbendPass) return null;
+  const list = AbendPass.table({demo:ABEND_DEMO}), games = AbendPass.data({demo:ABEND_DEMO}).games;
+  const counted = games.filter(g => !g.light).length, matches = games.length - counted;
+  const demoHas = !ABEND_DEMO && !list.length && AbendPass.data({demo:true}).games.length;
+  const head = h("div",{class:"ab-head"},
+    h("div",{},
+      h("div",{class:"kicker"}, ABEND_DEMO ? "Abend-Pass · Demo-Tabelle" : "Abend-Pass"),
+      h("h2",{class:"ab-t"},"Abend-Tabelle"),
+      h("p",{class:"muted ab-sub"}, list.length
+        ? `${counted} ${counted === 1 ? "Spiel" : "Spiele"} gewertet` + (matches ? ` · ${matches} Pixelpuck-${matches === 1 ? "Match" : "Matches"}` : "") + ". Jedes beendete Spiel bringt Abend-Punkte, Level und Abzeichen."
+        : "Noch keine Ergebnisse. Jedes beendete Spiel zählt hier automatisch mit: Abend-Punkte, Level, Abzeichen.")),
+    h("div",{class:"ab-actions"},
+      list.length ? h("button",{class:"gold ab-champ",onclick:()=>abendCeremony(list)},"👑 Abend-Champion küren") : null,
+      list.length ? h("button",{class:"ghost small ab-new",onclick:()=>{
+        if (!confirm("Neuen Abend starten? Abend-Tabelle, Abend-Punkte und Abzeichen werden gelöscht.")) return;
+        AbendPass.reset({demo:ABEND_DEMO}); hostHome(); }},"Neuer Abend") : null,
+      ABEND_DEMO ? h("a",{class:"ab-link",href:location.pathname},"Zur echten Tabelle")
+        : demoHas ? h("a",{class:"ab-link",href:"?abend=demo"},"Demo-Tabelle ansehen") : null));
+  if (!list.length) return h("section",{class:"abend empty","aria-label":"Abend-Tabelle"}, head);
+  const rows = list.map(p => {
+    const nextXp = p.next, prevXp = AbendPass.LEVELS[p.level-1].xp;
+    const pct = nextXp ? Math.round((p.xp - prevXp) / (nextXp - prevXp) * 100) : 100;
+    return h("li",{class:"ab-row" + (p.place === 1 ? " lead" : "")},
+      h("span",{class:"ab-pl"}, p.place === 1 ? "👑" : p.place),
+      h("span",{class:"ab-who"},
+        h("span",{class:"ab-nm"}, p.name),
+        h("span",{class:"ab-lv"}, p.label, h("i",{class:"ab-xp","aria-hidden":"true"}, h("b",{style:`width:${pct}%`})))),
+      h("span",{class:"ab-badges"}, p.badges.length ? p.badges.map(id => { const b = AbendPass.badge(id);
+        return h("span",{class:"ab-b",title:`${b.name}: ${b.desc}`,"aria-label":`Abzeichen ${b.name}: ${b.desc}`}, b.icon); }) : h("span",{class:"muted ab-none"},"noch keine Abzeichen")),
+      h("span",{class:"ab-st"}, `${p.games} ${p.games === 1 ? "Spiel" : "Spiele"} · ${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}`),
+      h("span",{class:"ab-pts"}, h("b",{}, p.points), " Pkt."));
+  });
+  return h("section",{class:"abend","aria-label":"Abend-Tabelle"}, head, h("ol",{class:"ab-list"}, rows));
+}
+// Andere Tabs (z. B. ein Spiel) melden Ergebnisse: Tabelle auf der Startseite gleich aktualisieren
+window.addEventListener("storage", e => {
+  if (!e.key || !e.key.startsWith("sa-abend")) return;
+  const old = document.querySelector(".hub .abend"); if (!old || document.querySelector(".ab-show")) return;
+  const fresh = abendPanel(); if (fresh) old.replaceWith(fresh);
+});
+
+/* Abend-Champion küren: große Show über der Startseite. PartyFX wird erst hier nachgeladen (Trust Me Baby bleibt unverändert). */
+function loadPartyFx(){
+  if (window.PartyFX) return Promise.resolve(true);
+  return new Promise(res => { const sc = document.createElement("script"); sc.src = "party-fx.js";
+    sc.onload = () => res(!!window.PartyFX); sc.onerror = () => res(false); document.head.append(sc); });
+}
+const CHAMP_REVEAL_MS = 4600;    // so lange läuft das Podest (3 → 2 → 1), dann kommt der Champion mit Titel
+async function abendCeremony(list){
+  await loadPartyFx();
+  document.querySelectorAll(".ab-show").forEach(e=>e.remove());
+  const startAt = Date.now(), top = list.slice(0, 3), champs = list.filter(p => p.place === 1);
+  const pod = window.PartyFX
+    ? PartyFX.podium(top.map(p => ({name:p.name, pts:p.points, rank:p.place})), {startAt, unit:["Abend-Punkt","Abend-Punkte"], height:"330px"})
+    : h("ol",{class:"ab-fallback"}, top.map(p => h("li",{}, `${p.place}. ${p.name} · ${p.points} Abend-Punkte`)));
+  const close = () => { show.remove(); document.documentElement.classList.remove("ab-open"); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  const recap = list.map(p => h("div",{class:"ab-rc" + (p.place === 1 ? " lead" : "")},
+    h("div",{class:"ab-rc-n"}, `${p.place}. `, p.name),
+    h("div",{class:"ab-rc-t"}, p.label),
+    h("div",{class:"ab-rc-b"}, p.badges.length ? p.badges.map(id => { const b = AbendPass.badge(id); return h("span",{title:b.desc}, b.icon, " ", b.name); }) : h("span",{class:"muted"},"Dabei sein ist alles")),
+    h("div",{class:"ab-rc-s"}, `${p.points} Abend-Punkte · ${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"} in ${p.games} ${p.games === 1 ? "Spiel" : "Spielen"}`)));
+  const c0 = champs[0];
+  const show = h("div",{class:"ab-show",role:"dialog","aria-modal":"true","aria-label":"Abend-Champion"},
+    h("div",{class:"ab-show-in"},
+      h("div",{class:"kicker"},"Spieleabend 2026"),
+      h("h2",{class:"ab-show-t"},"Abend-Champion"),
+      pod,
+      h("div",{class:"ab-crown",style:`animation-delay:${CHAMP_REVEAL_MS}ms`},
+        h("div",{class:"ab-cn"}, "👑 ", champs.map(p => p.name).join(" & "), champs.length > 1 ? " teilen sich den Thron!" : " ist Abend-Champion!"),
+        h("div",{class:"ab-ct"}, "Titel der Nacht: ", h("b",{}, c0.title), ` · Level ${c0.level} · ${c0.points} Abend-Punkte`)),
+      h("div",{class:"ab-recap",style:`animation-delay:${CHAMP_REVEAL_MS + 900}ms`}, recap),
+      h("div",{class:"row",style:"justify-content:center;margin-top:22px"},
+        h("button",{class:"ghost",onclick:close},"Zurück zur Startseite"))));
+  document.body.append(show);
+  document.documentElement.classList.add("ab-open");
+  document.addEventListener("keydown", onKey);
+  if (window.PartyFX){
+    PartyFX.play("whoosh");
+    setTimeout(() => { if (!show.isConnected) return; PartyFX.play("win"); PartyFX.confetti({count:260, duration:5200}); }, CHAMP_REVEAL_MS + 200);
+  }
 }
 
 /* ---------- Windows-9x-Look (nur Trust Me Baby, Startseite bleibt Arcade) ---------- */
@@ -620,6 +938,12 @@ function hostStart(saved){
   win9x(true);
   S = saved || { code:newCode(), players:[], round:0, turnIdx:0, used:[], phase:"lobby", cur:null };
   if (!S.used) S.used = [];
+  // Neue Felder (Dezember 2026), alte Spielstände bekommen sie hier dazu. Speicher-Schlüssel bleibt gleich.
+  // Alte, schon laufende Spiele spielen ohne Spielende weiter, bis in der Lobby etwas anderes gewählt wird.
+  if (!S.goal) S.goal = S.round ? {mode:"none"} : {mode:"rounds", n:2};
+  if (S.goal.double == null) S.goal.double = true;
+  if (!S.stats) S.stats = {};          // pid -> {fooled, found, fell, poker} für die Titel am Ende
+  if (S.startRound == null) S.startRound = 0;   // S.round beim Start des aktuellen Spiels
   links = {}; seen = {};
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
@@ -663,7 +987,8 @@ function onHostMsg(pid, msg, reply){
     if (!p){ S.players.push({id:pid, name, score:0}); changed = true; }
     else if (p.name !== name){ p.name = name; changed = true; }
   }
-  else if (msg.t === "bluff" && S.phase === "write" && S.cur && pid !== S.cur.reader){
+  // Im Duell schreibt nur die Vorleserin den einen Bluff, sonst alle außer ihr
+  else if (msg.t === "bluff" && S.phase === "write" && S.cur && (S.cur.duel ? pid === S.cur.reader : pid !== S.cur.reader)){
     const text = String(msg.text||"").trim().slice(0,240);
     if (text){ S.cur.bluffs[pid] = text; changed = true; }
   }
@@ -694,10 +1019,38 @@ function presenceTick(){
 
 /* --- Spielablauf --- */
 function eligible(){ return onlinePlayers().filter(p=>S.cur && p.id!==S.cur.reader); }
+// Wer schreibt gerade einen Bluff? Normal alle außer der Vorleserin, im Duell nur die Vorleserin.
+function writers(){
+  if (!S.cur) return [];
+  if (S.cur.duel){ const r = player(S.cur.reader); return r && online(r.id) ? [r] : []; }
+  return eligible();
+}
+
+/* --- Spiellänge, Finalrunde, Spielende --- */
+function mr(){ return (S.round||0) - (S.startRound||0); }       // Runde im aktuellen Spiel
+function plannedTotal(){ return Math.max(mr() + (S.phase==="lobby"?1:0), S.goal.n * Math.max(MIN_PLAYERS, onlinePlayers().length)); }
+function goalTotal(){ return S.goal.mode === "rounds" ? (S.goal.total || plannedTotal()) : 0; }
+function isFinalRound(){ return S.goal.mode === "rounds" && mr() >= goalTotal(); }
+function gameOver(){
+  if (S.goal.mode === "rounds") return mr() >= goalTotal();
+  if (S.goal.mode === "points") return S.players.some(p=>p.score >= S.goal.n);
+  return false;
+}
+function roundLabel(){
+  if (S.goal.mode === "rounds") return `Runde ${mr()} von ${goalTotal()}`;
+  if (S.goal.mode === "points") return `Runde ${mr()} · Ziel ${S.goal.n} Punkte`;
+  return `Runde ${mr()}`;
+}
+function goalText(g){ return g.mode === "rounds" ? `${g.n}× vorlesen` : g.mode === "points" ? `${g.n} Punkte` : "Endlos"; }
+function stat(pid){ return S.stats[pid] || (S.stats[pid] = {fooled:0, found:0, fell:0, poker:0}); }
 
 function startRound(){
   const on = onlinePlayers();
   if (on.length < MIN_PLAYERS) return;
+  // Pause nach der letzten Runde: nicht weiterspielen, sondern Siegerehrung
+  if ((S.phase === "lobby" || !S.cur) && mr() > 0 && gameOver()){ finishGame(); return; }
+  // Aus der Lobby: Rundenzahl für dieses Spiel festlegen (jede Person liest n-mal)
+  if ((S.phase === "lobby" || !S.cur) && S.goal.mode === "rounds") S.goal.total = plannedTotal();
   // Vorleser: der Nächste in Beitrittsreihenfolge, der gerade online ist
   let reader = null;
   for (let i=0;i<S.players.length;i++){
@@ -709,15 +1062,36 @@ function startRound(){
   const term = pool[Math.floor(Math.random()*pool.length)];
   S.used.push(term.id);
   S.round = (S.round||0) + 1;
-  S.cur = { term:term.id, reader:reader.id, bluffs:{}, options:[], votes:{}, point:null, timerEnd:null, gained:{} };
+  const final = isFinalRound();
+  S.cur = { term:term.id, reader:reader.id, bluffs:{}, options:[], votes:{}, point:null, timerEnd:null, gained:{},
+            duel: on.length === 2,                         // zu zweit: Duell (ein Bluff + Lockvögel)
+            mult: final && S.goal.double ? 2 : 1,          // Finalrunde: doppelte Punkte
+            started: Date.now() };
   S.phase = "write";
   save(); renderHost(); broadcast();
+}
+
+// Duell: echte Erklärungen anderer Begriffe als Lockvögel. Erst Fragen mit gleichem Anfang („Was machte …“,
+// „Warum …“), dann gleiche Kategorie, damit der Satzbau passt; jeweils bevorzugt schon gespielte Begriffe.
+// Nimmt sie ungespielte, gelten diese danach als gespielt (sonst wäre die Antwort später bekannt).
+function pickDecoys(term, n){
+  const others = TERMS.filter(t=>t.id!==term.id && t.a!==term.a);
+  const head = t => t.q.split(/\s+/).slice(0,2).join(" ").toLowerCase();
+  const used = t => S.used.includes(t.id), same = t => t.cat===term.cat, like = t => head(t)===head(term);
+  const tiers = [t=>like(t)&&used(t), t=>like(t)&&same(t), t=>like(t), t=>same(t)&&used(t), t=>same(t), t=>used(t), t=>true];
+  const out = [];
+  for (const f of tiers){
+    for (const t of shuffle(others.filter(f))){ if (out.length < n && !out.includes(t)) out.push(t); }
+  }
+  out.forEach(t=>{ if (!S.used.includes(t.id)) S.used.push(t.id); });
+  return out;
 }
 
 function closeWrite(){
   const t = TERMS.find(x=>x.id===S.cur.term);
   // höchstens 9 erfundene + die echte Antwort (Buchstaben A–J reichen für 10)
   const entries = shuffle(Object.entries(S.cur.bluffs).filter(([pid,txt])=>txt)).slice(0, LETTERS.length-1).map(([pid,txt])=>({text:txt, author:pid}));
+  if (S.cur.duel) pickDecoys(t, 2).forEach(d=>entries.push({text:d.a, author:DECOY, of:d.id}));
   entries.push({text:t.a, author:null});
   S.cur.options = shuffle(entries).map((o,i)=>({...o, key:LETTERS[i], idx:i}));
   S.cur.timerEnd = null;
@@ -727,29 +1101,82 @@ function closeWrite(){
 }
 
 function closeVote(){
-  const c = S.cur, gained = {};
-  const add = (pid,n) => { if(!pid) return; gained[pid]=(gained[pid]||0)+n; };
+  const c = S.cur, gained = {}, m = c.mult || 1;
+  const add = (pid,n) => { if(!pid) return; gained[pid]=(gained[pid]||0)+n*m; };
   const correctKey = c.options.find(o=>o.author===null).key;
   let found = 0;
   for (const [voter,key] of Object.entries(c.votes)){
     const opt = c.options.find(o=>o.key===key);
     if (!opt) continue;
-    if (opt.author === null){ add(voter,1); found++; }
-    else add(opt.author,1);
+    if (opt.author === null){ add(voter, c.duel ? DUEL.right : 1); found++; stat(voter).found++; }
+    else if (opt.author === DECOY){ add(c.reader, DUEL.decoy); stat(voter).fell++; }
+    else { add(opt.author, c.duel ? DUEL.fooled : 1); stat(opt.author).fooled++; stat(voter).fell++; }
   }
-  if (found === 0 && Object.keys(c.votes).length > 0) add(c.reader, READER_BONUS);
+  if (found === 0 && Object.keys(c.votes).length > 0){
+    if (!c.duel) add(c.reader, READER_BONUS);
+    stat(c.reader).poker++;
+  }
   for (const [pid,n] of Object.entries(gained)){ const p=player(pid); if(p) p.score += n; }
   c.gained = gained; c.correctKey = correctKey; c.timerEnd = null;
   S.phase = "reveal";
   save(); renderHost(); broadcast();
 }
 
-function nextRound(){ S.turnIdx = (S.turnIdx+1) % S.players.length; startRound(); }
+function nextRound(){
+  if (gameOver()){ finishGame(); return; }
+  S.turnIdx = (S.turnIdx+1) % S.players.length; startRound();
+}
+
+/* --- Siegerehrung --- */
+function ranking(){
+  const sorted = [...S.players].sort((a,b)=>b.score-a.score);
+  return sorted.map(p=>({id:p.id, name:p.name, score:p.score, rank:1+sorted.filter(q=>q.score>p.score).length}));
+}
+const AWARDS = [
+  ["fooled","🤥","Bester Lügner", n=>`${n} ${n===1?"Stimme":"Stimmen"} auf Erfundenes geholt`],
+  ["found","🔍","Spürnase", n=>`${n}-mal die Wahrheit erkannt`],
+  ["fell","🐑","Leichtgläubig", n=>`${n}-mal auf Erfundenes reingefallen`],
+  ["poker","🎭","Pokerface", n=>`${n}-mal beim Vorlesen alle getäuscht`]
+];
+function awards(){
+  const out = [];
+  for (const [k,icon,title,txt] of AWARDS){
+    const val = p => (S.stats[p.id]||{})[k] || 0;
+    const max = Math.max(0, ...S.players.map(val));
+    if (!max) continue;
+    const win = S.players.filter(p=>val(p)===max);
+    out.push({k, icon, title, text:txt(max), ids:win.map(p=>p.id), names:win.map(p=>p.name)});
+  }
+  return out;
+}
+function finishGame(){
+  S.phase = "final";
+  S.final = {at:Date.now(), ranking:ranking(), awards:awards(), rounds:mr()};
+  S.cur = null;
+  save(); renderHost(); broadcast();
+  // Abend-Pass: Ergebnis einmal melden (key = dieses Spielende), Karte erst nach der Podest-Show
+  try { if (window.AbendPass) AbendPass.report({game:"tmb", title:"Trust Me Baby!", key:S.code + "|" + S.final.at, demo:DEMO,
+    ranking:S.final.ranking.map(r => ({name:r.name, rank:r.rank, points:r.score})), duel:S.players.length === 2,
+    overlay:{delay:FINALE_MS + 400, when:() => S && S.phase === "final"}}); } catch(e){ console.warn("AbendPass", e); }
+}
+function endEarly(){
+  if (!confirm("Spiel jetzt beenden und die Siegerehrung zeigen?")) return;
+  finishGame();
+}
+// Gleiche Leute, neues Spiel: Punkte und Titel auf null, gespielte Begriffe bleiben gesperrt
+function newMatch(){
+  S.players.forEach(p=>p.score=0);
+  S.stats = {}; S.final = null; S.cur = null;
+  S.startRound = S.round; S.goal.total = 0;
+  S.turnIdx = (S.turnIdx+1) % Math.max(1,S.players.length);
+  S.phase = "lobby";
+  save(); renderHost(); broadcast();
+}
 
 function autoAdvance(){
   if (!S.cur) return;
-  const el = eligible();
-  if (S.phase === "write" && el.length && el.every(p=>S.cur.bluffs[p.id])) closeWrite();
+  const el = eligible(), w = writers();
+  if (S.phase === "write" && w.length && w.every(p=>S.cur.bluffs[p.id])) closeWrite();
   else if (S.phase === "vote" && el.length && el.every(p=>S.cur.votes[p.id])) closeVote();
 }
 
@@ -771,42 +1198,67 @@ function viewFor(pid){
   const p = player(pid);
   if (!p) return {screen:"join"};
   const base = {name:p.name, score:p.score, round:S.round};
-  if (S.phase === "lobby" || !S.cur) return {...base, screen:"lobby"};
+  if (S.phase === "final" && S.final) return {...base, ...finalView(pid)};
+  if (S.phase === "lobby" || !S.cur) return {...base, round:mr(), screen:"lobby"};
   const t = TERMS.find(x=>x.id===S.cur.term), isReader = pid===S.cur.reader, reader = nameOf(S.cur.reader);
+  const m = S.cur.mult || 1, duel = !!S.cur.duel;
+  const extra = {mult:m, duel, final:isFinalRound()};
   if (S.phase === "write"){
+    if (duel){
+      // Duell: die Vorleserin kennt die Wahrheit und schreibt den einen Bluff, die andere Person wartet
+      if (isReader) return {...base, ...extra, screen:"write", cat:t.cat, q:t.q, a:t.a, mine:S.cur.bluffs[pid]||null,
+                            guesser:(eligible()[0]||{}).name||null};
+      return {...base, ...extra, screen:"duel-wait", cat:t.cat, q:t.q, reader};
+    }
     // Nur die Vorleserin bekommt Zähler; Schreibende nicht, sonst würde ihr Textfeld neu gezeichnet
     if (isReader){
       const el = eligible();
-      return {...base, screen:"reader-write", cat:t.cat, q:t.q, a:t.a,
+      return {...base, ...extra, screen:"reader-write", cat:t.cat, q:t.q, a:t.a,
               done:el.filter(p=>S.cur.bluffs[p.id]).length, of:el.length};
     }
-    return {...base, screen:"write", cat:t.cat, q:t.q, reader, mine:S.cur.bluffs[pid]||null};
+    return {...base, ...extra, screen:"write", cat:t.cat, q:t.q, reader, mine:S.cur.bluffs[pid]||null};
   }
   if (S.phase === "vote"){
     // Antworttexte bekommt nur die Vorleserin. Alle anderen sehen nur Farbe und Buchstabe,
     // damit niemand am Schreibstil oder an Tippfehlern erkennt, wer was geschrieben hat.
     if (isReader){
       const el = eligible();
-      return {...base, screen:"reader-vote", q:t.q, point:S.cur.point ?? null,
-              options:S.cur.options.map(o=>({idx:o.idx, text:o.text, correct:o.author===null})),
+      return {...base, ...extra, screen:"reader-vote", q:t.q, point:S.cur.point ?? null,
+              options:S.cur.options.map(o=>({idx:o.idx, text:o.text, correct:o.author===null, decoy:o.author===DECOY, mine:o.author===pid})),
               done:el.filter(p=>S.cur.votes[p.id]).length, of:el.length};
     }
-    return {...base, screen:"vote", q:t.q, reader, mine:S.cur.votes[pid]||null,
+    return {...base, ...extra, screen:"vote", q:t.q, reader, mine:S.cur.votes[pid]||null,
             options:S.cur.options.map(o=>({key:o.key, idx:o.idx, own:o.author===pid}))};
   }
   if (S.phase === "reveal"){
-    const c = S.cur.options.find(o=>o.author===null), nx = nextReader();
+    const c = S.cur.options.find(o=>o.author===null), nx = nextReader(), over = gameOver();
     // Wofür gab es die Punkte? (gleiche Regeln wie closeVote)
     const mine = S.cur.options.find(o=>o.author===pid);
     const fooled = mine ? Object.values(S.cur.votes).filter(k=>k===mine.key).length : 0;
-    const why = [];
-    if (S.cur.votes[pid]) why.push(S.cur.votes[pid]===c.key ? "+1 richtig geraten" : "Daneben getippt");
-    if (fooled) why.push(`+${fooled} – ${fooled===1?"eine Person ist":fooled+" Personen sind"} auf dich reingefallen`);
-    if (isReader && Object.keys(S.cur.votes).length) why.push(S.cur.gained[pid] ? `+${READER_BONUS} – niemand hat die Wahrheit gefunden` : "Die Wahrheit wurde gefunden, kein Bonus");
-    return {...base, screen:"reveal", correctIdx:c.idx, correctText:c.text, gained:S.cur.gained[pid]||0, isReader, why,
-            next: nx ? nx.name : null, nextIsMe: !!nx && nx.id === pid};
+    const why = [], myVote = S.cur.votes[pid], voted = S.cur.options.find(o=>o.key===myVote);
+    if (duel){
+      const other = eligible()[0], ov = other && S.cur.options.find(o=>o.key===S.cur.votes[other.id]);
+      if (voted) why.push(voted.author===null ? `+${DUEL.right*m} richtig geraten` : voted.author===DECOY ? "Auf einen Lockvogel reingefallen" : `Auf den Bluff von ${reader} reingefallen`);
+      if (isReader && ov) why.push(ov.author===null ? `${other.name} hat die Wahrheit gefunden` : ov.author===DECOY ? `+${DUEL.decoy*m} – ${other.name} hat einen Lockvogel gewählt` : `+${DUEL.fooled*m} – ${other.name} ist auf deinen Bluff reingefallen`);
+    } else {
+      if (myVote) why.push(myVote===c.key ? `+${m} richtig geraten` : "Daneben getippt");
+      if (fooled) why.push(`+${fooled*m} – ${fooled===1?"eine Person ist":fooled+" Personen sind"} auf dich reingefallen`);
+      if (isReader && Object.keys(S.cur.votes).length) why.push(S.cur.gained[pid] ? `+${READER_BONUS*m} – niemand hat die Wahrheit gefunden` : "Die Wahrheit wurde gefunden, kein Bonus");
+    }
+    return {...base, ...extra, screen:"reveal", correctIdx:c.idx, correctText:c.text, gained:S.cur.gained[pid]||0, isReader, why, over,
+            next: !over && nx ? nx.name : null, nextIsMe: !over && !!nx && nx.id === pid};
   }
   return {...base, screen:"lobby"};
+}
+// Ergebnis fürs Handy: Platz, Punkte, eigene Titel. fresh = Show läuft gerade, Handy wartet mit dem Ergebnis.
+function finalView(pid){
+  const F = S.final, me = F.ranking.find(r=>r.id===pid) || {rank:F.ranking.length, score:0};
+  const winners = F.ranking.filter(r=>r.rank===1);
+  return {screen:"final", rank:me.rank, of:F.ranking.length, score:me.score,
+          winner: me.rank===1, shared: me.rank===1 && winners.length>1, last: me.rank===F.ranking.length && me.rank>1,
+          champ: winners.map(r=>r.name).join(" & "),
+          awards: F.awards.filter(a=>a.ids.includes(pid)).map(a=>({icon:a.icon, title:a.title, text:a.text})),
+          fresh: Date.now() - F.at < FINALE_MS};
 }
 function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)}); }
 function broadcast(){ for (const pid of Object.keys(links)) sendView(pid); }
@@ -816,38 +1268,45 @@ function pauseGame(){
   // Nur nachfragen, wenn dabei etwas verloren geht: eine laufende Runde wird ohne Punkte abgebrochen
   if (S.phase !== "reveal" && !confirm("Runde abbrechen? Antworten und Stimmen dieser Runde gehen verloren, es gibt keine Punkte.")) return;
   if (S.phase === "reveal") S.turnIdx = (S.turnIdx+1) % Math.max(1,S.players.length);
+  else { S.round = Math.max(S.startRound||0, (S.round||1) - 1); }   // abgebrochene Runde zählt nicht fürs Spielende
   S.phase = "lobby"; save(); renderHost(); broadcast();
 }
+function goHome(){ location.href = location.pathname + (LOCAL ? "?local=1" : ""); }
 
 /* --- Beamer-Ansicht --- */
 function renderHost(){
   if (!S) return;
   hostAnnounce();
-  const fp = JSON.stringify([S.phase,S.round,S.players,S.cur&&[S.cur.point,S.cur.bluffs,S.cur.votes,S.cur.timerEnd,S.cur.options.length],netStatus,lastOnline]);
+  const fp = JSON.stringify([S.phase,S.round,S.players,S.goal,S.final&&S.final.at,S.cur&&[S.cur.point,S.cur.bluffs,S.cur.votes,S.cur.timerEnd,S.cur.options.length],netStatus,S.phase==="final"?"":lastOnline]);
   if (fp === lastFingerprint && hostRoot.querySelector(".host")) return;
   lastFingerprint = fp;
+  const inGame = S.phase !== "lobby" && S.phase !== "final";
   // Titelleiste wie ein Programmfenster, darunter Werkzeugleiste mit Status und Knöpfen
   const header = h("header",{},
     h("div",{class:"w9-title"},
       brandEl(),
       h("div",{class:"w9-ctl"},
         h("span",{"aria-hidden":"true"},"_"), h("span",{"aria-hidden":"true"},"□"),
-        h("button",{title:"Zur Startseite","aria-label":"Zur Startseite",onclick:()=>location.reload()},"×"))
+        h("button",{title:"Zur Startseite","aria-label":"Zur Startseite",onclick:goHome},"×"))
     ),
     h("div",{class:"w9-tools"},
       h("div",{class:"w9-menu","aria-hidden":"true"}, ["Spiel","Bearbeiten","Ansicht","?"].map(m=>h("span",{}, h("u",{},m[0]), m.slice(1)))),
-      S.round ? h("span",{class:"chip"},`Runde ${S.round}`) : null,
-      S.phase !== "lobby" ? h("span",{class:"chip"},`Code ${S.code}`) : null,   // in der Lobby steht er groß unter dem QR-Code
-      S.phase !== "lobby" ? h("button",{class:"ghost",title:"Zwischenstand zeigen, neue Leute können per QR-Code dazukommen",onclick:pauseGame},"Pause") : null,
-      h("button",{class:"ghost",onclick:()=>location.reload()},"Zur Startseite")
+      inGame ? h("span",{class:"chip"}, roundLabel()) : null,
+      inGame && S.cur && S.cur.duel ? h("span",{class:"chip"},"Duell") : null,
+      inGame && S.cur && S.cur.mult > 1 ? h("span",{class:"chip x2"},"Finalrunde · Punkte ×2") : null,
+      inGame ? h("span",{class:"chip"},`Code ${S.code}`) : null,   // in der Lobby steht er groß unter dem QR-Code
+      S.phase === "reveal" && !gameOver() ? h("button",{class:"ghost",title:"Spiel beenden und Siegerehrung zeigen",onclick:endEarly},"Spiel beenden") : null,
+      inGame ? h("button",{class:"ghost",title:"Zwischenstand zeigen, neue Leute können per QR-Code dazukommen",onclick:pauseGame},"Pause") : null,
+      h("button",{class:"ghost",onclick:goHome},"Zur Startseite")
     )
   );
   let body;
   if (S.phase === "lobby") body = hostLobby();
   else if (S.phase === "write") body = hostWrite();
   else if (S.phase === "vote") body = hostVote();
+  else if (S.phase === "final") body = hostFinal();
   else body = hostReveal();
-  hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, nowLine(), body)));
+  hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, S.phase === "final" ? null : nowLine(), body)));
   timerTick();
 }
 
@@ -856,24 +1315,31 @@ const B = t => h("b",{},t);
 function nowInfo(){
   const on = onlinePlayers().length;
   if (S.phase === "lobby" || !S.cur){
-    if (on < MIN_PLAYERS) return {k: S.round ? "Pause" : "Gleich geht's los", what:"Alle scannen den QR-Code und tippen ihren Namen ein",
-      then:`Ab ${MIN_PLAYERS} Personen geht es los, noch ${MIN_PLAYERS-on} fehlen.`};
-    return {k: S.round ? "Pause" : "Gleich geht's los", what:["Alle da? Dann ", B(S.round ? "Weiterspielen" : "Spiel starten"), " drücken"],
-      then:"Wer noch fehlt, kann jetzt noch einsteigen."};
+    const k = mr() ? "Pause" : "Gleich geht's los";
+    if (on < MIN_PLAYERS) return {k, what:"Alle scannen den QR-Code und tippen ihren Namen ein",
+      then:`Ab ${MIN_PLAYERS} Personen geht es los (zu zweit als Duell), noch ${MIN_PLAYERS-on} ${MIN_PLAYERS-on===1?"fehlt":"fehlen"}.`};
+    return {k, what:["Alle da? Dann ", B(mr() ? "Weiterspielen" : "Spiel starten"), " drücken"],
+      then: on === 2 ? "Zu zweit wird das Duell gespielt. Wer noch fehlt, kann jetzt noch einsteigen." : "Wer noch fehlt, kann jetzt noch einsteigen."};
   }
-  const R = nameOf(S.cur.reader), el = eligible();
+  const R = nameOf(S.cur.reader), el = eligible(), G = el[0] ? el[0].name : "?";
+  const k2 = S.cur.mult > 1 ? " · doppelte Punkte" : "";
   if (S.phase === "write"){
+    if (S.cur.duel) return {k:`${roundLabel()} · Duell · Schritt 1 von 2${k2}`, what:[B(R), " erfindet einen Bluff, ", B(G), " grübelt schon mal"],
+      then:["Danach liest ", B(R), " vier Antworten vor: die Wahrheit, den Bluff und zwei Lockvögel."]};
     const done = el.filter(p=>S.cur.bluffs[p.id]).length;
-    return {k:`Runde ${S.round} · Schritt 1 von 2`, what:[B(R), " liest die Frage vor, alle anderen erfinden eine Antwort"],
+    return {k:`${roundLabel()} · Schritt 1 von 2${k2}`, what:[B(R), " liest die Frage vor, alle anderen erfinden eine Antwort"],
       then:[`Auf dem Handy eintippen, ${done} von ${el.length} fertig. Sind alle fertig, liest `, B(R), " alle Antworten vor."]};
   }
   if (S.phase === "vote"){
+    if (S.cur.duel) return {k:`${roundLabel()} · Duell · Schritt 2 von 2${k2}`, what:[B(R), " liest alle Antworten vor, ", B(G), " tippt die wahre Farbe"],
+      then:"Zwei Lockvögel sind echte Erklärungen – nur leider zu anderen Begriffen."};
     const done = el.filter(p=>S.cur.votes[p.id]).length;
-    return {k:`Runde ${S.round} · Schritt 2 von 2`, what:[B(R), " liest alle Antworten vor, ihr tippt die wahre Farbe"],
+    return {k:`${roundLabel()} · Schritt 2 von 2${k2}`, what:[B(R), " liest alle Antworten vor, ihr tippt die wahre Farbe"],
       then:`${done} von ${el.length} haben gewählt. Haben alle gewählt, kommt die Auflösung.`};
   }
+  if (gameOver()) return {k:`${roundLabel()} · Auflösung`, what:"Das war die letzte Runde!", then:["Weiter mit ", B("Zur Siegerehrung"), "."]};
   const nx = nextReader();
-  return {k:`Runde ${S.round} · Auflösung`, what:"Wer ist auf wen reingefallen?",
+  return {k:`${roundLabel()} · Auflösung`, what:"Wer ist auf wen reingefallen?",
     then: nx ? ["Weiter mit „Nächste Runde“. Dann liest ", B(nx.name), " vor."] : "Weiter mit „Nächste Runde“."};
 }
 function nowLine(){
@@ -883,23 +1349,26 @@ function nowLine(){
 }
 
 /* --- Ansage-Karte nur zum Rundenstart: wer liest vor? (fliegt rein, verschwindet wieder).
-   Abstimmung und Auflösung bekommen keine Karte, das zeigen Jetzt-Zeile und Bildschirm schon. --- */
+   Die Finalrunde wird groß angekündigt (doppelte Punkte). Abstimmung und Auflösung bekommen keine Karte. --- */
 let lastAnn = "";
 function hostAnnounce(){
   if (!S) return;
   const st = S.phase;
-  const key = S.phase === "lobby" || !S.cur ? "lobby" : S.round + "|" + st;
+  const key = S.phase === "lobby" || !S.cur ? S.phase : S.round + "|" + st;
   if (key === lastAnn) return;
-  lastAnn = key;
-  if (st !== "write") return;
-  showAnsage({k:`Runde ${S.round}`, t:[B(nameOf(S.cur.reader)), " liest vor"], s:null});
+  const first = !lastAnn; lastAnn = key;
+  if (st !== "write" || !S.cur) return;
+  if (first && Date.now() - (S.cur.started||0) > 4000 && S.cur.started) return;   // nach Neuladen nicht nochmal
+  const R = nameOf(S.cur.reader), sub = S.cur.duel ? ["Duell: ", B(R), " blufft, ", B((eligible()[0]||{}).name||"?"), " rät"] : null;
+  if (S.cur.mult > 1){ showAnsage({k:"Finalrunde!", t:["Doppelte Punkte!"], s:[B(R), " liest vor. Jetzt wird abgerechnet."], cls:"x2"}); fx("double"); }
+  else showAnsage({k:roundLabel(), t:[B(R), " liest vor"], s:sub});
 }
 function showAnsage(a){
   document.querySelectorAll(".ansage").forEach(e=>e.remove());
-  const el = h("div",{class:"ansage"+(DEMO?" in-demo":""),"aria-hidden":"true"},
+  const el = h("div",{class:"ansage"+(DEMO?" in-demo":"")+(a.cls?" "+a.cls:""),"aria-hidden":"true"},
     h("div",{class:"card"}, h("div",{class:"kicker"}, a.k), h("div",{class:"t"}, a.t), a.s ? h("div",{class:"s"}, a.s) : null));
   document.body.append(el);
-  setTimeout(()=>el.remove(), 2300);
+  setTimeout(()=>el.remove(), a.cls ? 3500 : 2300);
 }
 
 function netNote(){
@@ -918,9 +1387,9 @@ function hostLobby(){
   const url = joinUrl();
   try{ if (window.qrcode && url.length < 1500){ const q = qrcode(0,"M"); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true}); } }catch(e){}
   if (!qr.innerHTML) qr.append(h("div",{class:"muted",style:"color:#14110d;display:grid;place-items:center;height:100%;text-align:center;padding:20px"},"Kein QR-Code in dieser Vorschau. Für echte Handys die Seite online öffnen."));
-  const on = onlinePlayers().length;
+  const on = onlinePlayers().length, r = mr();
   // In der Pause nach Punkten sortiert (Zwischenstand), vor dem Start in Beitrittsreihenfolge
-  const list = S.round ? [...S.players].sort((a,b)=>b.score-a.score) : S.players;
+  const list = r ? [...S.players].sort((a,b)=>b.score-a.score) : S.players;
   return h("div",{class:"lobby"},
     h("div",{class:"stack"},
       qr,
@@ -932,18 +1401,36 @@ function hostLobby(){
     h("div",{class:"stack"},
       h("h1",{class:"title",style:"font-size:clamp(44px,5vw,80px)"},"Trust Me Baby!"),
       netNote(),
-      S.round ? null : rulesBox(),
-      h("div",{class:"muted",style:"font-size:20px"}, S.round ? `Zwischenstand nach ${S.round} ${S.round===1?"Runde":"Runden"}` : S.players.length ? `${on} von ${S.players.length} verbunden` : "Noch niemand da."),
-      h("div",{class:"players"}, list.map(p=>h("div",{class:"player"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name, S.round? h("span",{class:"muted",style:"margin-left:auto;font-size:16px"},`${p.score} P.`):null))),
+      r ? null : rulesBox(),
+      goalBox(on),
+      h("div",{class:"muted",style:"font-size:20px"}, r ? `Zwischenstand nach ${r} ${r===1?"Runde":"Runden"}` : S.players.length ? `${on} von ${S.players.length} verbunden` : "Noch niemand da."),
+      h("div",{class:"players"}, list.map(p=>h("div",{class:"player"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name, r? h("span",{class:"muted",style:"margin-left:auto;font-size:16px"},`${p.score} P.`):null))),
       h("div",{class:"row"},
-        h("button",{class:"gold",disabled:on<MIN_PLAYERS,onclick:startRound,style:"font-size:22px;padding:18px 30px"}, S.round ? "Weiterspielen" : "Spiel starten")
+        h("button",{class:"gold",disabled:on<MIN_PLAYERS,onclick:startRound,style:"font-size:22px;padding:18px 30px"}, r ? (gameOver() ? "Zur Siegerehrung" : "Weiterspielen") : on === 2 ? "Duell starten" : "Spiel starten")
       )
     )
   );
 }
+// Spiellänge: n-mal vorlesen, Punkteziel oder endlos. Plus Schalter für die Finalrunde mit doppelten Punkten.
+function goalBox(on){
+  const g = S.goal, same = x => x.mode===g.mode && (x.n||0)===(g.n||0);
+  const set = x => { S.goal = {...x, double:g.double, total:0}; save(); renderHost(); };
+  const n = Math.max(MIN_PLAYERS, on);
+  const note = g.mode === "rounds" ? `Jede Person liest ${g.n}-mal vor: ${plannedTotal()} Runden bei ${n} Personen.`
+    : g.mode === "points" ? `Wer nach einer Runde zuerst ${g.n} Punkte hat, gewinnt.`
+    : "Ohne festes Ende. Siegerehrung über „Spiel beenden“ nach einer Auflösung.";
+  return h("div",{class:"scores goal"},
+    h("div",{class:"kicker"},"Spiellänge"),
+    h("div",{class:"seg",role:"group","aria-label":"Spiellänge"}, GOALS.map(x=>h("button",{class:"ghost","aria-pressed":same(x)?"true":"false",onclick:()=>set(x)}, goalText(x)))),
+    h("p",{class:"muted",style:"margin-top:10px;font-size:16px"}, note),
+    g.mode === "rounds" ? h("label",{class:"check"},
+      h("input",{type:"checkbox",checked:g.double,onchange:e=>{ S.goal.double = e.target.checked; save(); renderHost(); }}),
+      " Letzte Runde mit doppelten Punkten") : null);
+}
 
 // Kurzregeln vor dem ersten Start: Ablauf und Punkte in drei Zeilen
 const POINTS_TEXT = `+1 für die richtige Farbe · +1 für jede Stimme auf deine Erfindung · +${READER_BONUS} für die Vorleserin, wenn niemand richtig liegt`;
+const DUEL_POINTS_TEXT = `Duell: +${DUEL.right} fürs richtige Raten · +${DUEL.fooled} für die Vorleserin, wenn ihr Bluff gewählt wird · +${DUEL.decoy}, wenn es ein Lockvogel war`;
 function rulesBox(){
   return h("div",{class:"scores"},
     h("div",{class:"kicker"},"So geht's"),
@@ -951,12 +1438,12 @@ function rulesBox(){
       h("li",{style:"display:list-item"},"Reihum liest eine Person eine Frage vor. Nur sie kennt die Wahrheit."),
       h("li",{style:"display:list-item"},"Alle anderen erfinden auf dem Handy eine Antwort, die echt klingt."),
       h("li",{style:"display:list-item"},"Alle Antworten werden vorgelesen, ihr tippt die Farbe der echten.")),
-    h("p",{class:"muted",style:"margin-top:10px;font-size:16px"}, "Punkte: ", POINTS_TEXT));
+    h("p",{class:"muted",style:"margin-top:10px;font-size:16px"}, "Punkte: ", POINTS_TEXT),
+    h("p",{class:"muted",style:"margin-top:6px;font-size:16px"}, "Zu zweit: Duell. Wer vorliest, erfindet einen Bluff, dazu kommen zwei Lockvögel. Die andere Person rät."));
 }
 
-function statusChips(map){
-  const el = eligible();
-  return h("div",{class:"row"}, el.map(p=>h("span",{class:"chip"+(map[p.id]?" done":"")}, map[p.id] ? "✓ " : "… ", p.name)));
+function statusChips(map, people){
+  return h("div",{class:"row"}, (people||eligible()).map(p=>h("span",{class:"chip"+(map[p.id]?" done":"")}, map[p.id] ? "✓ " : "… ", p.name)));
 }
 // Schließt von selbst, wenn alle fertig sind. Knöpfe nur für Trödler: Timer (schließt nach 30 s) oder sofort.
 function phaseBar(label, closeFn, canClose){
@@ -975,8 +1462,8 @@ function hostWrite(){
   return h("div",{class:"stage"},
     h("div",{}, h("span",{class:"chip cat"},t.cat)),
     h("div",{class:"question title"}, t.q),
-    h("div",{class:"stack"}, statusChips(S.cur.bluffs)),
-    phaseBar("Schreiben beenden", closeWrite, Object.keys(S.cur.bluffs).length > 0)
+    h("div",{class:"stack"}, statusChips(S.cur.bluffs, writers())),
+    phaseBar(S.cur.duel ? "Ohne Bluff weiter" : "Schreiben beenden", closeWrite, Object.keys(S.cur.bluffs).length > 0)
   );
 }
 
@@ -999,31 +1486,76 @@ function hostReveal(){
   const correct = c.options.find(o=>o.author===null);
   const nobody = !Object.values(c.votes).includes(correct.key);
   const ranked = [...S.players].sort((a,b)=>b.score-a.score);
+  const over = gameOver(), m = c.mult || 1;
+  const tail = !Object.keys(c.votes).length ? "" : c.duel
+    ? (nobody ? ` – daneben! Punkte für ${nameOf(c.reader)}.` : " – gefunden!")
+    : (nobody ? ` – niemand hat's gefunden, ${READER_BONUS*m} Punkte für ${nameOf(c.reader)}!` : "");
   return h("div",{class:"stage"},
     h("div",{class:"title",style:"font-size:clamp(30px,3.2vw,48px)"}, t.q),
     h("div",{class:"reveal"},
       h("div",{class:"stack"},
-        h("div",{class:"solution"}, "Richtig war ", h("span",{style:`color:${COLORS[correct.idx]}`},`${LETTERS[correct.idx]} · ${COLOR_NAMES[correct.idx]}`), nobody && Object.keys(c.votes).length ? ` – niemand hat's gefunden, ${READER_BONUS} Punkte für ${nameOf(c.reader)}!` : ""),
+        h("div",{class:"solution"}, "Richtig war ", h("span",{style:`color:${COLORS[correct.idx]}`},`${LETTERS[correct.idx]} · ${COLOR_NAMES[correct.idx]}`), tail),
         h("div",{class:"answers",style:"grid-template-columns:1fr"},
           c.options.map(o=>{
             const voters = Object.entries(c.votes).filter(([v,k])=>k===o.key).map(([v])=>nameOf(v));
+            const dt = o.author===DECOY ? TERMS.find(x=>x.id===o.of) : null;
             return h("div",{class:"answer"+(o.author===null?" correct":" dim")}, letterBox(o.idx),
               h("div",{}, o.text,
                 h("div",{class:"meta"},
-                  o.author===null ? h("b",{},"✓ Die Wahrheit") : ["Erfunden von ", h("b",{},nameOf(o.author))],
+                  o.author===null ? h("b",{},"✓ Die Wahrheit")
+                    : o.author===DECOY ? ["Lockvogel: wahr, aber zu ", h("b",{}, dt ? `„${dt.q}“` : "einer anderen Frage")]
+                    : ["Erfunden von ", h("b",{},nameOf(o.author))],
                   voters.length ? ` · gewählt von ${voters.join(", ")}` : " · keine Stimmen")));
           })
         )
       ),
       h("div",{class:"stack"},
         h("div",{class:"scores"},
-          h("div",{class:"kicker"},"Punktestand"),
+          h("div",{class:"kicker"}, S.goal.mode === "points" ? `Punktestand · Ziel ${S.goal.n}` : "Punktestand"),
           h("ol",{}, ranked.map(p=>h("li",{}, h("span",{},p.name), h("span",{}, h("b",{},p.score), c.gained[p.id] ? h("span",{class:"plus"},`+${c.gained[p.id]}`) : null)))),
-          h("p",{class:"muted",style:"margin-top:10px;font-size:14px;line-height:1.4"}, POINTS_TEXT)
+          h("p",{class:"muted",style:"margin-top:10px;font-size:14px;line-height:1.4"}, c.duel ? DUEL_POINTS_TEXT : POINTS_TEXT, m > 1 ? " · Finalrunde: alles doppelt" : "")
         ),
-        h("button",{class:"gold",style:"width:100%;font-size:22px;padding:18px",disabled:onlinePlayers().length<MIN_PLAYERS,onclick:nextRound},"Nächste Runde")
+        over ? h("button",{class:"gold",style:"width:100%;font-size:22px;padding:18px",onclick:finishGame},"Zur Siegerehrung")
+             : h("button",{class:"gold",style:"width:100%;font-size:22px;padding:18px",disabled:onlinePlayers().length<MIN_PLAYERS,onclick:nextRound},"Nächste Runde")
       )
     )
+  );
+}
+
+/* --- Siegerehrung am Beamer: Fortschrittsbalken, dann steigt das Podest (3., 2., 1.), Konfetti, Titel.
+   Zeiten hängen an S.final.at: neu zeichnen oder neu laden springt an die richtige Stelle statt neu zu starten. --- */
+function hostFinal(){
+  const F = S.final, el = Math.max(0, (Date.now() - F.at) / 1000);
+  if (el < 1){ setTimeout(()=>fx("win"), 4300); }
+  const top = F.ranking.slice(0, 3), rest = F.ranking.slice(3);
+  const order = [1, 0, 2].filter(i => top[i]);          // Podest: 2. links, 1. Mitte, 3. rechts
+  const delay = i => [4.3, 3.3, 2.5][i];                  // 3. zuerst, der Sieg zuletzt
+  const champ = F.ranking.filter(r=>r.rank===1);
+  const confetti = [];
+  for (let i=0;i<70;i++) confetti.push(h("i",{style:`left:${Math.random()*100}%;background:${COLORS[i%COLORS.length]};--d:${(4.5+Math.random()*2.5).toFixed(2)}s;--dur:${(2.6+Math.random()*2).toFixed(2)}s;--x:${Math.round(Math.random()*160-80)}px`}));
+  return h("div",{class:"stage final",style:`--el:${el.toFixed(2)}s`},
+    h("div",{class:"confetti","aria-hidden":"true"}, confetti),
+    h("div",{class:"fin-prog"},
+      h("div",{class:"kicker"},"Siegerehrung.exe"),
+      h("div",{class:"fin-row"},
+        h("span",{class:"fin-lbl"}, h("span",{class:"a"},"Siegerermittlung läuft …"), h("span",{class:"b"},`Fertig: ${F.rounds} ${F.rounds===1?"Runde":"Runden"} ausgewertet`)),
+        h("div",{class:"fin-bar"}, h("i",{})))),
+    h("div",{class:"podium",role:"list","aria-label":"Siegertreppchen"},
+      order.map(i => { const r = top[i];
+        return h("div",{class:`pcol r${i+1}`,role:"listitem",style:`--d:${delay(i)}s`},
+          h("div",{class:"who"}, r.rank===1 ? h("div",{class:"crown","aria-hidden":"true"},"👑") : null,
+            h("div",{class:"nm"}, r.name), h("div",{class:"pts"}, `${r.score} ${r.score===1?"Punkt":"Punkte"}`)),
+          h("div",{class:"blk"}, h("span",{}, r.rank)));
+      })),
+    h("div",{class:"fin-champ"}, champ.length > 1 ? ["Geteilter Sieg: ", B(champ.map(r=>r.name).join(" & ")), "!"] : [B(champ[0] ? champ[0].name : "?"), " gewinnt Trust Me Baby!"]),
+    F.awards.length ? h("div",{class:"awards"}, F.awards.map((a,i)=>h("div",{class:"award",style:`--d:${(6+i*0.35).toFixed(2)}s`},
+      h("div",{class:"kicker"}, a.title),
+      h("div",{class:"aw"}, h("span",{class:"ic","aria-hidden":"true"}, a.icon), h("div",{}, h("div",{class:"nm"}, a.names.join(" & ")), h("div",{class:"tx"}, a.text)))))) : null,
+    rest.length ? h("div",{class:"scores fin-rest"}, h("div",{class:"kicker"},"Weitere Plätze"),
+      h("ol",{}, rest.map(r=>h("li",{}, h("span",{}, `${r.rank}. ${r.name}`), h("b",{}, r.score))))) : null,
+    h("div",{class:"row fin-actions"},
+      h("button",{class:"gold",style:"font-size:20px;padding:16px 26px",onclick:newMatch},"Neues Spiel mit denselben Leuten"),
+      h("button",{class:"ghost",onclick:goHome},"Zur Startseite"))
   );
 }
 
@@ -1042,11 +1574,13 @@ const DEMO_BLUFFS = [
   "Ein Brauch, bei dem man Brot über die Schulter wirft."
 ];
 
-function startDemo(){
+function startDemo(n){
   DEMO = true;
+  const names = DEMO_NAMES.slice(0, n === 2 ? 2 : 4);
   const aside = h("aside",{class:"demo-side"},
     h("div",{class:"demo-head"},
-      h("div",{},h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"},"Links der Beamer, rechts vier simulierte Handys. Du kannst auf jedem Handy tippen.")),
+      h("div",{},h("div",{class:"kicker"},"Demo-Modus"), h("div",{class:"muted",style:"font-size:14px;margin-top:4px"}, `Links der Beamer, rechts ${names.length===2?"zwei":"vier"} simulierte Handys. Du kannst auf jedem Handy tippen. `,
+        h("a",{href:"?demo="+(names.length===2?4:2),style:"color:var(--gold)"}, names.length===2 ? "Mit vier Handys testen" : "Zu zweit testen (Duell)"))),
       h("div",{class:"row",style:"gap:8px"},
         h("button",{class:"ghost small",onclick:botBluffs},"Bots: Antworten"),
         h("button",{class:"ghost small",onclick:botVotes},"Bots: Abstimmen")
@@ -1058,7 +1592,7 @@ function startDemo(){
   app.replaceChildren(h("div",{class:"demo"}, hostRoot, aside));
   hostStart(null);
   const grid = aside.querySelector("#phones");
-  demoPhones = DEMO_NAMES.map((n,i)=>{
+  demoPhones = names.map((n,i)=>{
     const box = h("div",{class:"mini"});
     grid.append(box);
     return playerApp(S.code, {root:box, pid:"demo-"+i, name:n, demo:true, transport:demoTransport});
@@ -1075,7 +1609,10 @@ function demoTransport(code, pid, onMsg, onStatus){
 function botBluffs(){
   if (!S || S.phase !== "write") return;
   const pool = shuffle(DEMO_BLUFFS);
-  demoPhones.forEach((ph,i)=>{ if (ph.pid !== S.cur.reader && !S.cur.bluffs[ph.pid]) ph.send({t:"bluff", text:pool[i % pool.length]}); });
+  demoPhones.forEach((ph,i)=>{
+    const writes = S.cur.duel ? ph.pid === S.cur.reader : ph.pid !== S.cur.reader;   // im Duell blufft die Vorleserin
+    if (writes && !S.cur.bluffs[ph.pid]) ph.send({t:"bluff", text:pool[i % pool.length]});
+  });
 }
 function botVotes(){
   if (!S || S.phase !== "vote") return;
@@ -1155,8 +1692,12 @@ function playerApp(code, opt={}){
     if (!opt.demo) document.documentElement.classList.toggle("waiting", !!root.querySelector(".phone.waiting"));
   }
 
+  // Ergebnis-Show: Handy wartet, bis das Podest am Beamer steht (nur wenn die Show gerade läuft)
+  let finalSeen = 0;
   function draw(v){
     const truth = () => h("div",{class:"secret"}, h("div",{class:"kicker",style:"margin-bottom:6px"},"Nur für dich: die Wahrheit"), v.a);
+    const x2 = () => v.mult > 1 ? h("div",{class:"x2-note"},"Finalrunde: alle Punkte doppelt!") : null;
+    if (v.screen !== "final") finalSeen = 0;
     if (v.screen === "lobby"){
       root.replaceChildren(waitShell(`Hallo ${v.name}!`, v.round ? "Kurze Pause" : "Du bist dabei",
         "Sobald du etwas tun sollst, steht es hier. Lass den Bildschirm an.",
@@ -1167,11 +1708,18 @@ function playerApp(code, opt={}){
       root.replaceChildren(shell(
         h("div",{class:"kicker"},"Du bist dran · " + v.cat),
         h("h1",{class:"title"},"Lies die Frage laut vor"),
+        x2(),
         h("div",{class:"q"}, v.q),
         h("p",{class:"say"},`Die anderen erfinden jetzt eine Antwort. ${v.done} von ${v.of} fertig.`),
         h("p",{class:"muted"},"Danach liest du hier alle Antworten vor. Verrat dich nicht!"),
         truth()
       ));
+    }
+    else if (v.screen === "duel-wait"){
+      // Duell, Schritt 1: die andere Person erfindet gerade den Bluff
+      root.replaceChildren(waitShell(v.reader, "erfindet gerade einen Bluff",
+        "Gleich liest sie vier Antworten vor: die Wahrheit, ihren Bluff und zwei Lockvögel. Überleg schon mal:",
+        h("div",{class:"q",style:"font-size:20px;text-align:left;width:100%"}, v.q), x2()));
     }
     else if (v.screen === "write"){
       if (v.mine && !editing){
@@ -1187,10 +1735,13 @@ function playerApp(code, opt={}){
         ta.addEventListener("input", ()=>ps.set(draftKey, {q:v.q, t:ta.value}));
         const send = () => { const t=ta.value.trim(); if(!t){ ta.focus(); return; } client.send({t:"bluff", text:t}); editing=false; };
         root.replaceChildren(shell(
-          h("div",{class:"kicker"},`Jetzt du · ${v.cat}`),
+          h("div",{class:"kicker"}, v.duel ? `Duell · du bluffst · ${v.cat}` : `Jetzt du · ${v.cat}`),
+          v.duel ? h("p",{class:"say"},`Lies die Frage laut vor und erfinde eine Antwort, auf die ${v.guesser || "dein Gegenüber"} reinfällt.`) : null,
+          x2(),
           h("div",{class:"q"}, v.q),
+          v.duel ? truth() : null,
           h("div",{}, h("label",{for:"bl-"+pid},"Deine erfundene Antwort"), ta),
-          h("p",{class:"muted",style:"margin-top:8px"},"Klingt sie echt, gibt es +1 für jede Stimme darauf."),
+          h("p",{class:"muted",style:"margin-top:8px"}, v.duel ? `Wählt ${v.guesser || "dein Gegenüber"} deinen Bluff, gibt es +${DUEL.fooled*v.mult}, bei einem Lockvogel +${DUEL.decoy*v.mult}.` : `Klingt sie echt, gibt es +${v.mult||1} für jede Stimme darauf.`),
           h("button",{class:"wide",onclick:send},"Antwort abschicken")
         ));
       }
@@ -1206,16 +1757,18 @@ function playerApp(code, opt={}){
         // Die Wahrheit nur dezent markieren (kleines Häkchen), damit sie vom Nachbarplatz aus nicht auffällt
         h("div",{class:"list"}, v.options.map(o=>h("button",{class:"item"+(v.point===o.idx?" on":""),onclick:()=>client.send({t:"point", idx:o.idx})},
           letterBox(o.idx),
-          h("div",{}, h("div",{class:"cn"}, cname(o.idx), o.correct ? h("span",{class:"tick"}," ✓ wahr") : null), o.text)))),
-        h("p",{class:"muted"},`${v.done} von ${v.of} haben gewählt. Findet niemand die Wahrheit, bekommst du ${READER_BONUS} Punkte.`)
+          h("div",{}, h("div",{class:"cn"}, cname(o.idx), o.correct ? h("span",{class:"tick"}," ✓ wahr") : o.mine ? h("span",{class:"tick"}," · dein Bluff") : o.decoy ? h("span",{class:"tick"}," · Lockvogel") : null), o.text)))),
+        h("p",{class:"muted"}, v.duel ? `Findet dein Gegenüber die Wahrheit nicht, bekommst du Punkte.` : `${v.done} von ${v.of} haben gewählt. Findet niemand die Wahrheit, bekommst du ${READER_BONUS*(v.mult||1)} Punkte.`)
       ));
     }
     else if (v.screen === "vote"){
       // Nur Farben und Buchstaben, keine Texte: Schreibstil und Tippfehler verraten sonst den Bluff
+      const right = (v.duel ? DUEL.right : 1) * (v.mult||1);
       root.replaceChildren(shell(
         h("div",{class:"kicker"}, v.mine ? `Gewählt: ${v.mine} · ${COLOR_NAMES[v.options.find(o=>o.key===v.mine).idx]}` : `${v.reader} liest vor · Welche ist die wahre?`),
+        x2(),
         h("div",{class:"q",style:"font-size:22px"}, v.q),
-        h("p",{class:"muted"}, v.mine ? "Ändern geht, bis alle gewählt haben." : "Erst alle anhören, dann die Farbe tippen. Richtig = +1."),
+        h("p",{class:"muted"}, v.mine ? (v.duel ? "Gleich kommt die Auflösung." : "Ändern geht, bis alle gewählt haben.") : `Erst alle anhören, dann die Farbe tippen. Richtig = +${right}.`),
         h("div",{class:"vote colors"}, v.options.map(o=>h("button",{class:(o.own?"own":"")+(v.mine===o.key?" picked":""),disabled:o.own,"aria-label":`${o.key} ${COLOR_NAMES[o.idx]}`,onclick:()=>client.send({t:"vote",key:o.key})},
           letterBox(o.idx), h("span",{}, o.own ? "Deine" : COLOR_NAMES[o.idx]))))
       ));
@@ -1227,10 +1780,61 @@ function playerApp(code, opt={}){
         h("div",{class:"big"}, v.gained ? `+${v.gained}` : "+0"),
         (v.why||[]).length ? h("div",{style:"font-size:18px;line-height:1.4"}, (v.why||[]).map(w=>h("div",{},w))) : null,
         h("p",{class:"muted"}, "Wer auf wen reingefallen ist, steht am Beamer."),
-        v.nextIsMe ? h("p",{class:"say",style:"color:var(--gold)"},"Nächste Runde liest du vor!")
+        v.over ? h("p",{class:"say",style:"color:var(--gold)"},"Das war die letzte Runde. Gleich kommt die Siegerehrung!")
+          : v.nextIsMe ? h("p",{class:"say",style:"color:var(--gold)"},"Nächste Runde liest du vor!")
           : v.next ? h("p",{class:"muted"},`Nächste Runde liest ${v.next} vor.`) : null
       ));
     }
+    else if (v.screen === "final") drawFinal(v);
+  }
+
+  // Ergebnis am Handy: Sieg als Glückwunsch-Fenster mit Konfetti, Mittelfeld als Fehlermeldung, letzter Platz als Bluescreen
+  function drawFinal(v){
+    if (!finalSeen) finalSeen = Date.now();
+    const wait = v.fresh ? FINALE_MS - (Date.now() - finalSeen) : 0;
+    if (wait > 0){
+      root.replaceChildren(waitShell("Trommelwirbel …", "Schau zum Beamer!", "Die Siegerermittlung läuft. Gleich siehst du hier deinen Platz.",
+        h("div",{class:"fin-bar small",style:`--run:${(wait/1000).toFixed(2)}s`}, h("i",{}))));
+      setTimeout(()=>render(true), wait + 30);
+      return;
+    }
+    const aw = v.awards.length ? h("div",{class:"fin-aw"}, h("div",{class:"kicker"}, v.awards.length===1 ? "Dein Titel" : "Deine Titel"),
+      v.awards.map(a=>h("div",{class:"aw"}, h("span",{class:"ic","aria-hidden":"true"}, a.icon), h("div",{}, h("b",{}, a.title), h("div",{class:"tx"}, a.text))))) : null;
+    const pts = `${v.score} ${v.score===1?"Punkt":"Punkte"}`;
+    if (v.winner){
+      const conf = []; for (let i=0;i<36;i++) conf.push(h("i",{style:`left:${Math.random()*100}%;background:${COLORS[i%COLORS.length]};--d:${(Math.random()*1.5).toFixed(2)}s;--dur:${(2.4+Math.random()*1.6).toFixed(2)}s;--x:${Math.round(Math.random()*80-40)}px;--el:0s`}));
+      root.replaceChildren(shell(
+        h("div",{class:"confetti","aria-hidden":"true"}, conf),
+        h("div",{class:"fin win"},
+          h("div",{class:"fin-t"},"🏆 Glückwunsch"),
+          h("div",{class:"fin-b"},
+            h("h1",{class:"title"}, v.shared ? "Geteilter Sieg!" : "Du hast gewonnen!"),
+            h("div",{class:"big"},"PLATZ 1"),
+            h("p",{class:"say"}, v.shared ? `Zusammen mit: ${v.champ}. ${pts}.` : `${pts}. Allen hast du einen Bären aufgebunden.`))),
+        aw));
+      return;
+    }
+    if (v.last){
+      root.replaceChildren(h("div",{class:"phone bsod",role:"status"},
+        h("div",{class:"hd"}, " Trust Me Baby! "),
+        h("p",{}, `Ein schwerer Ausnahmefehler ist aufgetreten: Platz ${v.rank} von ${v.of}.`),
+        h("p",{}, `Die Glaubwürdigkeit von ${v.name} wurde beendet. ${pts}.`),
+        h("p",{}, `Gewonnen hat: ${v.champ}.`),
+        h("p",{}, "* Beim nächsten Spiel einfach selbstbewusster lügen."),
+        h("p",{}, "* Weiter mit einer beliebigen Ausrede _"),
+        aw));
+      return;
+    }
+    root.replaceChildren(shell(
+      h("div",{class:"fin"},
+        h("div",{class:"fin-t"},"Trust Me Baby!"),
+        h("div",{class:"fin-b err"},
+          h("span",{class:"ic","aria-hidden":"true"},"⚠️"),
+          h("div",{},
+            h("h1",{class:"title"},`Platz ${v.rank} von ${v.of}`),
+            h("p",{class:"say"}, `Fast! ${pts}. Gewonnen hat ${v.champ}.`),
+            h("p",{class:"muted"}, v.rank===2 ? "Nur einer war noch dreister. Nächstes Mal glauben sie dir." : "Das Programm wird nicht beendet. Revanche?")))),
+      aw));
   }
 
   if (!name) askName(); else start();
@@ -1243,7 +1847,8 @@ if (joinCode) playerApp(joinCode.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4))
 else if (!TERMS.length) app.append(h("div",{class:"hub"},
   h("p",{class:"title",style:"font-size:32px"},"Die Begriffe konnten nicht geladen werden."),
   h("p",{class:"muted",style:"margin-top:12px"},"Liegt terms.js im selben Ordner wie index.html?")));
-else hostHome();
+else if (params.has("demo")) startDemo(Number(params.get("demo")));   // ?demo=2: Duell-Demo mit zwei Handys
+else { hostHome(); if (location.hash === "#mini"){ const m = document.getElementById("mini"); if (m) m.scrollIntoView(); } }
 </script>
 </body>
 </html>

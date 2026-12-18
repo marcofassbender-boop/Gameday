@@ -15,7 +15,7 @@ Handy ──WebSocket──► Cloudflare Worker (ein Raum je Spiel+Code) ──
 | `relay/wrangler.toml` | Cloudflare-Einstellungen (Name `spieleabend-relay`) |
 | `relay/package.json` | `npm run dev` (lokal, Port 8787) und `npm run deploy` |
 | `relay.js` | Gemeinsamer Client für alle Spiele (`window.RelayNet`). Hier steht die Server-Adresse `RELAY_URL` |
-| `tests/e2e_relay.py` | Echter Verbindungstest für alle 7 Spiele |
+| `tests/e2e_relay.py` | Echter Verbindungstest für alle 9 Spiele inkl. Arena (Beitritt, zu zweit, Handy-Neuverbindung, Laptop-Neuladen, Spielende, 4 Handys) plus Server-Prüfungen. `python3 tests/e2e_relay.py [spiel …]`, `QUICK=1` ohne 4-Handy-Läufe, ca. 6 Min. |
 
 ## Aktueller Stand
 Hochgeladen am 14.12.2026 als `spieleabend-relay` (Cloudflare-Konto von Marco). Adresse: `wss://spieleabend-relay.marco-labs.workers.dev`, schon in `relay.js` eingetragen.
@@ -45,7 +45,7 @@ Demo-Modus und Tab-Testmodus (`?local=1`) brauchen den Server nicht.
 ## Protokoll
 - Raum = PeerJS-Präfix des Spiels + Code, z. B. `blitzrechner-xmas-HLCX` (die Präfixe aus CLAUDE.md bleiben die Namensräume).
 - Laptop: `wss://…/r/<raum>?role=host&key=<zufall>`. Der Schlüssel liegt in `sessionStorage` (`relay-key-<raum>`).
-  Gleicher Schlüssel (Neuladen im selben Tab) löst die alte Verbindung ab, ein anderer Laptop mit demselben Code bekommt `taken`.
+  Gleicher Schlüssel (Neuladen im selben Tab) löst die alte Verbindung ab, ein anderer Laptop mit demselben Code bekommt `taken`, solange die alte Laptop-Verbindung lebt. Ist sie seit `HOST_SILENT_MS` (20 s) stumm (z. B. WLAN weg ohne sauberes Schließen), übernimmt der neue Tab den Raum. Hinweis: „Tab duplizieren“ im Browser kopiert den Schlüssel, dann lösen sich beide Tabs ständig ab – Spiel-Tab nie duplizieren.
 - Handy: `wss://…/r/<raum>?role=client`. Bekommt `{t:"host",up}`; kommt der Laptop zurück, meldet sich das Handy neu (`hello`).
 - Nutzdaten wie bisher: Handy schickt `{from:pid, msg}`, Laptop antwortet je Verbindung.
 - Herzschlag: `ping`/`pong` alle 5 s, nach 13 s Stille wird neu verbunden (WLAN ↔ Mobilfunk).

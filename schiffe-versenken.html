@@ -8,6 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="relay.js"></script>
+<script src="abend-pass.js"></script><!-- Abend-Pass: spielübergreifende Abend-Wertung (sa-abend) -->
+<!-- Gemeinsame Töne/Konfetti (optional): fehlt die Datei, bleiben die Aufrufe stumm -->
+<script src="party-fx.js"></script>
 <style>
 :root{
   --bg:#0d211b; --bg2:#132e26; --card:#18382f; --line:#2a4d42;
@@ -39,9 +42,9 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .warn{background:#4a2a10;border:1px solid var(--gold);color:var(--ink);padding:14px 16px;border-radius:14px}
 
 /* ---------- Spielfeld ---------- */
-.board{display:grid;grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(20,1fr);aspect-ratio:1;width:100%;container-type:inline-size;background:var(--sea);border:1px solid var(--sea2);border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.board{display:grid;grid-template-columns:repeat(var(--n,20),1fr);grid-template-rows:repeat(var(--n,20),1fr);aspect-ratio:1;width:100%;container-type:inline-size;background:var(--sea);border:1px solid var(--sea2);border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .board{position:relative;isolation:isolate}
-.c{background:var(--sea);display:grid;place-items:center;font-size:calc(100cqw / 20 * .66);line-height:1;position:relative;box-shadow:inset 0 0 0 .5px var(--sea2)}
+.c{background:var(--sea);display:grid;place-items:center;font-size:calc(100cqw / var(--n,20) * .66);line-height:1;position:relative;box-shadow:inset 0 0 0 .5px var(--sea2)}
 .c .fx{position:relative;z-index:3;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
 .c.w{background:var(--miss)}
 .c.w::after{content:"";width:22%;height:22%;border-radius:50%;background:rgba(255,255,255,.28)}
@@ -72,8 +75,8 @@ label{display:block;font-weight:700;margin-bottom:8px}
 @keyframes sinkPop{0%{transform:scale(1.35);filter:brightness(2.4) drop-shadow(0 0 12px #ff6b52)}35%{transform:scale(1);filter:brightness(1.6) drop-shadow(0 0 10px #ff6b52)}100%{filter:none}}
 .bwrap{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;gap:4px}
 .labx,.laby{display:grid;color:var(--muted);font-size:clamp(9px,.8vw,14px);font-weight:700;text-align:center}
-.labx{grid-template-columns:repeat(20,1fr);grid-column:2}
-.laby{grid-template-rows:repeat(20,1fr);align-items:center;padding-right:4px}
+.labx{grid-template-columns:repeat(var(--n,20),1fr);grid-column:2}
+.laby{grid-template-rows:repeat(var(--n,20),1fr);align-items:center;padding-right:4px}
 
 /* ---------- Host (Beamer) ---------- */
 .host{min-height:100vh;display:flex;flex-direction:column;padding:24px 36px 28px}
@@ -96,11 +99,15 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .slot{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px;font-size:26px;font-weight:700;display:flex;align-items:center;gap:12px;min-height:84px}
 .slot.empty{border-style:dashed;color:var(--muted);font-weight:500;font-size:20px}
 .arena{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,48px);max-width:1700px;margin:0 auto;width:100%;align-items:start}
-.side{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px 18px 18px;transition:border-color .2s ease,box-shadow .2s ease}
+.side{position:relative;min-width:0;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px 18px 18px;transition:border-color .2s ease,box-shadow .2s ease}
 .side.target{border-color:var(--gold);box-shadow:0 0 0 4px rgba(233,180,76,.18)}
-.side-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px;flex-wrap:wrap}
-.side-head h2{font-family:var(--display);font-weight:800;font-size:clamp(22px,2.2vw,34px)}
-.side .board{max-width:min(100%,calc(100vh - 290px))}
+.side-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+/* Kopfzeile bricht nie um (lange Namen werden gekürzt), Ziel-Marke sitzt als Reiter auf dem Rahmen */
+.side-head h2{font-family:var(--display);font-weight:800;font-size:clamp(22px,2.2vw,34px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-head>.row{flex:none;flex-wrap:nowrap}
+.side>.arc-tag.aim{position:absolute;top:-15px;left:16px;margin:0;z-index:2;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
+/* Brett samt Beschriftung passt in die Höhe (1280×720): die Breite hängt am ganzen Block, damit A–J über den Spalten bleibt */
+.side .bwrap{max-width:calc(100vh - 270px);margin-inline:auto}
 .news{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:18px;flex-wrap:wrap;max-width:1700px;margin-left:auto;margin-right:auto;width:100%}
 .turn{font-size:clamp(24px,2.6vw,40px);font-weight:700}
 .turn b{color:var(--gold)}
@@ -161,7 +168,7 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .mini .phone button.wide{padding:12px;font-size:15px}
 .mini .pager{margin:10px -10px 0}
 .mini .page{padding:0 10px}
-.demo .side .board{max-width:min(100%,calc(100vh - 300px))}
+.demo .side .bwrap{max-width:calc(100vh - 280px)}
 @media (max-width:1300px){ .demo{grid-template-columns:1fr} .demo-side{height:auto;position:static;border-left:0;border-top:1px solid var(--line)} .mini{height:720px} }
 
 /* ---------- Arcade-Ansagen am Spielfeld ---------- */
@@ -191,6 +198,59 @@ label{display:block;font-weight:700;margin-bottom:8px}
 .tb-actions button.off{background:transparent;border:2px solid var(--line);color:var(--ink)}
 .mini .turnbar .tb-big{font-size:20px}
 .mini .tb-actions button{padding:10px 6px;font-size:13px}
+/* ---------- Lobby-Einstellungen, Serie, Radar, Statistik ---------- */
+.setup{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:14px}
+.setup .lbl{font-weight:700;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.preset{background:var(--bg2);border:2px solid var(--line);color:var(--ink);text-align:left;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:2px;font-weight:500}
+.preset b{font-size:20px}
+.preset small{color:var(--muted);font-size:13px}
+.preset.on{border-color:var(--gold);background:#3a3320;box-shadow:0 0 0 3px rgba(233,180,76,.2)}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;font-size:15px}
+.seg button.on{background:var(--gold);color:#1b1407}
+.stepper{display:inline-flex;align-items:center;gap:8px}
+.stepper button{padding:6px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);color:var(--ink)}
+.stepper output{min-width:1.6em;text-align:center;font-weight:700;font-size:18px}
+.setrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end}
+.serieschip{border-color:var(--gold);color:var(--gold)}
+.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.pips i{width:12px;height:12px;border-radius:50%;border:2px solid var(--gold);display:inline-block}
+.pips i.on{background:var(--gold)}
+.scan{position:absolute;z-index:3;pointer-events:none;border:2px dashed #5cf2c8;border-radius:4px;background:rgba(92,242,200,.10)}
+.scan b{position:absolute;right:-2px;top:-2px;transform:translate(35%,-35%);min-width:1.5em;padding:1px 4px;border-radius:999px;background:#5cf2c8;color:#06221b;font-size:max(11px,calc(100cqw / var(--n,20) * .55));line-height:1.3;text-align:center;font-family:var(--sans)}
+.firebar.r3{grid-template-columns:auto auto 1fr}
+.firebar .rbtn{background:var(--bg2);border:2px solid var(--line);color:var(--ink);padding:12px 12px}
+.firebar .rbtn.on{background:#5cf2c8;color:#06221b;border-color:#5cf2c8}
+.streak{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#4a1d18;color:#ffb199;font-weight:700;font-size:14px}
+.stats{display:grid;grid-template-columns:1fr minmax(120px,1.3fr) auto minmax(120px,1.3fr) 1fr;gap:8px 14px;align-items:center;max-width:980px;margin:6px auto 0;font-size:clamp(16px,1.4vw,22px)}
+.stats .who{font-family:var(--display);font-weight:800;font-size:clamp(18px,1.7vw,28px)}
+.stats .who.l{text-align:right}
+.stats .k{text-align:center;color:var(--muted);font-size:.8em;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.stats .v{font-weight:700}
+.stats .v.l{text-align:right}
+.bar{height:14px;background:var(--bg2);border-radius:999px;overflow:hidden;display:flex}
+.bar.l{justify-content:flex-end}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.bar.best i{background:var(--ok)}
+.finale{font-family:var(--pixel,"Press Start 2P",monospace);font-size:clamp(28px,4vw,64px);color:#ffd84a;text-shadow:0 0 10px rgba(255,216,74,.9),0 0 40px rgba(255,216,74,.5);animation:finGlow 1.4s ease-in-out infinite alternate}
+@keyframes finGlow{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.04);filter:brightness(1.35)}}
+.mp{color:#ff5fa8;font-weight:700}
+/* Handy: Sieg/Niederlage */
+.endcard{border-radius:20px;padding:20px 16px;text-align:center;border:2px solid var(--line);background:#040908}
+.endcard.won{background:radial-gradient(ellipse at 50% 0%,#5a4a1a 0%,#2a2410 55%,#040908 100%);border-color:var(--gold)}
+.endcard.lost{background:radial-gradient(ellipse at 50% 0%,#3a1a22 0%,#1a0d10 60%,#040908 100%);border-color:#7a2b3a}
+.endcard .eb{font-family:var(--pixel,"Press Start 2P",monospace);font-size:30px;line-height:1.25;letter-spacing:.03em}
+.endcard.won .eb{color:#ffd84a;text-shadow:0 0 10px rgba(255,216,74,.8);animation:finGlow 1.2s ease-in-out infinite alternate}
+.endcard.lost .eb{color:#ff8fb8;text-shadow:0 0 8px rgba(255,95,168,.6)}
+.endcard .es{margin-top:10px;font-size:16px}
+.endcard .ser{margin-top:8px;font-weight:700;color:var(--gold)}
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.tiles3 div{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:10px 4px}
+.tiles3 b{display:block;font-size:22px}
+.tiles3 small{color:var(--muted);font-size:12px}
+.mini .endcard .eb{font-size:20px}
+.mini .tiles3 b{font-size:17px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -204,12 +264,39 @@ label{display:block;font-weight:700;margin-bottom:8px}
    Schiffe versenken – Laptop am Beamer ist Host, zwei Handys spielen.
    Gleicher Aufbau wie Trust Me Baby (Relay-Server / BroadcastChannel / Demo).
    ===================================================================== */
-const N = 20;                                   // Feldgröße 20 × 20
-const FLEET = [6,5,5,4,4,3,3,3,2,2,2,2];        // Schiffslängen (12 Schiffe, 41 Felder)
+// Spielfeld-Varianten. Feldgröße, Flotte und Joker hängen an S.cfg (Lobby) und gelten auch auf den Handys (view.cfg).
+const PRESETS = {
+  blitz:    {name:"Blitz",    n:10, fleet:[4,3,3,2,2],               jokers:1, moves:1, mins:"ca. 10 Min."},
+  standard: {name:"Standard", n:14, fleet:[5,4,3,3,2,2,2],           jokers:2, moves:1, mins:"ca. 20 Min."},
+  episch:   {name:"Episch",   n:20, fleet:[6,5,5,4,4,3,3,3,2,2,2,2], jokers:3, moves:2, mins:"ca. 45 Min."},
+};
 const SHIP_NAMES = {6:"Flugzeugträger",5:"Schlachtschiff",4:"Kreuzer",3:"Zerstörer",2:"U-Boot"};
-const JOKERS = 3;                               // Joker pro Person (trifft Feld + N/S/W/O)
-const MOVES = 2;                                // Verteidigungsjoker: Schiff verschieben statt schießen
+let N = 20;                                     // Feldgröße (aus dem Preset)
+let FLEET = PRESETS.episch.fleet;               // Schiffslängen
+let JOKERS = 3;                                 // Joker pro Person (trifft Feld + N/S/W/O)
+let MOVES = 2;                                  // Verteidigungsjoker: Schiff verschieben statt schießen
+let RADAR = true;                               // Radar: gibt es für jedes versenkte Schiff
+const RADAR_MAX = 2;                            // so viele Radar-Ladungen kann man höchstens horten
 const HIT_AGAIN = true;                         // Bei Treffer darf man nochmal schießen
+const intIn = (v, lo, hi, d) => Number.isInteger(v) && v>=lo && v<=hi ? v : d;
+// Alte Spielstände ohne cfg sind 20 × 20 gespeichert -> Episch, Einzelspiel (wie früher)
+function normCfg(c){
+  c = c && typeof c === "object" ? c : {};
+  const preset = PRESETS[c.preset] ? c.preset : "episch", P = PRESETS[preset];
+  return {preset, jokers:intIn(c.jokers,0,5,P.jokers), moves:intIn(c.moves,0,3,P.moves),
+          bestOf:[1,3,5].includes(c.bestOf) ? c.bestOf : 1, radar:c.radar !== false};
+}
+function applyCfg(c){
+  const P = PRESETS[c.preset];
+  N = P.n; FLEET = P.fleet; JOKERS = c.jokers; MOVES = c.moves; RADAR = c.radar;
+  document.documentElement.style.setProperty("--n", N);
+}
+const NEW_CFG = {preset:"blitz", jokers:1, moves:1, bestOf:3, radar:true};
+applyCfg(normCfg(NEW_CFG));
+// Töne über party-fx.js (PartyFX.play). Fehlt die Datei, passiert nichts.
+const FX_MAP = {hit:"hit", miss:"tick", sunk:"ko", win:"win", lose:"lose", start:"whoosh", radar:"coin", streak:"streak"};
+function fx(name, arg){ try{ if (window.PartyFX && typeof PartyFX.play === "function") PartyFX.play(FX_MAP[name] || name, arg); }catch(e){} }
+function fxCall(fn, ...a){ try{ if (window.PartyFX && typeof PartyFX[fn] === "function") PartyFX[fn](...a); }catch(e){} }
 const COLS = "ABCDEFGHIJKLMNOPQRST";
 const PREFIX = "schiffe-xmas-";
 const STORE = "bs-host-v1";
@@ -336,14 +423,23 @@ function shipEl(cells, cls){
   el.innerHTML = shipSVG(s.l, s.d);
   return el;
 }
+// Radar: 3 × 3 um das Zentrum, beschnitten am Rand. Zahl = noch nicht getroffene Schiffsfelder zum Zeitpunkt des Scans
+function scanBox(c){ const [x,y]=xy(c); const x0=Math.max(0,x-1), y0=Math.max(0,y-1), x1=Math.min(N-1,x+1), y1=Math.min(N-1,y+1); return {x0,y0,x1,y1}; }
+function scanCells(c){ const b=scanBox(c), out=[]; for(let y=b.y0;y<=b.y1;y++) for(let x=b.x0;x<=b.x1;x++) out.push(idx(x,y)); return out; }
+function scanEl(sc){
+  const b = scanBox(sc.c), u = 100/N;
+  return h("div",{class:"scan",title:`Radar: ${sc.n} Schiffsfeld${sc.n===1?"":"er"}`,
+    style:`left:${b.x0*u}%;top:${b.y0*u}%;width:${(b.x1-b.x0+1)*u}%;height:${(b.y1-b.y0+1)*u}%`}, h("b",{}, `📡${sc.n}`));
+}
 function boardEl(cls, txt, extra={}){
   const b = h("div",{class:"board"+(extra.class?" "+extra.class:"")});
   for (let i=0;i<N*N;i++){ const t=txt?txt(i):""; b.append(h("div",{class:"c "+(cls(i)||""),"data-i":i}, t ? h("span",{class:"fx"},t) : null)); }
   for (const s of extra.ships||[]) if (s && s.cells && s.cells.length) b.append(shipEl(s.cells, s.cls));
+  for (const sc of extra.scans||[]) b.append(scanEl(sc));
   if (!extra.labels) return b;
   return h("div",{class:"bwrap"},
     h("div",{}),
-    h("div",{class:"labx"}, [...COLS].map(c=>h("div",{},c))),
+    h("div",{class:"labx"}, [...COLS.slice(0,N)].map(c=>h("div",{},c))),
     h("div",{class:"laby"}, Array.from({length:N},(_,k)=>h("div",{},k+1))),
     b);
 }
@@ -403,7 +499,24 @@ function joinUrl(){ return location.origin + location.pathname + "?join=" + S.co
 function sunkShips(pid){ const sh=S.shots[pid]||{}; return (S.fleets[pid]||[]).filter(c=>c.every(i=>sh[i]==="h")); }
 function shipsLeft(pid){ return (S.fleets[pid]||[]).length - sunkShips(pid).length; }
 
-function freshGame(){ return { fleets:{}, locked:{}, shots:{}, jokers:{}, moves:{}, turn:null, last:null, winner:null, seq:0 }; }
+function freshGame(){ return { fleets:{}, locked:{}, shots:{}, jokers:{}, moves:{}, radar:{}, scans:{}, stats:{}, turn:null, last:null, winner:null, seq:0 }; }
+function newSeries(){ return {wins:{}, games:0, done:false, champ:null, next:null, ids:S && S.players ? S.players.map(p=>p.id).join() : ""}; }
+const need = () => Math.ceil(S.cfg.bestOf / 2);
+const isSeries = () => S.cfg.bestOf > 1;
+function winsOf(pid){ return (S.series.wins[pid]||0); }
+// Spielstand-Migration: bs-host-v1 ohne cfg/series/stats (vor Runde 1) bleibt lesbar, Schlüssel bleibt gleich
+function migrate(st){
+  st.cfg = normCfg(st.cfg);
+  if (!st.series || typeof st.series !== "object" || !st.series.wins) st.series = {wins:{}, games:0, done:false, champ:null, next:null, ids:(st.players||[]).map(p=>p.id).join()};
+  for (const k of ["radar","scans","stats","jokers","shots","fleets","locked"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
+  if (!st.moves){ st.moves = {}; for (const p of st.players||[]) st.moves[p.id] = st.cfg.moves; }
+  for (const p of st.players||[]){
+    if (!st.stats[p.id]) st.stats[p.id] = {fired:0, hits:0, streak:0, best:0, sunk:0};
+    if (!Array.isArray(st.scans[p.id])) st.scans[p.id] = [];
+  }
+  st.v = 2;
+  return st;
+}
 
 function hostHome(){
   const saved = ls.get(STORE);
@@ -415,7 +528,7 @@ function hostHome(){
       h("div",{class:"tile live"},
         h("div",{class:"kicker"},"Spiel · Zu zweit"),
         h("h2",{},"Schiffe versenken"),
-        h("p",{class:"muted"},`20 × 20 Felder, ${FLEET.length} Schiffe, ${JOKERS} Angriffs- und ${MOVES} Verteidigungsjoker pro Person. Platziert wird auf dem Handy, der Beamer zeigt die Schlacht.`),
+        h("p",{class:"muted"},"Blitz 10 × 10, Standard 14 × 14 oder Episch 20 × 20, als Einzelspiel oder Best of 3 / 5. Mit Jokern und Radar. Platziert wird auf dem Handy, der Beamer zeigt die Schlacht."),
         h("div",{class:"actions"},
           saved && saved.players && saved.players.length
             ? [h("button",{onclick:()=>hostStart(saved)},"Weiterspielen"),
@@ -428,8 +541,8 @@ function hostHome(){
 }
 
 function hostStart(saved){
-  S = saved || { code:newCode(), players:[], phase:"lobby", ...freshGame() };
-  if (!S.moves){ S.moves = {}; for (const p of S.players) S.moves[p.id] = MOVES; }
+  S = saved || { code:newCode(), players:[], phase:"lobby", cfg:{...NEW_CFG}, ...freshGame() };
+  migrate(S); applyCfg(S.cfg);
   links = {}; seen = {};
   if (!hostRoot) hostRoot = app;
   if (DEMO) netStatus = "ready"; else openTransport();
@@ -492,6 +605,9 @@ function onHostMsg(pid, msg, reply){
   else if (msg.t === "shoot" && S.phase === "battle" && S.turn === pid){
     if (shoot(pid, msg.i|0, !!msg.joker)){ changed = true; all = true; }
   }
+  else if (msg.t === "radar" && S.phase === "battle" && S.turn === pid){
+    if (radarScan(pid, msg.i|0)){ changed = true; all = true; }
+  }
   else if (msg.t === "move" && S.phase === "battle" && S.turn === pid){
     if (moveShip(pid, msg.k|0, msg.s)){ changed = true; all = true; }
   }
@@ -501,13 +617,16 @@ function onHostMsg(pid, msg, reply){
 
 function startPlacing(){
   if (S.players.length < 2) return;
+  // Neue Serie, wenn die alte entschieden ist oder andere Leute spielen
+  if (S.series.done || S.series.ids !== S.players.map(p=>p.id).join()) S.series = newSeries();
   Object.assign(S, freshGame());
   S.phase = "place";
   save(); renderHost(); broadcast();
 }
 function startBattle(){
-  for (const p of S.players){ S.shots[p.id] = {}; S.jokers[p.id] = JOKERS; S.moves[p.id] = MOVES; }
-  S.turn = S.players[Math.floor(Math.random()*2)].id;
+  for (const p of S.players){ S.shots[p.id] = {}; S.jokers[p.id] = JOKERS; S.moves[p.id] = MOVES; S.radar[p.id] = 0; S.scans[p.id] = []; S.stats[p.id] = {fired:0, hits:0, streak:0, best:0, sunk:0}; }
+  // In der Serie beginnt, wer das letzte Spiel verloren hat
+  S.turn = player(S.series.next) ? S.series.next : S.players[Math.floor(Math.random()*2)].id;
   S.phase = "battle";
 }
 function moveShip(pid, k, s){
@@ -529,10 +648,35 @@ function shoot(pid, i, joker){
   if (joker) S.jokers[pid]--;
   const sunk = sunkShips(target).filter(c=>!before.has(c[0])).map(c=>c.length);
   const hit = res.some(r=>r.r==="h");
+  // Statistik: Trefferquote pro Feld, Serie pro Schuss (ein Joker-Schuss zählt als ein Schuss)
+  const st = S.stats[pid] || (S.stats[pid] = {fired:0, hits:0, streak:0, best:0, sunk:0});
+  st.fired += res.length; st.hits += res.filter(r=>r.r==="h").length; st.sunk += sunk.length;
+  st.streak = hit ? st.streak + 1 : 0; st.best = Math.max(st.best, st.streak);
+  // Belohnung: jedes versenkte Schiff lädt das Radar auf
+  let radarGain = 0;
+  if (RADAR && sunk.length && shipsLeft(target) > 0){ const was = S.radar[pid]||0; S.radar[pid] = Math.min(RADAR_MAX, was + sunk.length); radarGain = S.radar[pid] - was; }
   S.seq++;
-  S.last = {by:pid, target, center:i, joker, cells:res, sunk, hit, seq:S.seq};
-  if (shipsLeft(target) === 0){ S.phase = "over"; S.winner = pid; S.turn = null; }
+  S.last = {by:pid, target, center:i, joker, cells:res, sunk, hit, radarGain, streak:st.streak, seq:S.seq};
+  if (shipsLeft(target) === 0){
+    S.phase = "over"; S.winner = pid; S.turn = null;
+    const sr = S.series; sr.wins[pid] = (sr.wins[pid]||0) + 1; sr.games++; sr.next = target;
+    if (sr.wins[pid] >= need()){ sr.done = true; sr.champ = pid; }
+    // Abend-Pass: einmal pro Einzelspiel bzw. pro entschiedener Serie (Seriensieger = Sieg), als Duell
+    if (!isSeries() || sr.done) try { if (window.AbendPass) AbendPass.report({game:"schiffe", title:"Schiffe versenken", key:S.code + "|" + Date.now(), demo:DEMO,
+      ranking:[{name:nameOf(pid), rank:1, points:winsOf(pid)}, {name:nameOf(target), rank:2, points:winsOf(target)}], duel:true,
+      overlay:{delay:4200, when:() => S && S.phase === "over"}}); } catch(e){ console.warn("AbendPass", e); }
+  }
   else if (!(hit && HIT_AGAIN)) S.turn = target;
+  return true;
+}
+// Radar: zeigt, wie viele noch nicht getroffene Schiffsfelder im 3 × 3-Bereich liegen. Kostet keinen Zug.
+function radarScan(pid, i){
+  if (!RADAR || !(S.radar[pid] > 0) || !(i>=0 && i<N*N)) return false;
+  const target = opp(pid), sh = S.shots[target], occupied = new Set(S.fleets[target].flat());
+  const n = scanCells(i).filter(c=>occupied.has(c) && sh[c]!=="h").length;
+  S.radar[pid]--; (S.scans[pid] || (S.scans[pid] = [])).push({c:i, n});
+  S.seq++;
+  S.last = {by:pid, target, center:i, radar:true, n, cells:[], sunk:[], hit:false, seq:S.seq};
   return true;
 }
 
@@ -545,14 +689,21 @@ function viewFor(pid){
     return (S.kicked||[]).includes(pid) ? {screen:"freed"} : {screen:"join"};
   }
   const o = opp(pid);
-  const base = {name:me.name, oppName:o ? nameOf(o) : null};
+  const base = {name:me.name, oppName:o ? nameOf(o) : null, cfg:S.cfg, series:seriesView(pid)};
   if (S.phase === "lobby") return {...base, screen:"lobby"};
   if (S.phase === "place") return {...base, screen:"place", locked:!!S.locked[pid], oppLocked:!!(o && S.locked[o]), fleet:S.fleets[pid]||null};
   return {...base, screen:"battle", over:S.phase==="over", won:S.winner===pid, myTurn:S.turn===pid,
     jokers:S.jokers[pid], moves:S.moves[pid]||0, fleet:S.fleets[pid], onMe:S.shots[pid], mine:S.shots[o],
     oppSunk:sunkShips(o), oppFleet:S.phase==="over" ? S.fleets[o] : null,
     myLeft:shipsLeft(pid), oppLeft:shipsLeft(o), total:FLEET.length,
+    radar:S.radar[pid]||0, scans:S.scans[pid]||[], stats:S.stats[pid]||null, oppStats:S.stats[o]||null,
     last:S.last ? {...S.last, mine:S.last.by===pid} : null};
+}
+function seriesView(pid){
+  if (!isSeries()) return null;
+  const o = opp(pid);
+  return {bestOf:S.cfg.bestOf, need:need(), me:winsOf(pid), opp:o ? winsOf(o) : 0, done:S.series.done, champ:S.series.champ===pid,
+          game:S.series.games + (S.phase==="over" ? 0 : 1)};
 }
 function sendView(pid){ const s=links[pid]; if(s) s({t:"view", v:viewFor(pid)}); }
 function broadcast(){ for (const pid of Object.keys(links)) sendView(pid); }
@@ -563,7 +714,10 @@ function renderHost(){
   const header = h("header",{},
     h("div",{class:"brand"},"Schiffe ", h("span",{},"versenken")),
     h("div",{class:"row"},
+      seriesChip(),
+      S.phase !== "lobby" ? h("span",{class:"chip"}, `${PRESETS[S.cfg.preset].name} ${N}×${N}`) : null,
       h("span",{class:"chip"},`Code ${S.code}`),
+      window.PartyFX && typeof PartyFX.muteButton === "function" ? PartyFX.muteButton() : null,
       S.phase !== "lobby" ? h("button",{class:"ghost",onclick:()=>{ if(S.phase==="over" || confirm("Zurück in die Lobby? Das laufende Spiel wird abgebrochen.")){ S.phase="lobby"; Object.assign(S, freshGame()); save(); renderHost(); broadcast(); } }},"Zur Lobby") : null,
       h("button",{class:"ghost",onclick:()=>location.reload()},"Zum Menü")
     )
@@ -572,6 +726,22 @@ function renderHost(){
   hostRoot.replaceChildren(h("div",{class:"host"}, header, h("main",{}, body)));
   arcWatch();
 }
+
+function pips(n, total){ return h("span",{class:"pips","aria-hidden":"true"}, Array.from({length:total},(_,k)=>h("i",{class:k<n?"on":""}))); }
+function seriesChip(){
+  if (!isSeries() || S.players.length < 2) return null;
+  const [a,b] = S.players;
+  return h("span",{class:"chip serieschip",title:`Best of ${S.cfg.bestOf}`},
+    `Best of ${S.cfg.bestOf} · ${a.name} ${winsOf(a.id)} : ${winsOf(b.id)} ${b.name}`);
+}
+function seriesLine(){
+  const [a,b] = S.players, wa = winsOf(a.id), wb = winsOf(b.id);
+  if (wa === wb) return `Ausgleich ${wa}:${wb}`;
+  const [l,hi,lo] = wa > wb ? [a,wa,wb] : [b,wb,wa];
+  return `${l.name} führt ${hi}:${lo}`;
+}
+// Matchball: wer mit einem Sieg die Serie holt
+function matchPointNames(){ return isSeries() && !S.series.done ? S.players.filter(p=>winsOf(p.id) === need()-1).map(p=>p.name) : []; }
 
 /* ---------- Arcade-Ansagen: kurz groß über dem Spielfeld ---------- */
 let arcPrev = null, arcQ = [], arcTimer = null, arcEl = null;
@@ -602,11 +772,26 @@ function arcWatch(){
   if (now.phase === "lobby"){ arcSay([], true); return; }
   if (now.phase === "place" && p.phase !== "place")
     arcSay([{text:"PLACE YOUR SHIPS", ms:1800, cur:true}], true);
-  else if (now.phase === "battle" && p.phase !== "battle")
-    arcSay([{text:"READY?", ms:1100, cur:true}, {text:"LET'S GO!", ms:900, cls:"go"}, {text:`${nameOf(S.turn).toUpperCase()} BEGINNT`, ms:1500, cur:true}], true);
+  else if (now.phase === "battle" && p.phase !== "battle"){
+    const mp = matchPointNames();
+    fx("start");
+    arcSay([
+      ...(mp.length ? [{text:"MATCH POINT", sub: mp.length===2 ? "Wer dieses Spiel gewinnt, holt die Serie." : `${mp[0]} fehlt nur noch ein Sieg.`, ms:1900, cls:"bad", cur:true}] : []),
+      {text:"READY?", ms:1100, cur:true}, {text:"LET'S GO!", ms:900, cls:"go"}, {text:`${nameOf(S.turn).toUpperCase()} BEGINNT`, ms:1500, cur:true}], true);
+  }
   else if ((now.phase === "battle" || now.phase === "over") && now.seq !== p.seq && S.last){
     const l = S.last;
-    if (now.phase === "over") arcSay([{text:"GAME OVER", ms:1200, cls:"bad", cur:true}, {text:`${nameOf(S.winner).toUpperCase()} GEWINNT!`, ms:2400, cls:"go"}], true);
+    if (l.radar) fx("radar");
+    else if (!l.move) fx(now.phase === "over" ? "sunk" : l.sunk.length ? "sunk" : l.hit ? (l.streak >= 3 ? "streak" : "hit") : "miss", l.streak);
+    if (now.phase === "over" && isSeries() && S.series.done){
+      const w = S.winner, o = opp(w);
+      fx("win"); fxCall("confetti");
+      arcSay([{text:"GAME OVER", ms:1100, cls:"bad", cur:true}, {text:"SERIENSIEG!", sub:`${nameOf(w)} gewinnt die Serie ${winsOf(w)}:${winsOf(o)}`, ms:3200, cls:"go"}], true);
+    }
+    else if (now.phase === "over"){
+      fx("win");
+      arcSay([{text:"GAME OVER", ms:1200, cls:"bad", cur:true}, {text:`${nameOf(S.winner).toUpperCase()} GEWINNT!`, sub: isSeries() ? seriesLine() : "", ms:2400, cls:"go"}], true);
+    }
     else if (l.sunk.length) arcSay([{text:"VERSENKT!", sub:l.sunk.map(n=>SHIP_NAMES[n]).join(", "), ms:1300, cls:"bad"}], true);
     // Verschieben sieht man auf dem Beamer nicht, deshalb kurz ansagen
     else if (l.move) arcSay([{text:"SCHIFF VERSCHOBEN", sub:`${nameOf(l.by)} verteidigt mit ⚓ statt zu schießen`, ms:1300, cls:"dim"}], true);
@@ -623,6 +808,36 @@ function netNote(){
   return null;
 }
 
+// Einstellungen ändern startet eine neue Serie
+function setCfg(patch){
+  S.cfg = normCfg({...S.cfg, ...patch}); applyCfg(S.cfg);
+  S.series = newSeries();
+  save(); renderHost(); broadcast();
+}
+function lobbySetup(){
+  const c = S.cfg;
+  const stepper = (label, key, max, icon) => h("div",{},
+    h("div",{class:"lbl"}, label),
+    h("div",{class:"stepper"},
+      h("button",{"aria-label":`${label} weniger`,disabled:c[key]<=0,onclick:()=>setCfg({[key]:c[key]-1})},"−"),
+      h("output",{"data-k":key}, icon.repeat(c[key]) || "0"),
+      h("button",{"aria-label":`${label} mehr`,disabled:c[key]>=max,onclick:()=>setCfg({[key]:c[key]+1})},"+")));
+  return h("div",{class:"setup"},
+    h("div",{}, h("div",{class:"lbl"},"Spielfeld"),
+      h("div",{class:"presets"}, Object.entries(PRESETS).map(([k,P])=>h("button",{class:"preset"+(c.preset===k?" on":""),"data-preset":k,"aria-pressed":c.preset===k?"true":"false",
+          onclick:()=>setCfg({preset:k, jokers:P.jokers, moves:P.moves})},
+        h("b",{}, `${P.name} ${P.n}×${P.n}`), h("small",{}, `${P.fleet.length} Schiffe · ${P.mins}`))))),
+    h("div",{class:"setrow"},
+      h("div",{}, h("div",{class:"lbl"},"Serie"),
+        h("div",{class:"seg",role:"group","aria-label":"Serie"}, [1,3,5].map(n=>h("button",{class:c.bestOf===n?"on":"","data-bo":n,"aria-pressed":c.bestOf===n?"true":"false",onclick:()=>setCfg({bestOf:n})}, n===1?"Einzelspiel":`Best of ${n}`)))),
+      stepper("Joker","jokers",5,"🃏"),
+      stepper("Verschieben","moves",3,"⚓"),
+      h("div",{}, h("div",{class:"lbl"},"Radar"),
+        h("div",{class:"seg",role:"group","aria-label":"Radar"}, [true,false].map(on=>h("button",{class:c.radar===on?"on":"","data-radar":on?"an":"aus",onclick:()=>setCfg({radar:on})}, on?"An":"Aus"))))),
+    isSeries() && S.series.games && !S.series.done && S.players.length===2
+      ? h("div",{class:"muted"}, `Laufende Serie: ${S.players.map(p=>`${p.name} ${winsOf(p.id)}`).join(" : ")}. Einstellungen ändern startet sie neu.`) : null
+  );
+}
 function hostLobby(){
   const qr = h("div",{class:"qr"});
   // QR-Code darf das Spiel nie blockieren (z. B. bei sehr langer Adresse in einer Vorschau)
@@ -646,8 +861,12 @@ function hostLobby(){
         return p ? h("div",{class:"slot"}, h("span",{class:"dot"+(online(p.id)?" on":"")}), p.name)
                  : h("div",{class:"slot empty"}, `Platz ${k+1} frei`);
       })),
-      h("p",{class:"muted",style:"font-size:18px;max-width:640px"},
-        `Jede Person versteckt ${FLEET.length} Schiffe auf dem Handy (sie dürfen sich nicht berühren). Dann wird abwechselnd geschossen, wer trifft, darf nochmal. Wer zuerst alle gegnerischen Schiffe versenkt, gewinnt. Pro Person: ${JOKERS}× Joker 🃏 (Schuss trifft Feld + 4 Nachbarn) und ${MOVES}× Verteidigungsjoker ⚓ (statt zu schießen ein unbeschädigtes Schiff verschieben).`),
+      lobbySetup(),
+      h("p",{class:"muted",style:"font-size:17px;max-width:720px"},
+        `Jede Person versteckt ${FLEET.length} Schiffe auf dem Handy (sie dürfen sich nicht berühren). Dann wird abwechselnd geschossen, wer trifft, darf nochmal. Wer zuerst alle gegnerischen Schiffe versenkt, gewinnt.`
+        + (JOKERS ? ` ${JOKERS}× Joker 🃏 (trifft Feld + 4 Nachbarn).` : "")
+        + (MOVES ? ` ${MOVES}× Verteidigungsjoker ⚓ (statt zu schießen ein unbeschädigtes Schiff verschieben).` : "")
+        + (RADAR ? " Jedes versenkte Schiff bringt ein Radar 📡: zeigt, wie viele Schiffsfelder in einem 3 × 3-Bereich stecken, und kostet keinen Zug." : "")),
       h("div",{class:"row"},
         h("button",{class:"gold",disabled:!both,onclick:startPlacing,style:"font-size:22px;padding:18px 30px"},"Schiffe platzieren"),
         !both ? h("span",{class:"muted"}, S.players.length < 2 ? "Warte auf zwei Spieler …" : "Warte, bis beide Handys verbunden sind …") : null,
@@ -661,13 +880,32 @@ function shotText(l){
   if (!l) return null;
   const who = h("b",{}, nameOf(l.by));
   if (l.move) return h("div",{class:"shotmsg"}, who, " setzt einen ", h("b",{},"Verteidigungsjoker"), " ein und verschiebt ein Schiff ⚓");
+  if (l.radar) return h("div",{class:"shotmsg"}, who, " scannt mit ", h("b",{},"Radar 📡"), ` um ${coord(l.center)}: ${l.n} Schiffsfeld${l.n===1?"":"er"}`);
   const where = l.joker ? ["zündet einen ", h("b",{},"Joker"), " auf ", coord(l.center)] : ["schießt auf ", coord(l.center)];
   let res = l.hit ? "Treffer!" : "Wasser.";
   if (l.sunk.length) res = l.sunk.map(n=>`${SHIP_NAMES[n]} (${n}er) versenkt!`).join(" ");
   if (l.joker){ const n=l.cells.filter(c=>c.r==="h").length; if (n && !l.sunk.length) res = `${n} Treffer!`; }
+  if (l.radarGain) res += " +📡";
   return h("div",{class:"shotmsg"}, who, " ", ...where, " – ", res);
 }
 
+// Vergleich am Spielende: Trefferquote, längste Serie, versenkte Schiffe
+const pct = st => st && st.fired ? Math.round(st.hits / st.fired * 100) : 0;
+function statsTable(){
+  const [a,b] = S.players; if (!a || !b) return null;
+  const sa = S.stats[a.id] || {}, sb = S.stats[b.id] || {};
+  const rows = [
+    ["Trefferquote", pct(sa), pct(sb), v=>v+" %", 100],
+    ["Längste Serie", sa.best||0, sb.best||0, v=>String(v), Math.max(1, sa.best||0, sb.best||0)],
+    ["Versenkt", sa.sunk||0, sb.sunk||0, v=>`${v} / ${FLEET.length}`, FLEET.length],
+    ["Schüsse", sa.fired||0, sb.fired||0, v=>String(v), Math.max(1, sa.fired||0, sb.fired||0)],
+  ];
+  const bar = (v, max, side, best) => h("div",{class:`bar ${side}${best?" best":""}`}, h("i",{style:`width:${Math.round(v/max*100)}%`}));
+  return h("div",{class:"stats"},
+    h("div",{class:"who l"}, a.name), h("div",{}), h("div",{}), h("div",{}), h("div",{class:"who"}, b.name),
+    rows.flatMap(([k,va,vb,f,max],ri) => [
+      h("div",{class:"v l"}, f(va)), bar(va, max, "l", ri<3 && va>vb), h("div",{class:"k"}, k), bar(vb, max, "", ri<3 && vb>va), h("div",{class:"v"}, f(vb))]));
+}
 function hostArena(){
   const P = S.players;
   let news;
@@ -678,15 +916,23 @@ function hostArena(){
   } else if (S.phase === "battle"){
     news = h("div",{class:"news"},
       h("div",{class:"arc-line turn"}, "▶ ", h("b",{}, nameOf(S.turn)), " ist dran", cur(),
-        h("div",{class:"arc-sub"}, S.last && S.last.hit && S.last.by===S.turn ? "Treffer, darf nochmal schießen." : `Schießt auf ${nameOf(opp(S.turn))}s Flotte` + (S.moves[S.turn]>0 ? " oder verschiebt mit ⚓ ein eigenes Schiff." : "."))),
+        h("div",{class:"arc-sub"}, S.last && S.last.hit && S.last.by===S.turn ? "Treffer, darf nochmal schießen." : `Schießt auf ${nameOf(opp(S.turn))}s Flotte` + (S.moves[S.turn]>0 ? " oder verschiebt mit ⚓ ein eigenes Schiff." : ".")),
+        (S.stats[S.turn]||{}).streak >= 2 ? h("span",{class:"streak"}, `🔥 ${S.stats[S.turn].streak} Treffer in Folge`) : null,
+        matchPointNames().length ? h("div",{class:"arc-sub mp"}, `Matchball: ${matchPointNames().join(" und ")}`) : null),
       S.last ? h("div",{style:"max-width:48%"}, h("div",{class:"kicker"},"Letzter Zug"), shotText(S.last)) : null);
   } else {
+    const champ = isSeries() && S.series.done;
+    const w = S.winner, o = opp(w);
+    const nextLabel = !isSeries() ? "Revanche starten" : champ ? "Neue Serie starten" : `Revanche · Spiel ${S.series.games+1}`;
     news = h("div",{class:"stack",style:"margin-bottom:18px;text-align:center"},
-      h("div",{class:"arc-line",style:"font-size:clamp(20px,2.2vw,34px)"}, "Game over", cur()),
-      h("div",{class:"win title"}, "🏆 ", nameOf(S.winner), " gewinnt!"),
-      h("div",{class:"muted",style:"font-size:20px"}, `Mit noch ${shipsLeft(S.winner)} von ${FLEET.length} Schiffen.`),
+      champ ? h("div",{class:"finale"}, "★ Seriensieg ★") : h("div",{class:"arc-line",style:"font-size:clamp(20px,2.2vw,34px)"}, "Game over", cur()),
+      h("div",{class:"win title"}, "🏆 ", nameOf(w), champ ? " gewinnt die Serie!" : " gewinnt!"),
+      h("div",{class:"muted",style:"font-size:20px"},
+        isSeries() ? `${champ ? "Endstand" : "Serie"} ${nameOf(w)} ${winsOf(w)} : ${winsOf(o)} ${nameOf(o)}` + (champ ? "" : ` · Best of ${S.cfg.bestOf}, ${need()} Siege nötig`) + ` · noch ${shipsLeft(w)} von ${FLEET.length} Schiffen übrig.`
+                   : `Mit noch ${shipsLeft(w)} von ${FLEET.length} Schiffen.`),
+      statsTable(),
       h("div",{class:"row",style:"justify-content:center"},
-        h("button",{class:"gold",onclick:startPlacing,style:"font-size:20px;padding:16px 28px"},"Revanche starten"),
+        h("button",{class:"gold",onclick:startPlacing,style:"font-size:20px;padding:16px 28px"}, nextLabel),
         h("button",{class:"ghost",onclick:()=>{ S.phase="lobby"; Object.assign(S, freshGame()); save(); renderHost(); broadcast(); }},"Zur Lobby")));
   }
   const fresh = new Set(S.last ? S.last.cells.map(c=>c.i) : []);
@@ -698,16 +944,17 @@ function hostArena(){
     const ships = shipLayer(S.fleets[p.id], shots, {showAll:S.phase==="over", ghost:true, fresh:myFresh});
     const isTarget = S.phase==="battle" && S.turn && S.turn!==p.id;
     return h("div",{class:"side"+(isTarget?" target":"")},
+      isTarget ? h("span",{class:"arc-tag aim"}, `🎯 ${nameOf(S.turn)} zielt hierauf`) : null,
       h("div",{class:"side-head"},
-        h("h2",{}, p.name,
-          isTarget ? h("span",{class:"arc-tag",style:"margin-left:12px;vertical-align:middle"}, `🎯 ${nameOf(S.turn)} zielt hierauf`) : null),
+        h("h2",{title:p.name}, p.name),
         S.phase==="place" ? h("span",{class:"muted"}, S.locked[p.id] ? "✓ Flotte steht" : "platziert noch …")
           : h("div",{class:"row",style:"gap:16px"},
               h("span",{}, `noch ${shipsLeft(p.id)} / ${FLEET.length} Schiffe`),
               h("span",{class:"jok",title:"Angriffsjoker übrig"}, "🃏".repeat(S.jokers[p.id]||0) || h("span",{class:"muted"},"–")),
-              h("span",{class:"jok",title:"Verteidigungsjoker übrig"}, "⚓".repeat(S.moves[p.id]||0) || h("span",{class:"muted"},"–")))
+              h("span",{class:"jok",title:"Verteidigungsjoker übrig"}, "⚓".repeat(S.moves[p.id]||0) || h("span",{class:"muted"},"–")),
+              RADAR ? h("span",{class:"jok",title:"Radar übrig"}, "📡".repeat(S.radar[p.id]||0)) : null)
       ),
-      boardEl(look.cls, look.txt, {labels:true, ships})
+      boardEl(look.cls, look.txt, {labels:true, ships, scans: S.phase==="battle" ? (S.scans[opp(p.id)]||[]) : []})
     );
   });
   return h("div",{}, news, h("div",{class:"arena"}, sides));
@@ -725,7 +972,8 @@ function startDemo(){
         h("button",{class:"ghost small",onclick:botPlace},"Bots: Flotten"),
         h("button",{class:"ghost small",onclick:()=>botShot(false)},"Bot: Schuss"),
         h("button",{class:"ghost small",onclick:()=>botShot(true)},"Bot: Joker"),
-        h("button",{class:"ghost small",onclick:botMove},"Bot: Verschieben"))
+        h("button",{class:"ghost small",onclick:botMove},"Bot: Verschieben"),
+        h("button",{class:"ghost small",onclick:botRadar},"Bot: Radar"))
     ),
     h("div",{class:"phones",id:"phones"})
   );
@@ -757,6 +1005,11 @@ function botMove(){
     if (moveCells(fleet, k, s, sh)){ ph.send({t:"move", k, s}); return; }
   }
 }
+function botRadar(){
+  if (!S || S.phase !== "battle") return;
+  const ph = demoPhones.find(p=>p.pid===S.turn); if (!ph || !(S.radar[ph.pid] > 0)) return;
+  ph.send({t:"radar", i:Math.floor(Math.random()*N*N)});
+}
 function botShot(joker){
   if (!S || S.phase !== "battle") return;
   const ph = demoPhones.find(p=>p.pid===S.turn); if (!ph) return;
@@ -778,13 +1031,23 @@ function playerApp(code, opt={}){
   let placed = (()=>{ const d = opt.demo ? null : ps.get(draftKey); return Array.isArray(d) && d.length===FLEET.length ? d : FLEET.map(()=>null); })();
   let sel = placed.findIndex(p=>!p), dir = "h", hint = {text:"", bad:false};
   // Gefecht (lokal)
-  let page = 0, target = null, jokerOn = false, moveMode = false, moveK = -1, moveS = null, seenSeq = null, toast = null, toastTimer = null, prevTurn = false;
+  let page = 0, target = null, jokerOn = false, radarOn = false, moveMode = false, moveK = -1, moveS = null, seenSeq = null, toast = null, toastTimer = null, prevTurn = false, prevOver = null, cfgKey = "";
+  // Feldgröße/Flotte kommen vom Laptop. Passt der Entwurf nicht mehr, neu anfangen.
+  function takeCfg(c){
+    const k = JSON.stringify(c||null); if (!c || k === cfgKey) return;
+    cfgKey = k; if (!opt.demo) applyCfg(normCfg(c));
+    if (placed.length !== FLEET.length || placed.some((p,j)=>p && !fitsAt(j,p))){ placed = FLEET.map(()=>null); sel = 0; persist(); }
+  }
+  const buzz = pat => { try{ if (navigator.vibrate) navigator.vibrate(pat); }catch(e){} };
+  const pfx = name => { if (!opt.demo) fx(name); };   // im Demo-Modus spielt nur der Beamer Töne
 
   function shell(...content){
     return h("div",{class:"phone"},
       h("div",{class:"top"},
         h("div",{class:"brand"},"Schiffe ",h("span",{},"versenken")),
-        h("div",{class:"row",style:"gap:8px"}, h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"))
+        h("div",{class:"row",style:"gap:8px"},
+          view && view.series ? h("span",{class:"chip serieschip",style:"padding:3px 8px;font-size:12px",title:`Best of ${view.series.bestOf}`}, `${view.series.me}:${view.series.opp}`) : null,
+          h("span",{class:"dot"+(connected?" on":"")}), view && view.name ? view.name : (connected ? "verbunden" : "verbinde …"))
       ),
       toast ? h("div",{class:"toast "+toast.cls}, toast.text) : null,
       h("div",{style:"flex:1"}, ...content)
@@ -812,7 +1075,14 @@ function playerApp(code, opt={}){
 
   function onView(){
     const v = view;
-    if (v.screen !== "battle"){ seenSeq = null; prevTurn = false; return; }
+    takeCfg(v.cfg);
+    if (v.screen !== "battle"){ seenSeq = null; prevTurn = false; prevOver = null; return; }
+    // Spielende: Vibration und Ton nur beim Wechsel, nicht bei jedem Update
+    if (v.over && prevOver === false){
+      if (v.won){ buzz([90,50,90,50,320]); pfx("win"); if (!opt.demo) fxCall("confetti"); }
+      else { buzz([450]); pfx("lose"); }
+    }
+    prevOver = !!v.over;
     if (v.myTurn && !prevTurn && !v.over) page = 1;   // eigener Zug: automatisch zum Angriffsfeld
     if (!v.myTurn && prevTurn && !v.over) setTimeout(()=>{ if (view && view.screen==="battle" && !view.myTurn){ page = 0; draw(); } }, 1800); // Gegner dran: eigene Flotte zeigen
     prevTurn = v.myTurn;
@@ -822,13 +1092,15 @@ function playerApp(code, opt={}){
       // Treffer und Wasser zeigt das Feld selbst, Toasts nur für Versenkt und unsichtbare Züge
       if (v.over) {}
       else if (l.move){ if (!l.mine) showToast(`⚓ ${v.oppName} hat ein Schiff verschoben`, ""); }
-      else if (l.mine){ if (l.sunk.length) showToast(`Versenkt: ${l.sunk.map(n=>SHIP_NAMES[n]).join(", ")}!`, "sunk"); }
-      else { if (l.sunk.length) showToast(`${v.oppName} versenkt dein ${SHIP_NAMES[l.sunk[0]]}!`, "sunk"); if (hits && navigator.vibrate) navigator.vibrate(l.sunk.length?[120,60,120]:80); }
+      else if (l.radar){ if (!l.mine) showToast(`📡 ${v.oppName} scannt deine Flotte`, ""); }
+      else if (l.mine){ if (l.sunk.length){ showToast(`Versenkt: ${l.sunk.map(n=>SHIP_NAMES[n]).join(", ")}!` + (l.radarGain ? " +📡 Radar" : ""), "sunk"); pfx("sunk"); buzz(60); } else if (hits) pfx("hit"); }
+      else { if (l.sunk.length) showToast(`${v.oppName} versenkt dein ${SHIP_NAMES[l.sunk[0]]}!`, "sunk"); if (hits) buzz(l.sunk.length?[120,60,120]:80); }
     }
     seenSeq = l ? l.seq : 0;
     if (target !== null && v.mine && v.mine[target]) target = null;
     if (!v.myTurn || v.over || !(v.moves > 0)) { moveMode = false; moveK = -1; moveS = null; }
-    if (!v.myTurn) { target = null; jokerOn = false; }
+    if (!v.myTurn) { target = null; jokerOn = false; radarOn = false; }
+    if (!(v.radar > 0)) radarOn = false;
   }
   function showToast(text, cls){ toast = {text, cls}; clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ toast=null; draw(); }, 2200); }
 
@@ -849,6 +1121,8 @@ function playerApp(code, opt={}){
     if (v.screen === "lobby") return root.replaceChildren(shell(h("div",{class:"stack"},
       h("h1",{class:"title"},`Hallo ${v.name}!`),
       h("p",{class:"muted",style:"font-size:18px"}, v.oppName ? `Du spielst gegen ${v.oppName}. Sobald der Laptop startet, platzierst du hier deine Schiffe.` : "Du bist dabei. Wir warten auf eine zweite Person."),
+      v.cfg ? h("div",{class:"chip"}, `${PRESETS[v.cfg.preset].name} ${N}×${N} · ${FLEET.length} Schiffe` + (v.cfg.bestOf > 1 ? ` · Best of ${v.cfg.bestOf}` : "")) : null,
+      v.series && (v.series.me || v.series.opp) ? h("p",{style:"font-size:18px"}, `Serie: du ${v.series.me} : ${v.series.opp} ${v.oppName||""}`) : null,
       opt.demo ? null : h("button",{class:"ghost",onclick:()=>{ ps.del("bs-name"); location.reload(); }},"Namen ändern"))));
     if (v.screen === "place") return v.locked ? drawLocked(v) : drawPlace(v);
     if (v.screen === "battle") return drawBattle(v);
@@ -956,6 +1230,26 @@ function playerApp(code, opt={}){
       h("button",{class:"ghost",onclick:()=>client.send({t:"unlock"})},"Flotte ändern"))));
   }
 
+  /* ----- Spielende: Sieg oder Niederlage mit Statistik ----- */
+  function endCard(v){
+    const st = v.stats || {}, se = v.series;
+    const quote = st.fired ? Math.round(st.hits/st.fired*100) : 0;
+    const champ = se && se.done;
+    const big = v.won ? (champ ? "SERIENSIEG!" : "SIEG!") : (champ ? "SERIE VERLOREN" : "NIEDERLAGE");
+    const sub = v.won ? `Alle Schiffe von ${v.oppName} versenkt.` : `${v.oppName} hat ${champ ? "die Serie" : "gewonnen"}` + (champ ? " geholt." : ".");
+    let ser = null;
+    if (se) ser = champ ? `Endstand ${se.me} : ${se.opp}` : `Serie ${se.me} : ${se.opp} · ${v.won ? "noch" : "dir fehlen"} ${se.need - se.me} Sieg${se.need - se.me === 1 ? "" : "e"}` + (se.me === se.need-1 ? " (Matchball!)" : "");
+    return h("div",{class:"endcard "+(v.won?"won":"lost"),role:"status"},
+      h("div",{class:"eb"}, (v.won ? "🏆 " : "") + big),
+      h("div",{class:"es"}, sub),
+      ser ? h("div",{class:"ser"}, ser) : null,
+      h("div",{class:"tiles3"},
+        h("div",{}, h("b",{}, `${quote} %`), h("small",{},"Trefferquote")),
+        h("div",{}, h("b",{}, String(st.best||0)), h("small",{},"längste Serie")),
+        h("div",{}, h("b",{}, `${st.sunk||0}/${v.total}`), h("small",{},"versenkt"))),
+      h("div",{class:"muted",style:"font-size:14px;margin-top:12px"}, champ || !se ? "Eine Revanche startet ihr am Laptop." : "Das nächste Spiel startet am Laptop."));
+  }
+
   /* ----- Gefecht ----- */
   function startDefend(){ moveMode=true; moveK=-1; moveS=null; target=null; jokerOn=false; page=0; draw(); }
   function drawBattle(v){
@@ -1000,14 +1294,24 @@ function playerApp(code, opt={}){
     const sunkSet = new Set(v.oppSunk.flat());
     const aFresh = v.last && v.last.mine ? fresh : null;
     const aLook = shotLook(v.mine, sunkSet, aFresh);
-    const attack = boardEl(aLook.cls, aLook.txt, {ships: shipLayer(v.oppFleet || v.oppSunk, v.mine, {showAll:!!v.oppFleet, ghost:true, fresh:aFresh})});
+    const attack = boardEl(aLook.cls, aLook.txt, {ships: shipLayer(v.oppFleet || v.oppSunk, v.mine, {showAll:!!v.oppFleet, ghost:true, fresh:aFresh}), scans: v.over ? [] : (v.scans||[])});
     const fireBtn = h("button",{class:"fire"},"Feuer!");
     const jBtn = h("button",{class:"jbtn"},"");
+    const radarOk = !!(v.cfg && v.cfg.radar);
+    const rBtn = radarOk ? h("button",{class:"rbtn"},"") : null;
     function aim(){
       attack.querySelectorAll(".tgt,.pv").forEach(c=>c.classList.remove("tgt","pv"));
-      if (target !== null){ (jokerOn ? cross(target) : [target]).forEach(c=>attack.children[c].classList.add(c===target?"tgt":"pv")); }
-      fireBtn.textContent = target===null ? (v.myTurn ? "Feld wählen" : "Warten …") : `Feuer auf ${coord(target)}${jokerOn?" 🃏":""}`;
+      if (target !== null){ (radarOn ? scanCells(target) : jokerOn ? cross(target) : [target]).forEach(c=>attack.children[c].classList.add(c===target?"tgt":"pv")); }
+      fireBtn.textContent = target===null ? (v.myTurn ? (radarOn ? "Radar-Mitte wählen" : "Feld wählen") : "Warten …") : radarOn ? `📡 Scannen um ${coord(target)}` : `Feuer auf ${coord(target)}${jokerOn?" 🃏":""}`;
       fireBtn.disabled = target===null || !v.myTurn;
+      if (rBtn){
+        rBtn.textContent = `📡 ${v.radar||0}`;
+        rBtn.className = "rbtn"+(radarOn?" on":"");
+        rBtn.disabled = !v.myTurn || !(v.radar > 0);
+        rBtn.setAttribute("aria-pressed", radarOn ? "true" : "false");
+        rBtn.setAttribute("aria-label", `Radar aktivieren, ${v.radar||0} übrig`);
+        rBtn.title = "Radar: zählt Schiffsfelder im 3 × 3-Bereich, kostet keinen Zug";
+      }
       jBtn.textContent = `🃏 Joker (${v.jokers})`;
       jBtn.className = "jbtn"+(jokerOn?" on":"");
       jBtn.disabled = !v.myTurn || v.jokers<=0;
@@ -1016,11 +1320,16 @@ function playerApp(code, opt={}){
     }
     attack.addEventListener("click", e => {
       const c = e.target.closest(".c"); if (!c || !v.myTurn || v.over || moveMode) return;
-      const i = +c.dataset.i; if (v.mine[i]) return;
+      const i = +c.dataset.i; if (v.mine[i] && !radarOn) return;
       target = i; aim();
     });
-    jBtn.addEventListener("click", () => { jokerOn = !jokerOn; aim(); });
-    fireBtn.addEventListener("click", () => { if (target===null) return; client.send({t:"shoot", i:target, joker:jokerOn}); target=null; jokerOn=false; fireBtn.disabled=true; jBtn.disabled=true; });
+    jBtn.addEventListener("click", () => { jokerOn = !jokerOn; if (jokerOn) radarOn = false; aim(); });
+    if (rBtn) rBtn.addEventListener("click", () => { radarOn = !radarOn; if (radarOn) jokerOn = false; else if (target!==null && v.mine[target]) target = null; aim(); });
+    fireBtn.addEventListener("click", () => {
+      if (target===null) return;
+      if (radarOn) client.send({t:"radar", i:target});
+      else client.send({t:"shoot", i:target, joker:jokerOn});
+      target=null; jokerOn=false; radarOn=false; fireBtn.disabled=true; jBtn.disabled=true; if (rBtn) rBtn.disabled=true; });
     aim();
 
     const legend = h("div",{class:"legend"},
@@ -1031,10 +1340,11 @@ function playerApp(code, opt={}){
     // Zugleiste: immer oben, sagt klar, wer dran ist und was man tun kann
     const goPage = k => { page = k; draw(); };
     let status;
-    if (v.over) status = h("div",{class:"turnbar"+(v.won?" me":"")}, h("div",{class:"tb-big"}, v.won ? "🏆 Gewonnen!" : `${v.oppName} hat gewonnen`), h("div",{class:"tb-sub"}, v.won ? `Alle Schiffe von ${v.oppName} versenkt.` : "Eine Revanche startet ihr am Laptop."));
+    if (v.over) status = endCard(v);
     else if (v.myTurn && moveMode) status = h("div",{class:"turnbar me"}, h("div",{class:"tb-big"},"⚓ Verteidigen"), h("div",{class:"tb-sub"},"Verschieb ein unbeschädigtes Schiff. Das ersetzt deinen Schuss."),
       h("div",{class:"tb-actions",style:"grid-template-columns:1fr"}, h("button",{class:"off",onclick:()=>{ moveMode=false; moveK=-1; moveS=null; goPage(1); }},"🎯 Doch schießen")));
-    else if (v.myTurn) status = h("div",{class:"turnbar me"}, h("div",{class:"tb-big"},"🎯 Du bist dran!"), h("div",{class:"tb-sub"}, (v.last && v.last.mine && v.last.hit ? "Treffer, du darfst nochmal. " : "") + (v.moves > 0 ? "Schießen oder ein Schiff verschieben?" : "Wähl ein Feld und feuer.")),
+    else if (v.myTurn) status = h("div",{class:"turnbar me"}, h("div",{class:"tb-big"},"🎯 Du bist dran!"), h("div",{class:"tb-sub"}, (v.last && v.last.mine && v.last.hit ? "Treffer, du darfst nochmal. " : "") + (v.moves > 0 ? "Schießen oder ein Schiff verschieben?" : "Wähl ein Feld und feuer.") + (v.radar > 0 ? " 📡 Radar bereit." : "")),
+      v.stats && v.stats.streak >= 2 ? h("span",{class:"streak"}, `🔥 ${v.stats.streak} Treffer in Folge`) : null,
       h("div",{class:"tb-actions",style:v.moves > 0 ? "" : "grid-template-columns:1fr"},
         h("button",{class:page===1?"gold":"off",onclick:()=>goPage(1)},"🎯 Schießen"),
         v.moves > 0 ? h("button",{class:"off",onclick:startDefend},`⚓ Verteidigen (${v.moves})`) : null));
@@ -1046,8 +1356,9 @@ function playerApp(code, opt={}){
       h("section",{class:"page","aria-label":"Angreifen"},
         h("div",{class:"row",style:"justify-content:space-between"}, h("b",{},`🎯 ${v.oppName}s Feld`), h("span",{class:"muted"},`noch ${v.oppLeft} / ${v.total} Schiffe`)),
         attack,
-        v.over ? null : h("div",{class:"firebar"}, jBtn, fireBtn),
-        v.over || !(v.jokers > 0) ? null : h("div",{class:"muted",style:"font-size:13px"},"🃏 Joker: trifft das Feld plus die 4 Nachbarn (oben, unten, links, rechts). Vor dem Feuern antippen."))
+        v.over ? null : h("div",{class:"firebar"+(rBtn?" r3":"")}, jBtn, rBtn, fireBtn),
+        v.over || !(v.jokers > 0) ? null : h("div",{class:"muted",style:"font-size:13px"},"🃏 Joker: trifft das Feld plus die 4 Nachbarn (oben, unten, links, rechts). Vor dem Feuern antippen."),
+        v.over || !radarOk ? null : h("div",{class:"muted",style:"font-size:13px"}, v.radar > 0 ? "📡 Radar: zählt die Schiffsfelder im 3 × 3-Bereich. Kostet keinen Zug, danach schießt du normal." : "📡 Radar gibt es für jedes versenkte Schiff."))
     );
     const tabs = h("div",{class:"tabs",role:"tablist"},
       ["🛡 Meine Flotte", `🎯 ${v.oppName}s Feld`].map((t,k)=>h("button",{role:"tab",onclick:()=>{ page=k; pager.scrollTo({left:k*pager.clientWidth, behavior:"smooth"}); markTabs(); }}, t)));
